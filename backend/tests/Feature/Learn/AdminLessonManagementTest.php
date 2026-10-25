@@ -180,4 +180,120 @@ class AdminLessonManagementTest extends TestCase
                 ->where('course.total_lessons', 1)
             );
     }
+
+    public function test_lessons_require_content_video_or_resources(): void
+    {
+        $course = $this->createCourse();
+        $this->actingAs($this->learningAdmin(), 'sanctum');
+
+        // A title alone can no longer create an empty lesson page.
+        $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Empty lesson',
+        ])->assertStatus(422)->assertJsonValidationErrors('content');
+
+        // Every supported body shape still creates cleanly.
+        $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Read this',
+            'content' => 'Chapter one.',
+        ])->assertStatus(201);
+        $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Watch this',
+            'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ])->assertStatus(201);
+        $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Download this',
+            'resources' => [['title' => 'Worksheet', 'url' => 'https://example.com/worksheet.pdf']],
+        ])->assertStatus(201);
+
+        // Resource entries must carry a valid URL.
+        $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Broken resource',
+            'resources' => [['title' => 'Missing url']],
+        ])->assertStatus(422)->assertJsonValidationErrors('resources.0.url');
+
+        // An update that touches the body must not wipe it.
+        $contentLesson = CourseLesson::create([
+            'course_id' => $course->id,
+            'title' => 'Wipe target',
+            'content' => 'Still here.',
+            'lesson_order' => 9,
+        ]);
+        $this->putJson("/api/admin/courses/{$course->id}/lessons/{$contentLesson->id}", [
+            'content' => null,
+            'video_url' => null,
+        ])->assertStatus(422)->assertJsonValidationErrors('content');
+        $this->assertSame('Still here.', $contentLesson->fresh()->content);
+
+        // Unrelated edits keep working - retitle of a legacy title-only row...
+        $legacy = CourseLesson::create([
+            'course_id' => $course->id,
+            'title' => 'Legacy',
+            'lesson_order' => 10,
+        ]);
+        $this->putJson("/api/admin/courses/{$course->id}/lessons/{$legacy->id}", [
+            'title' => 'Legacy retitle',
+        ])->assertOk()->assertJsonPath('data.title', 'Legacy retitle');
+
+        // ...and healing it by filling the body works.
+        $this->putJson("/api/admin/courses/{$course->id}/lessons/{$legacy->id}", [
+            'content' => 'Now filled.',
+        ])->assertOk();
+        $this->assertSame('Now filled.', $legacy->fresh()->content);
+
+        // Dropping the video from a mixed lesson keeps the content body.
+        $mixed = CourseLesson::create([
+            'course_id' => $course->id,
+            'title' => 'Mixed',
+            'content' => 'Notes alongside video.',
+            'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'lesson_order' => 11,
+        ]);
+        $this->putJson("/api/admin/courses/{$course->id}/lessons/{$mixed->id}", [
+            'video_url' => null,
+        ])->assertOk();
+        $this->assertNull($mixed->fresh()->video_url);
+        $this->assertSame('Notes alongside video.', $mixed->fresh()->content);
+    }
+
+    public function test_non_video_lesson_shapes_reach_the_learner_page(): void
+    {
+        $course = $this->createCourse(['status' => Course::STATUS_PUBLISHED]);
+        $this->actingAs($this->learningAdmin(), 'sanctum');
+
+        // Resources-only lesson: no content, no video, still publishable.
+        $lesson = $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Field worksheet',
+            'resources' => [
+                ['title' => 'Worksheet PDF', 'url' => 'https://example.com/worksheet.pdf'],
+            ],
+        ])->assertStatus(201)->json('data');
+
+        $this->app['auth']->forgetGuards();
+        $learner = $this->createUser();
+        $this->actingAs($learner);
+        $this->get("/learn/courses/{$course->id}/lessons/{$lesson['id']}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('learn/Lesson')
+                ->where('lesson.title', 'Field worksheet')
+                ->where('lesson.video_url', null)
+                ->where('lesson.content', null)
+                ->where('lesson.resources.0.title', 'Worksheet PDF')
+                ->where('lesson.resources.0.url', 'https://example.com/worksheet.pdf')
+            );
+    }
+
+    public function test_lesson_page_render_states_are_pinned_in_source(): void
+    {
+        $source = file_get_contents(base_path('resources/js/pages/learn/Lesson.tsx'));
+
+        // Every lesson body shape has a dedicated render state: written
+        // content, resources-only delivery, and the honest empty fallback
+        // for legacy rows (the old fallback was an unlabeled gray box).
+        $this->assertStringContainsString('data-testid="lesson-empty-state"', $source);
+        $this->assertStringContainsString('No lesson content yet.', $source);
+        $this->assertStringContainsString('data-testid="lesson-materials-hint"', $source);
+        $this->assertStringContainsString('data-testid="lesson-resources"', $source);
+        $this->assertStringContainsString('dangerouslySetInnerHTML={{ __html: sanitizeHtml(', $source);
+    }
 }

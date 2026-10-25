@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Modules\Learn\Services\LearnService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CourseController extends Controller
 {
@@ -460,6 +461,23 @@ class CourseController extends Controller
 
         $data = $this->validateLesson($request, updating: true);
 
+        // Editing the body must not wipe it: only enforced when the payload
+        // actually touches a body field, so unrelated edits (e.g. a retitle)
+        // on legacy title-only rows keep working.
+        $bodyFields = ['content', 'video_url', 'resources'];
+        if (array_intersect($bodyFields, array_keys($request->all()))
+            && $this->lessonHasNoBody(array_merge(
+                [
+                    'content' => $lesson->content,
+                    'video_url' => $lesson->video_url,
+                    'resources' => $lesson->resources,
+                ],
+                array_intersect_key($data, array_flip($bodyFields)),
+            ))
+        ) {
+            throw $this->missingLessonBodyException();
+        }
+
         // Reordering: make room at the requested position by shifting the
         // lessons that currently sit there (and after) one step down.
         if (isset($data['lesson_order'])) {
@@ -500,7 +518,7 @@ class CourseController extends Controller
     {
         $required = $updating ? ['sometimes', 'required'] : ['required'];
 
-        return $request->validate([
+        $data = $request->validate([
             'title' => [...$required, 'string', 'max:255'],
             'content' => ['nullable', 'string', 'max:20000'],
             'video_url' => ['nullable', 'url', 'max:500'],
@@ -510,6 +528,29 @@ class CourseController extends Controller
             'resources.*.title' => ['required_with:resources', 'string', 'max:255'],
             'resources.*.url' => ['required_with:resources', 'url', 'max:500'],
             'is_free_preview' => ['nullable', 'boolean'],
+        ]);
+
+        // A new lesson must ship with something to learn from: written
+        // content, a video link, or at least one downloadable resource —
+        // a title alone would render an empty lesson page.
+        if (! $updating && $this->lessonHasNoBody($data)) {
+            throw $this->missingLessonBodyException();
+        }
+
+        return $data;
+    }
+
+    private function lessonHasNoBody(array $data): bool
+    {
+        return blank($data['content'] ?? null)
+            && blank($data['video_url'] ?? null)
+            && blank($data['resources'] ?? null);
+    }
+
+    private function missingLessonBodyException(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'content' => 'Add lesson content, a video link, or at least one resource.',
         ]);
     }
 

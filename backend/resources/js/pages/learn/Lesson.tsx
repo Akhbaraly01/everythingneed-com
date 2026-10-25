@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/AppLayout';
 import {Head, Link} from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import {CheckCircle, PlayCircle, ArrowRight, Download, NotebookPen, Video} from 'lucide-react';
+import {CheckCircle, PlayCircle, ArrowRight, Download, FileText, NotebookPen, Video} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import VideoPlayer from '@/components/learn/VideoPlayer';
 import VideoRoom from '@/components/media/VideoRoom';
@@ -191,9 +191,23 @@ export default function CourseLesson({ course, lesson, nextLessonId, prevLessonI
                         )
                     ) : lesson.content ? (
                         <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(lesson.content) }} />
+                    ) : lesson.resources && lesson.resources.length > 0 ? (
+                        <div data-testid="lesson-materials-hint" className="flex h-48 flex-col items-center justify-center gap-2 text-center">
+                            <Download className="h-10 w-10 text-indigo-500" />
+                            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                                This lesson is delivered through the materials below.
+                            </p>
+                            <p className="max-w-md text-xs text-gray-400">
+                                Download the resources to work through it — no video required.
+                            </p>
+                        </div>
                     ) : (
-                        <div className="flex h-48 items-center justify-center text-gray-400">
-                            <PlayCircle className="h-12 w-12" />
+                        <div data-testid="lesson-empty-state" className="flex h-48 flex-col items-center justify-center gap-2 text-center">
+                            <FileText className="h-10 w-10 text-gray-400" />
+                            <p className="text-sm font-medium text-gray-500">No lesson content yet.</p>
+                            <p className="max-w-md text-xs text-gray-400">
+                                The instructor is still preparing this lesson — check back soon.
+                            </p>
                         </div>
                     )}
                 </div>
@@ -208,7 +222,7 @@ export default function CourseLesson({ course, lesson, nextLessonId, prevLessonI
 
                 {/* Downloadable resources */}
                 {lesson.resources && lesson.resources.length > 0 && (
-                    <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                    <div data-testid="lesson-resources" className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                         <h3 className="font-semibold text-gray-900 dark:text-white">Resources</h3>
                         <ul className="mt-3 space-y-2">
                             {lesson.resources.map((resource, i) => (

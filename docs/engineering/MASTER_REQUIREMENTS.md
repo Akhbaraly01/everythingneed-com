@@ -46,7 +46,7 @@ Status here tracks **acceptance evidence**, not route existence.
 |---|---|---|---|
 | LEARN-001 | Course discovery, enrollment, lessons, progress, quizzes, certificates | Learner can enroll, consume content, pass/fail, and see progress | VERIFIED (prior Learn suites; re-run in regression) |
 | LEARN-002 | Honest multi-provider playback | Supported embeds/native media play in-app; unsupported providers show explanation + official link; no DRM bypass | VERIFIED (prior playback evidence) |
-| LEARN-003 | Non-video lesson types | Text, image, mixed, audio/download resources render without requiring video | PARTIALLY VERIFIED |
+| LEARN-003 | Non-video lesson types | Text, image, mixed, audio/download resources render without requiring video | VERIFIED (cycle 006: body required on store/update; text+image+audio and resources-only lessons verified end-to-end, e2e 3/3 + feature 7/7) |
 | LEARN-004 | Moderation and admin content controls | Review queue, publication, lesson management, permissions, audit | VERIFIED |
 
 ## Healthcare

@@ -3,6 +3,19 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 006 — non-video lessons `LEARN-003A`)
+
+| Command | Scope | Result |
+|---|---|---|
+| `$env:DB_DATABASE="everythingneed_test_eng"; php artisan test tests/Feature/Learn/AdminLessonManagementTest.php` | New body-required validation + resources-only lesson + render-state pins (3 added) | **7 passed / 93 assertions** |
+| `php artisan test tests/Feature/Learn tests/Feature/Web/CustomerPageRenderTest.php tests/Feature/Security/SecurityHardeningTest.php tests/Feature/WaveL tests/Feature/WaveU` | Learn full + customer page render + security + learn/workflow waves after validation change | **168 passed / 1212 assertions** |
+| `npx tsc --noEmit` / `npx eslint` (Lesson.tsx + learn-non-video.spec.ts) / `php -l` (CourseController) | Static checks | All clean |
+| `npm run build` | Vite production build (after Lesson.tsx render states) | Success (1m1s) |
+| `npx playwright test e2e/learn-non-video.spec.ts --workers=1` (first run) | Text + resources lessons, title-only 422, 3 viewports | **1 passed / 2 failed** — broad `locator('iframe')` matched a layout-widget iframe on mobile/tablet; scoped assertion to youtube/vimeo/jit.si embeds |
+| `npx playwright test e2e/learn-non-video.spec.ts --workers=1` (after fix; text lesson extended with `<img>` + `<audio>` markup) | Prose + image/audio attachment + materials hint + empty-state absence + 422 body gate | **3 passed / 1.1m** (chromium, mobile, tablet) |
+| `npx playwright test e2e/playback.spec.ts e2e/learning-admin.spec.ts --workers=1` | Lesson playback + learning console regressions | **13 passed / 2 skipped (desktop-only by design) / 4.7m** |
+| `npx playwright test e2e/admin.spec.ts --grep "manages course lessons" --workers=1` | Admin Learning console lesson UI (video lesson) | **1 passed / 2 skipped (desktop-only) / 31s** |
+
 ## 2026-10-25 (cycle 005 — vertical dead ends `NEEDS-006A`)
 
 | Command | Scope | Result |

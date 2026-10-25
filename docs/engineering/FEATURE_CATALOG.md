@@ -48,7 +48,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 |---|---|---|
 | Catalog, enrollment, lesson progress, quizzes, certificates | VERIFIED | prior Learn suites |
 | Video playback allowlist/embed/native/fallback | VERIFIED | `video.test.ts`, `LearnFeedV2Test`, `playback.spec.ts` |
-| Text/image/audio/download non-video lessons | PARTIALLY_VERIFIED | render paths exist; targeted audit pending |
+| Text/image/audio/download non-video lessons | VERIFIED | body required on create/update (CourseController); render states verified e2e 3/3 + feature 7/7 (cycle 006) |
 | Moderation/review/admin controls | VERIFIED | `LearnModerationV2Test`, permission tests |
 
 ## Home

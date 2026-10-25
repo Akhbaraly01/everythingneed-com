@@ -3,6 +3,81 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 006 (Plan 006): `LEARN-003A` non-video lessons verified
+
+### Baseline observed
+- **Backend validation had no body requirement**: `CourseController::validateLesson`
+  (Modules/Learn) required only `title` — a title-only POST created an empty
+  lesson, and an update could wipe a lesson's body to nothing. The empty
+  lesson then rendered a **192px unlabeled gray box with a play icon**
+  (`learn/Lesson.tsx` old fallback): the exact non-video dead end.
+- **Resources were API-only**: the backend validated `resources.*.title/url`
+  but the admin LessonManager form (`admin/Learning.tsx`) never sends them,
+  so the learner "Resources" panel was unreachable from the console UI.
+- Learner page branches (confirmed by reading): `video_url` → video/player;
+  else `content` → sanitized prose (image/audio markup inside content
+  survives `sanitizeHtml`, which strips only script/iframe/on-handlers/
+  `javascript:`); else old gray box; resources panel already rendered when
+  present (lines 209-224).
+- Existing tests encoded the gap: `AdminLessonManagementTest` asserted an
+  empty payload 422'd **only for `title`**; several suites create title-only
+  lessons via the model (still legal — model create bypasses validation and
+  must keep rendering 200).
+
+### Change
+1. **`CourseController::validateLesson`**: after rule validation, a store
+   request must carry a body — `content`, `video_url`, or a non-empty
+   `resources` — else `ValidationException` on `content` ("Add lesson
+   content, a video link, or at least one resource."). First attempt was
+   written after a `return` (dead code, shipped green by a passing
+   pre-existing test set) and was caught by the new test's first assertion;
+   fixed by binding `$data = $request->validate(...)` before the check.
+2. **`adminUpdateLesson`**: the merged result (existing row + payload) must
+   keep a body — enforced only when the payload actually touches
+   `content`/`video_url`/`resources`, so legacy title-only rows stay
+   retitle-able and unrelated edits keep working; the check runs *before*
+   the sibling-reorder increments so a rejected update never shifts orders.
+3. **`learn/Lesson.tsx` render states**:
+   - no video/content but `resources` exist → `lesson-materials-hint` card
+     ("delivered through the materials below");
+   - truly empty legacy row → `lesson-empty-state` ("No lesson content yet.")
+     instead of the silent gray box;
+   - resources panel gained `data-testid="lesson-resources"`.
+4. **New e2e `e2e/learn-non-video.spec.ts`**: admin API creates a text
+   lesson (paragraph + `<img>` + `<audio>`), a resources-only lesson, and is
+   refused a title-only lesson (422 + `errors.content`); learner renders
+   prose with img/audio elements attached, materials hint + resource link,
+   no empty state, no video iframe — 3 viewports.
+
+### Evidence
+- `AdminLessonManagementTest` **7/7** (3 new: body-required store/update
+  matrix incl. wipe/retitle/heal/mixed cases; resources-only lesson → learner
+  page props; render-state source pin).
+- Regression: `Learn` + `CustomerPageRender` + `SecurityHardening` +
+  `WaveL` + `WaveU` **168 passed / 1212 assertions**.
+- Static: `tsc --noEmit` clean, eslint clean (Lesson.tsx + new spec),
+  `php -l` clean, `npm run build` success (1m1s).
+- e2e: `learn-non-video.spec.ts` **3/3** (chromium/mobile/tablet; first run
+  1 failed — a broad `locator('iframe')` caught a layout widget iframe on
+  mobile/tablet; scoped to youtube/vimeo/jit.si embeds), regressions
+  `playback.spec.ts` + `learning-admin.spec.ts` **13 passed / 2 skipped
+  (desktop-only by design)**, `admin.spec.ts` course-lessons test **1 passed**.
+
+### Re-audit / discoveries
+- `resources` authoring has **no console UI** (API-only today) → new backlog
+  row `LEARN-003B` (admin resources editor, Medium).
+- `lesson.description` is read by `Lesson.tsx` but never sent by
+  `LearnPageController` — harmless dead branch, left alone.
+- Server-side purifier for lesson content (open item in
+  `FINAL_VALIDATION_CHECKLIST`) remains client-side only — unchanged, still
+  owned by SECURITY backlog.
+
+### Next
+- Plan 007: Admin/RBAC sweep — `ADMIN-001A` (stored-but-unenforced admin
+  permissions + audit on writes), `SEC-003` (object-level authz probes on
+  new endpoints), `PAY-004` (payment idempotency re-verify), plus the
+  unstaged `TableGatewayController` scope-bypass decision.
+
 ## 2026-10-25 — Cycle 005 (Plan 005): `NEEDS-006A` vertical dead ends closed
 
 ### Baseline observed
