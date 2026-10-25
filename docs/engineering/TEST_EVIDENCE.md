@@ -3,6 +3,17 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 009 — `ADMIN-001` domain-CRUD breadth + `SEC-114` re-audit)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan route:list --json` + prefix analysis | ADMIN-001 route inventory | **1164 routes / 337 admin-scope**; all 14 required domains mapped to live read+write routes; centers confirmed absent (0 routes, 0 entities, 0 migrations) |
+| `php artisan test tests/Feature/Admin/AdminDomainCrudCoverageTest.php` | Domain map asserted against the live route registry + honest center-absence pin | **2 passed / 27 assertions** |
+| `composer audit` (before/after) | SEC-114 composer leg | before: 1 advisory — CVE-2026-109413 `symfony/yaml`; after `composer update symfony/yaml` (8.1.0 → 8.1.9): **clean** |
+| `npm audit fix` + `npm audit --omit=dev` | SEC-114 npm leg (non-breaking fixes only) | highs fixed (source-map-js chain); prod residue **3 moderate = documented Tailwind-chain** (fix = breaking Tailwind v4, external blocker); dev-chain vitest/tinypool criticals accepted (require `--force`) |
+| `php artisan test tests/Feature/Security tests/Feature/Architecture tests/Feature/Admin/AdminDomainCrudCoverageTest.php tests/Feature/Payments tests/Feature/Performance` | Validation regression after dependency bumps | **144 passed / 638 assertions** |
+| `npm run build` | Frontend after `package-lock.json` change | green (1m47s) |
+
 ## 2026-10-25 (cycle 008 — `LEARN-003B` resources editor + `PERF-001` query budgets)
 
 | Command | Scope | Result |

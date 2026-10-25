@@ -20,7 +20,7 @@ because it is described here.
 | SEC-111 | Turnstile missing secret accepts unverified logins | High | Fails closed with 503 when required and unprovisioned | `BotDefenceTest` | Production keys still missing (external blocker) |
 | SEC-112 | Secrets or private records in logs/reports | High | No secrets included in these artifacts; storage paths only | Inspection | Continue review of error/exception logging |
 | SEC-113 | Path traversal in media/download endpoints | High | `..` rejection, disk/path validation, signed stream controller | `NeedPrivateAttachmentsTest`, `WorkroomTest` | Re-test any new upload endpoint |
-| SEC-114 | Dependency vulnerabilities | Medium | Prior composer/npm audit clean except Tailwind-chain advisory | Last recorded audit (2026-10-15) | Re-run audits after dependency changes |
+| SEC-114 | Dependency vulnerabilities | Medium | Prior composer/npm audit clean except Tailwind-chain advisory | Re-run 2026-10-25: composer **clean** after symfony/yaml 8.1.0→8.1.9 (CVE-2026-109413 fixed); npm highs fixed via non-breaking `npm audit fix`; prod residue = documented Tailwind-chain 3 moderate (fix = breaking Tailwind v4); dev vitest chain accepted | RESOLVED pending Tailwind v4 (tracked external) |
 | SEC-115 | Concurrent booking of one slot | High | Transactions + row locks/unique constraints; availability engine adds rules | Existing booking suites + `WaveKHealthcareTest` double-book race (DB rejects even if the check races) — green in the 2026-10-25 full-tree regression | RESOLVED (was: engine uncommitted) |
 
 ## Standing rules

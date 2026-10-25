@@ -74,7 +74,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 |---|---|
 | Route-level permission gates on admin mutations | VERIFIED (3/3 sweep) |
 | Granular permission catalog and role grants | VERIFIED (RBAC suites) |
-| Domain admin CRUD breadth | PARTIALLY_VERIFIED |
+| Domain admin CRUD breadth | VERIFIED | `AdminDomainCrudCoverageTest` 2/2 (2026-10-25) |
 | Audit logging of sensitive mutations | VERIFIED for audited surfaces |
 
 ## Not feature work

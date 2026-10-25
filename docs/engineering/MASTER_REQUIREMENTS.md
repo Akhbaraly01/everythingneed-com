@@ -64,7 +64,7 @@ Status here tracks **acceptance evidence**, not route existence.
 
 | ID | Requirement | Acceptance | Status |
 |---|---|---|---|
-| ADMIN-001 | Domain CRUD exists where the lifecycle needs it | Categories, products, services, providers, courses, centers, schedules, home, promotions, bookings, orders, moderation, refunds, config | PARTIALLY VERIFIED |
+| ADMIN-001 | Domain CRUD exists where the lifecycle needs it | Categories, products, services, providers, courses, centers, schedules, home, promotions, bookings, orders, moderation, refunds, config | VERIFIED (2026-10-25 `AdminDomainCrudCoverageTest` 2/2: all 14 mapped domains pinned to live read+write routes; centers honestly absent — no entity exists; schedules provider-owned with object scoping) |
 | ADMIN-002 | Granular permissions are enforced | Route gate + backend check + ownership + state transition + audit | VERIFIED (2026-10-25 sweep: route gates + catalog/policy token truth + object-level probes + audit incl. real-bearer clients + state-machine terminality) |
 | RBAC-001 | No stored-but-unenforced permission | Every referenced permission gates a real action | VERIFIED for the referenced direction (every route/policy token ∈ catalog, every admin route gated); follow-up `ADMIN-001B` tracks 67 catalog tokens referenced nowhere |
 

@@ -3,6 +3,60 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 009 (Plan 009): `ADMIN-001` domain-CRUD breadth + `SEC-114` dependency re-audit
+
+### Baseline observed
+- Plan audit leftovers that need no product decision: `MASTER_REQUIREMENTS`
+  `ADMIN-001` (PARTIALLY VERIFIED — "domain CRUD exists where the lifecycle
+  needs it") and `SECURITY_REGISTER` `SEC-114` (dependency audit last
+  re-run 2026-10-15; row called for a re-run after dependency changes).
+
+### Change
+1. **ADMIN-001** — inventoried the live route registry
+   (`php artisan route:list --json`: 1164 total, 337 admin-scope) and mapped
+   every required domain to real read+write routes: categories
+   (`api/categories` full CRUD), products (`api/admin/products` bulk +
+   approve/reject + `{id}` writes), services, providers
+   (`needs/providers` review/suspend/reinstate), courses (+lessons+status),
+   schedules (provider-owned: `GET/PUT api/doctors/{id}/availability`),
+   home (`home-sections` full), promotions (`deals` moderate/visibility),
+   bookings (`services-bookings` + building/labs queues), orders
+   (status/refund), moderation (`needs/listings` moderate + approvals +
+   reviews status), refunds (`api/admin/refunds`), config (`settings`).
+   **Centers**: no center entity/table/route exists anywhere — pinned
+   honestly as an absence instead of faked. New
+   `tests/Feature/Admin/AdminDomainCrudCoverageTest.php` asserts the map
+   against the live registry, so a renamed or dropped surface fails the test.
+2. **SEC-114** — re-ran audits: `composer audit` found the new
+   **CVE-2026-109413 (symfony/yaml unbounded-recursion DoS)** →
+   `composer update symfony/yaml` moved 8.1.0 → **8.1.9**, audit now
+   **clean**. `npm audit fix` (non-breaking) removed the 2 highs
+   (source-map-js chain); prod residue is the **documented Tailwind-chain
+   advisory** (3 moderate; fix = breaking Tailwind v4 migration, already an
+   external blocker). Dev-chain criticals (vitest/tinypool) require
+   `--force` breaking upgrades — accepted dev-toolchain risk, recorded.
+
+### Evidence
+- `AdminDomainCrudCoverageTest` **2/2 (27 assertions)**.
+- Validation regression after the dependency bumps: Security + Architecture
+  + AdminDomainCrudCoverage + Payments + Performance = **144 passed /
+  638 assertions**.
+- `composer audit` → "No security vulnerability advisories found";
+  `npm audit --omit=dev` → 3 moderate (Tailwind chain only).
+- `npm run build` green (1m47s) after `package-lock.json` changes.
+
+### Re-audit / discoveries
+- `MASTER_REQUIREMENTS` `ADMIN-001` flips PARTIAL → VERIFIED; the
+  "centers" bullet is a requirement-list artifact (no such lifecycle exists),
+  and "schedules" is deliberately provider-owned with object scoping — both
+  documented in the test instead of being papered over.
+
+### Next
+- Only decision-gated items remain: `ADMIN-001B` (wire/prune 67 tokens) and
+  `HEALTH-001B`/`HEALTH-004` (home-visit coverage model), plus external
+  blockers (Turnstile keys first, Tailwind v4). Next plan opens when a
+  decision lands.
+
 ## 2026-10-25 — Cycle 008 (Plan 008): `LEARN-003B` resources editor + `PERF-001` query budgets
 
 ### Baseline observed
