@@ -105,19 +105,26 @@ test('super admin manages course lessons from the Learning console', async ({ pa
     await manage.click();
     await expect(page.getByTestId('lesson-manager')).toBeVisible();
 
-    // Add a lesson with a YouTube URL - the learner page plays it in-app.
+    // Add a lesson with a YouTube URL and a download resource - the learner
+    // page plays the video in-app and links the resource (LEARN-003B: the
+    // resources editor used to be API-only).
     const title = `E2E lesson ${Date.now()}`;
     await page.getByTestId('lesson-title').fill(title);
     await page.getByTestId('lesson-video-link-toggle').click();
     await page.getByTestId('lesson-video-url').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     await page.getByRole('button', { name: 'Use link' }).click();
+    await page.getByTestId('lesson-resource-add').click();
+    await page.getByTestId('lesson-resource-title-0').fill('Field worksheet');
+    await page.getByTestId('lesson-resource-url-0').fill('https://example.com/worksheet.pdf');
     await page.getByTestId('lesson-save').click();
 
     const list = page.getByTestId('lesson-list');
-    await expect(list.getByText(title)).toBeVisible({ timeout: 15_000 });
+    const row = list.getByText(title).locator('xpath=ancestor::li');
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row.getByText('1 resource')).toBeVisible();
 
     // Remove it again: row trash -> confirm dialog -> gone.
-    await list.getByText(title).locator('xpath=ancestor::li').getByTitle('Delete lesson').click();
+    await row.getByTitle('Delete lesson').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(list.getByText(title)).toHaveCount(0, { timeout: 15_000 });
 });

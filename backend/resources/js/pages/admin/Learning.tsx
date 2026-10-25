@@ -502,12 +502,18 @@ type CommunityQueueItem = {
 };
 
 /** Real curriculum row (CourseLesson entity / course_lessons table). */
+interface LessonResource {
+    title: string;
+    url: string;
+}
+
 interface Lesson {
     id: string;
     course_id: string;
     title: string;
     content?: string | null;
     video_url?: string | null;
+    resources?: LessonResource[] | null;
     duration_minutes?: number | null;
     lesson_order: number;
     is_free_preview?: boolean;
@@ -517,13 +523,14 @@ interface LessonForm {
     title: string;
     video_url: string;
     content: string;
+    resources: LessonResource[];
     duration_minutes: string;
     lesson_order: string;
     is_free_preview: boolean;
 }
 
 const EMPTY_LESSON_FORM: LessonForm = {
-    title: '', video_url: '', content: '', duration_minutes: '', lesson_order: '', is_free_preview: false,
+    title: '', video_url: '', content: '', resources: [], duration_minutes: '', lesson_order: '', is_free_preview: false,
 };
 
 /**
@@ -558,6 +565,7 @@ function LessonManager({ course, onClose }: { course: Course; onClose: () => voi
             title: lesson.title,
             video_url: lesson.video_url ?? '',
             content: lesson.content ?? '',
+            resources: (lesson.resources ?? []).map((r) => ({ title: r.title, url: r.url })),
             duration_minutes: lesson.duration_minutes != null ? String(lesson.duration_minutes) : '',
             lesson_order: String(lesson.lesson_order),
             is_free_preview: Boolean(lesson.is_free_preview),
@@ -572,10 +580,12 @@ function LessonManager({ course, onClose }: { course: Course; onClose: () => voi
     const submit = async (e: FormEvent) => {
         e.preventDefault();
         setSaving(true);
+        const completeResources = form.resources.filter((r) => r.title.trim() && r.url.trim());
         const payload = {
             title: form.title,
             video_url: form.video_url || null,
             content: form.content || null,
+            resources: completeResources.length ? completeResources : null,
             duration_minutes: form.duration_minutes ? Number(form.duration_minutes) : null,
             lesson_order: form.lesson_order ? Number(form.lesson_order) : null,
             is_free_preview: form.is_free_preview,
@@ -660,6 +670,37 @@ function LessonManager({ course, onClose }: { course: Course; onClose: () => voi
                             <textarea rows={2} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
                                 className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700" />
                         </label>
+                        <div className="sm:col-span-2" data-testid="lesson-resources">
+                            <p className="mb-1 text-sm text-gray-600 dark:text-gray-300">Resources (download links)</p>
+                            {form.resources.map((resource, index) => (
+                                <div key={index} className="mb-1 flex gap-2">
+                                    <input value={resource.title} placeholder="Title"
+                                        onChange={(e) => setForm((f) => ({
+                                            ...f,
+                                            resources: f.resources.map((r, i) => (i === index ? { ...r, title: e.target.value } : r)),
+                                        }))}
+                                        data-testid={`lesson-resource-title-${index}`}
+                                        className="w-1/3 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700" />
+                                    <input type="url" value={resource.url} placeholder="https://..."
+                                        onChange={(e) => setForm((f) => ({
+                                            ...f,
+                                            resources: f.resources.map((r, i) => (i === index ? { ...r, url: e.target.value } : r)),
+                                        }))}
+                                        data-testid={`lesson-resource-url-${index}`}
+                                        className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700" />
+                                    <button type="button" onClick={() => setForm((f) => ({ ...f, resources: f.resources.filter((_, i) => i !== index) }))}
+                                        title="Remove resource"
+                                        data-testid={`lesson-resource-remove-${index}`}
+                                        className="rounded p-1 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                                </div>
+                            ))}
+                            <button type="button"
+                                onClick={() => setForm((f) => ({ ...f, resources: [...f.resources, { title: '', url: '' }] }))}
+                                data-testid="lesson-resource-add"
+                                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300">
+                                + Add resource
+                            </button>
+                        </div>
                         <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                             <input type="checkbox" checked={form.is_free_preview} onChange={(e) => setForm({ ...form, is_free_preview: e.target.checked })} />
                             Free preview
@@ -698,6 +739,7 @@ function LessonManager({ course, onClose }: { course: Course; onClose: () => voi
                                         <p className="truncate text-xs text-gray-500">
                                             {lesson.duration_minutes != null ? `${lesson.duration_minutes} min` : 'No duration'}
                                             {lesson.video_url ? ` · ${lesson.video_url}` : ' · no video'}
+                                            {lesson.resources?.length ? ` · ${lesson.resources.length} resource${lesson.resources.length === 1 ? '' : 's'}` : ''}
                                         </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">

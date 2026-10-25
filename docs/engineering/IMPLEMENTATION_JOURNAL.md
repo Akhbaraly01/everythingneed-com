@@ -3,6 +3,59 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 008 (Plan 008): `LEARN-003B` resources editor + `PERF-001` query budgets
+
+### Baseline observed
+- Open backlog rows from the Phase 6 plan audit: `LEARN-003B` (admin lesson
+  editor had no UI for `resources` — backend accepted `resources.*` since
+  cycle 006, but `LessonManager` was API-only for downloads) and `PERF-001`
+  (N+1 / unbounded-list audit for Home/Healthcare surfaces touched in cycles
+  002–004). `ADMIN-001B` parked pending a product decision.
+
+### Change
+1. **LEARN-003B** — `admin/Learning.tsx` `LessonManager` gained a resources
+   editor: dynamic title/url rows (`lesson-resource-add`,
+   `lesson-resource-title-N`, `lesson-resource-url-N`, `lesson-resource-remove-N`),
+   only complete rows are sent (`null` when none), startEdit loads the
+   lesson's stored resources, and the curriculum list row shows a
+   "N resources" count. Backend contract unchanged (validation already
+   existed).
+2. **PERF-001** — new `tests/Feature/Performance/HomeHealthcareQueryBudgetTest.php`
+   with the row-count-independence detector: SQL counted via `DB::listen`
+   for a small vs a large dataset; equality fails on any per-row query, and
+   absolute budgets bound each endpoint. Static pre-audit confirmed rails
+   are `limit(6)`/paginated, `Product.images`/`Property.images` are JSON
+   casts (not relations), `getProducts` eager-loads `vendor,variants`,
+   `DoctorResource` is column-only, availability rules are `doctor_id`-scoped.
+
+### Evidence
+- `AdminLessonManagementTest` **8/8 (108 assertions)** — new
+  `test_admin_lesson_resources_round_trip_through_console_endpoints` pins
+  create→list→replace of resources plus the editor testids in source.
+- e2e `admin.spec.ts` lesson test extended with the resources flow
+  (**1 passed / 2 desktop-only skips**; first run failed strict-mode because
+  a seeded lesson also showed "1 resource" — assertion scoped to the created row).
+- `tests/Feature/Learn` + `tests/Feature/Performance` **97 passed /
+  763 assertions**; `tsc --noEmit` clean; eslint clean on `Learning.tsx`
+  and `admin.spec.ts`; `npm run build` succeeded.
+- Query budgets (observed, row-count independent): home feed **4 queries**
+  (per_page 2 vs 12), doctors index **2** (per_page 3 vs 15), home page
+  **27** (3 vs 12 products) — budgets pinned at 6 / 4 / 40.
+
+### Re-audit / discoveries
+- The full-tree Phase 6 regression (cycle 007 exit) had been the only
+  unevidenced claim; closed in the previous cycle (2093/13776) along with
+  the plan-audit doc-hygiene pass.
+- No N+1 found on the audited surfaces; the equality detector now guards
+  regressions where a future rail forgets an eager load.
+
+### Next
+- Plan 009 candidates from the audit: remaining `MASTER_REQUIREMENTS`
+  partials (`SEC-001` awaiting `ADMIN-001B` product decision,
+  `HEALTH-004`/`HEALTH-001B` awaiting coverage-model decision) and
+  external blockers (Turnstile keys first). Open the next plan when one
+  of those decisions lands or pick the next DISCOVERED row.
+
 ## 2026-10-25 — Cycle 007 (Plan 007): Admin/RBAC sweep — `ADMIN-001A` + `SEC-003` + `PAY-004`
 
 ### Baseline observed

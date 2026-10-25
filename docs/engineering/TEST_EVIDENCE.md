@@ -3,6 +3,16 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 008 — `LEARN-003B` resources editor + `PERF-001` query budgets)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test tests/Feature/Learn/AdminLessonManagementTest.php` | LEARN-003B: resources round-trip via admin console endpoints (create/list/replace) + editor testids pinned in source | **8 passed / 108 assertions** |
+| `npx playwright test e2e/admin.spec.ts -g "manages course lessons" --workers=1` | Resources flow in the lesson manager UI (add row → title+url → save → "1 resource" on the created row → delete) | **1 passed / 2 skipped (desktop-only)**; first run failed strict-mode: a pre-existing seeded lesson also matched "1 resource" — assertion scoped to the created row |
+| `php artisan test tests/Feature/Learn tests/Feature/Performance` | Full Learn suite after the editor change + new query-budget suite | **97 passed / 763 assertions** |
+| `npm run typecheck` (tsc --noEmit), `npx eslint resources/js/pages/admin/Learning.tsx e2e/admin.spec.ts`, `npm run build` | Frontend verification for the editor + e2e change | all clean (build ✓ 2m19s) |
+| `php artisan test tests/Feature/Performance/HomeHealthcareQueryBudgetTest.php` | PERF-001: `DB::listen` query counts, small vs large dataset equality + absolute budgets | **3 passed / 17 assertions**; observed: home feed **4** queries (per_page 2=12), doctors index **2** (per_page 3=15), home page **27** (3 vs 12 products) — budgets 6/4/40 |
+
 ## 2026-10-25 (Phase 6 — Plan 007 exit: full Feature-tree regression)
 
 | Command | Scope | Result |

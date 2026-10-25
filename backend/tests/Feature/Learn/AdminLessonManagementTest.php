@@ -296,4 +296,53 @@ class AdminLessonManagementTest extends TestCase
         $this->assertStringContainsString('data-testid="lesson-resources"', $source);
         $this->assertStringContainsString('dangerouslySetInnerHTML={{ __html: sanitizeHtml(', $source);
     }
+
+    public function test_admin_lesson_resources_round_trip_through_console_endpoints(): void
+    {
+        $course = $this->createCourse();
+        $this->actingAs($this->learningAdmin(), 'sanctum');
+
+        // Create with two resources - the console list must echo them back so
+        // the LessonManager form can load them for editing (LEARN-003B: the
+        // backend already accepted resources.*, but the admin UI had no
+        // editor for them).
+        $lesson = $this->postJson("/api/admin/courses/{$course->id}/lessons", [
+            'title' => 'Field worksheet',
+            'resources' => [
+                ['title' => 'Worksheet PDF', 'url' => 'https://example.com/worksheet.pdf'],
+                ['title' => 'Slide deck', 'url' => 'https://example.com/deck.pdf'],
+            ],
+        ])->assertStatus(201)->json('data');
+
+        $listed = $this->getJson("/api/admin/courses/{$course->id}/lessons")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(2, 'data.0.resources')
+            ->json('data.0');
+        $this->assertSame('Worksheet PDF', $listed['resources'][0]['title']);
+        $this->assertSame('https://example.com/worksheet.pdf', $listed['resources'][0]['url']);
+
+        // Replace with a single resource through the update endpoint.
+        $this->putJson("/api/admin/courses/{$course->id}/lessons/{$lesson['id']}", [
+            'content' => 'Carry the worksheet into the field.',
+            'resources' => [
+                ['title' => 'Updated worksheet', 'url' => 'https://example.com/worksheet-v2.pdf'],
+            ],
+        ])->assertOk()
+            ->assertJsonCount(1, 'data.resources')
+            ->assertJsonPath('data.resources.0.title', 'Updated worksheet');
+
+        $fresh = $this->getJson("/api/admin/courses/{$course->id}/lessons")
+            ->json('data.0');
+        $this->assertSame('Updated worksheet', $fresh['resources'][0]['title']);
+        $this->assertSame('Carry the worksheet into the field.', $fresh['content']);
+
+        // The admin lesson source itself carries the resources editor, so
+        // this contract cannot silently regress back to API-only.
+        $source = file_get_contents(base_path('resources/js/pages/admin/Learning.tsx'));
+        $this->assertStringContainsString('data-testid="lesson-resources"', $source);
+        $this->assertStringContainsString('data-testid="lesson-resource-add"', $source);
+        $this->assertStringContainsString('data-testid={`lesson-resource-title-${index}`}', $source);
+        $this->assertStringContainsString('data-testid={`lesson-resource-url-${index}`}', $source);
+    }
 }
