@@ -143,7 +143,7 @@ export default function PictureSearch({ className = '' }: Props) {
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-label="Search by image"
-                className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex ${className}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${className}`}
             >
                 <Camera className="h-4 w-4" aria-hidden="true" />
             </button>

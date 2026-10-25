@@ -3,6 +3,48 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 010 (Plan 009 exit): full e2e sweep — mobile picture-search fix
+
+### Baseline observed
+- The PHP tree was fully re-certified (cycle 007 exit: 2093/13776) but the
+  Playwright suite (24 specs × chromium/mobile/tablet = **288 entries**) had
+  only ever been run per-area during cycles 004–008; a whole-suite pass was
+  the last unevidenced verification.
+
+### Change
+1. Ran all 24 specs in **6 sequential chunks** (workers=1, single dev server).
+   287 of 288 entries behaved as designed (233 passed, 55
+   desktop-only/viewport skips) — **one real failure**: `scan.spec.ts`
+   picture-search on mobile. Solo re-run also failed → NOT the documented
+   slow-server flake.
+2. Root cause: the `PictureSearch` trigger button carried
+   `hidden ... sm:inline-flex` (`PictureSearch.tsx:146`) — phones (<640px)
+   had **no picture-search entry at all**, contradicting the component's own
+   "both mobile-first" contract and the spec's "opens /scan on every
+   viewport" promise. Introduced when the standalone header scan button was
+   folded into the search bar.
+3. Fix: the trigger is now `inline-flex` at all widths (the capsule input is
+   `min-w-0`, so the 32px icon is absorbed without crowding).
+
+### Evidence
+- Chunk results (passed / skipped / duration): 30/6/8.3m, 64/2/11.2m,
+  41/7/15.5m, 38/4/13.6m, 15/30/5.5m, 44/6/10.4m — the only failure was the
+  mobile scan test.
+- After the fix: `scan.spec.ts` **6/6 across chromium/mobile/tablet**;
+  `tsc --noEmit` clean; eslint clean; `npm run build` green.
+- Final sweep state: **233 passed / 55 skipped (desktop-only or
+  viewport-by-design) / 0 failing** of 288 entries.
+
+### Re-audit / discoveries
+- `SCAN-001` (new): mobile picture-search entry was dead — caught only by
+  the full-viewport sweep, now VERIFIED with a regression test that runs on
+  all three projects by default.
+
+### Next
+- Plan inventory is otherwise decision-gated: `ADMIN-001B` (wire/prune 67
+  tokens), `HEALTH-001B`/`HEALTH-004` (coverage model), external blockers
+  (Turnstile keys first). Next plan opens when a decision lands.
+
 ## 2026-10-25 — Cycle 009 (Plan 009): `ADMIN-001` domain-CRUD breadth + `SEC-114` dependency re-audit
 
 ### Baseline observed

@@ -3,6 +3,15 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 010 — full e2e sweep + mobile picture-search fix)
+
+| Command | Scope | Result |
+|---|---|---|
+| `npx playwright test <specs> --workers=1` in 6 sequential chunks | All 24 specs × chromium/mobile/tablet = **288 entries** (chains/console/customer/engagement; marketplace/marketplace-header/media-upload; healthcare/services; learn*/playback; admin*; account/needs/scan/vendor/i18n) | **233 passed / 55 skipped (desktop-only or viewport-by-design) / 1 failed** — chunks 30/64/41/38/15/44 passed (8.3m/11.2m/15.5m/13.6m/5.5m/10.4m) |
+| `npx playwright test e2e/scan.spec.ts -g "picture-search" --project=mobile --workers=1` | Triage of the single failure (solo re-run) | **failed again → real bug, not the documented slow-server flake** |
+| Fix: `PictureSearch.tsx:146` trigger `hidden … sm:inline-flex` → `inline-flex` | Mobile (<640px) had no picture-search entry despite the mobile-first contract | `tsc`/eslint clean; `npm run build` green |
+| `npx playwright test e2e/scan.spec.ts --workers=1` | Post-fix verification across all three projects | **6 passed (1.2m)** — mobile picture-search now opens /scan |
+
 ## 2026-10-25 (cycle 009 — `ADMIN-001` domain-CRUD breadth + `SEC-114` re-audit)
 
 | Command | Scope | Result |
