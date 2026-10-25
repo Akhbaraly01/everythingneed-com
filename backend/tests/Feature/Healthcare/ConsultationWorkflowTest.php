@@ -85,28 +85,38 @@ class ConsultationWorkflowTest extends TestCase
             'qualification' => 'MD',
             'experience_years' => 8,
             'consultation_fee' => 120,
+            'is_available' => true,
         ]);
 
-        // Public read returns empty initially
+        // No published rules = calendar days exist but no offered slots.
         $this->getJson("/api/doctors/{$doctor->id}/availability")
             ->assertOk()
-            ->assertJson(['data' => []]);
+            ->assertJsonPath('data.days.0.slots', []);
 
-        // Admin sets slots
         $admin = $this->createAdmin();
         $this->actingAs($admin, 'sanctum')
             ->putJson("/api/doctors/{$doctor->id}/availability", [
-                'slots' => [
-                    ['day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '12:00'],
-                    ['day_of_week' => 3, 'start_time' => '14:00', 'end_time' => '17:00'],
+                'slots' => collect(range(0, 6))->map(fn (int $day) => [
+                    'day_of_week' => $day,
+                    'start_time' => '09:00',
+                    'end_time' => '12:00',
+                    'slot_duration_minutes' => 30,
+                ])->all(),
+                'exceptions' => [
+                    ['date' => now()->addDays(30)->format('Y-m-d'), 'type' => 'unavailable'],
                 ],
             ])
             ->assertStatus(201)
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(7, 'data.rules')
+            ->assertJsonCount(1, 'data.exceptions');
 
-        // Public read now sees them
-        $this->getJson("/api/doctors/{$doctor->id}/availability")
+        $date = now()->addDays(2)->format('Y-m-d');
+        $public = $this->getJson("/api/doctors/{$doctor->id}/availability?from={$date}&to={$date}")
             ->assertOk()
-            ->assertJsonCount(2, 'data');
+            ->assertJsonPath('data.days.0.date', $date)
+            ->assertJsonPath('data.days.0.slots.0.time', '09:00')
+            ->assertJsonPath('data.days.0.slots.0.status', 'available');
+
+        $this->assertGreaterThanOrEqual(6, count($public->json('data.days.0.slots')));
     }
 }

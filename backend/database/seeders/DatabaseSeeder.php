@@ -303,6 +303,11 @@ class DatabaseSeeder extends Seeder
         // (design v3 imagery keys off these names).
         $this->call(DemoCatalogRefreshSeeder::class);
 
+        // Test-artifact sweep: hides rows browser/e2e sessions left behind so
+        // newest-first storefront queries keep showing real demo records,
+        // and so the image passes below skip them. Idempotent.
+        $this->call(TestDataArtifactSeeder::class);
+
         // Local product imagery (W1): replaces dead external image URLs
         // left by faker with GD-generated seed cards + media rows.
         $this->call(ProductImageSeeder::class);
@@ -382,8 +387,12 @@ class DatabaseSeeder extends Seeder
         $this->call(LearnFeedDemoSeeder::class);
 
         // Healthcare demo (W13): health tickets across the ticket
-        // lifecycle (assigned, in_consultation, cancelled).
+        // lifecycle (assigned, in_consultation, cancelled) + lab catalog.
         $this->call(HealthcareDemoSeeder::class);
+
+        // Explicit weekly schedules for demo professionals. Without these
+        // rows the availability engine correctly offers no slots.
+        $this->call(HealthcareAvailabilitySeeder::class);
 
         // H-C aid / charity demo: community aid requests across the review
         // lifecycle (pending/approved/funded/rejected) with real donation rows.

@@ -1,0 +1,452 @@
+﻿ M backend/Modules/Healthcare/Actions/AssignDoctor.php
+ M backend/Modules/Healthcare/Actions/BookAppointment.php
+ M backend/Modules/Healthcare/Entities/Doctor.php
+ M backend/Modules/Healthcare/Entities/HealthTicket.php
+ M backend/Modules/Healthcare/Http/Controllers/DoctorController.php
+ M backend/Modules/Healthcare/Http/Requests/BookAppointmentRequest.php
+ M backend/Modules/Healthcare/Routes/api.php
+ M backend/Modules/Needs/Entities/NeedOffer.php
+ M backend/Modules/Needs/Http/Controllers/NeedRequestController.php
+ M backend/Modules/Needs/Http/Controllers/ProviderProfileController.php
+ M backend/Modules/Needs/Http/Controllers/SavedItemController.php
+ M backend/Modules/Needs/Routes/api.php
+ M backend/app/Http/Controllers/Api/TableGatewayController.php
+ M backend/app/Http/Controllers/Web/HealthcarePageController.php
+ M backend/app/Http/Controllers/Web/HomePageController.php
+ M backend/database/seeders/DatabaseSeeder.php
+ M backend/database/seeders/PlaceholderImageSeeder.php
+ M backend/database/seeders/Support/PlaceholderArt.php
+ M backend/e2e/admin.spec.ts
+ M backend/e2e/healthcare.spec.ts
+ M backend/e2e/helpers/auth.ts
+ M backend/lang/en/common.php
+ M backend/resources/css/app.css
+ M backend/resources/js/components/Marketplace/CategoryGrid.tsx
+ M backend/resources/js/components/Marketplace/Header.tsx
+ M backend/resources/js/components/Marketplace/ProductCard.tsx
+ M backend/resources/js/components/home/SectionRail.tsx
+ M backend/resources/js/layouts/AppLayout.tsx
+ M backend/resources/js/lib/verticals.ts
+ M backend/resources/js/pages/Home/Index.tsx
+ M backend/resources/js/pages/building-services/Index.tsx
+ M backend/resources/js/pages/building-services/WorkerProfile.tsx
+ M backend/resources/js/pages/healthcare/Book.tsx
+ M backend/resources/js/pages/healthcare/DoctorAvailability.tsx
+ M backend/resources/js/pages/healthcare/DoctorProfile.tsx
+ M backend/resources/js/pages/healthcare/HomeVisit.tsx
+ M backend/resources/js/pages/needs/Index.tsx
+ M backend/resources/js/pages/needs/MyNeeds.tsx
+ M backend/resources/js/pages/needs/Request.tsx
+ M backend/resources/js/pages/needs/my/Offers.tsx
+ M backend/resources/js/pages/needs/my/Overview.tsx
+ M backend/resources/js/types/index.ts
+ M backend/routes/web.php
+ D backend/storage/app/public/seed/courses/0cf3c181-b676-492c-9d15-d769bde707fc.png
+ D backend/storage/app/public/seed/courses/201e168a-379e-4539-9630-1eba7621442b.png
+ D backend/storage/app/public/seed/courses/226a072b-2f31-4654-8c0a-6d0b104e232d.png
+ D backend/storage/app/public/seed/courses/50566a78-7e12-4bef-8f4b-4fe5b41ce6a1.png
+ D backend/storage/app/public/seed/courses/a61c87b3-f177-4862-9290-7d076272b206.png
+ D backend/storage/app/public/seed/hotels/614cd7b8-1cb1-4d83-b5aa-b50cf9cc0844.png
+ D backend/storage/app/public/seed/hotels/7aacd443-b5f6-444e-a44a-f93e5659e775.png
+ D backend/storage/app/public/seed/hotels/872358c0-8ece-4f1c-8c4d-eff67cfce984.png
+ D backend/storage/app/public/seed/hotels/c3b0b080-4c67-4e14-aa7f-8c06d0a9c0e6.png
+ D backend/storage/app/public/seed/hotels/d83f22cf-6f91-420e-b710-95c4e1f533d3.png
+ D backend/storage/app/public/seed/medicines/06e71994-9819-4039-acd9-7e33f519a3aa.png
+ D backend/storage/app/public/seed/medicines/0a874f80-9d6e-411b-a0d5-93f3502853d1.png
+ D backend/storage/app/public/seed/medicines/186c38f9-02a5-4a35-a39f-f13cceb5e517.png
+ D backend/storage/app/public/seed/medicines/1c8acfd1-3e70-409f-a6ad-48698eab968f.png
+ D backend/storage/app/public/seed/medicines/494382a0-5377-426c-9e55-c63bb2e8b0c7.png
+ D backend/storage/app/public/seed/medicines/4b058a30-5bf5-4433-8350-1faa07b566ed.png
+ D backend/storage/app/public/seed/medicines/627408af-b27b-4579-900a-ab077c4da9bd.png
+ D backend/storage/app/public/seed/medicines/6314ea56-b9cd-46ed-beca-f628b75f1c35.png
+ D backend/storage/app/public/seed/medicines/69c12213-25dc-4a80-bc60-679d5ad26fcf.png
+ D backend/storage/app/public/seed/medicines/8607ea08-28d6-4fcc-9f56-0de1fc07f901.png
+ D backend/storage/app/public/seed/medicines/ba85102f-171c-48d0-8c42-cf9913b9acc4.png
+ D backend/storage/app/public/seed/medicines/be23f92b-7518-4f3b-96c2-c7f8ee4303b9.png
+ D backend/storage/app/public/seed/medicines/d7f0be9c-9e37-4dbb-aa6c-308a0aeef4ef.png
+ D backend/storage/app/public/seed/medicines/e52080d1-853a-4d34-ad08-d29f39fd1739.png
+ D backend/storage/app/public/seed/medicines/ee0fe54d-aaa4-471b-b0cd-f0b7f7a56607.png
+ D backend/storage/app/public/seed/need-requests/56f279db-0822-484a-9190-6fb4fcc12d05.png
+ D backend/storage/app/public/seed/need-requests/e114090f-0c9a-4b79-b956-8f58a931c969.png
+ D backend/storage/app/public/seed/needs/21a0c8ca-6763-459b-bfdd-dbabc21bfd11.png
+ D backend/storage/app/public/seed/needs/23febb9e-7bbf-40e7-bdc6-f76509a6d944.png
+ D backend/storage/app/public/seed/needs/2dd30b4b-ebae-4234-a6b4-295faa15ee47.png
+ D backend/storage/app/public/seed/needs/2f7d35e8-bdef-4178-b642-404b26b48867.png
+ D backend/storage/app/public/seed/needs/8673cf76-7e2e-497e-9283-e28d81eb39a1.png
+ D backend/storage/app/public/seed/needs/f10102da-ef09-4341-ad81-4a47426113be.png
+ D backend/storage/app/public/seed/products/0499ac19-d398-4646-94eb-5ce590493d6d.png
+ D backend/storage/app/public/seed/products/06796187-caa8-4bb7-962d-60f0b675e5d3.png
+ D backend/storage/app/public/seed/products/0d220fa4-a012-4fd6-8f46-a2ae6ec4b43b.png
+ D backend/storage/app/public/seed/products/1e173074-a76d-41db-9e9d-7bdc546bd0ff.png
+ D backend/storage/app/public/seed/products/2a25d053-949b-4692-8428-31a86b195f70.png
+ D backend/storage/app/public/seed/products/3e4185ba-2c24-4353-9876-720f6f4c3cf2.png
+ D backend/storage/app/public/seed/products/47155736-b45b-41cd-a0f1-0581fdac3909.png
+ D backend/storage/app/public/seed/products/47c6fa33-b2f5-4f7f-8786-f021b0a1255a.png
+ D backend/storage/app/public/seed/products/48fb5389-9377-46db-8142-c2110d91c82d.png
+ D backend/storage/app/public/seed/products/54bb3a18-59a5-4390-b0e3-3c169a60597c.png
+ D backend/storage/app/public/seed/products/55cfdaec-3938-4402-87d3-c873ca075e1e.png
+ D backend/storage/app/public/seed/products/56da6c60-b39a-4f4b-9f40-5ce3639a80b1.png
+ D backend/storage/app/public/seed/products/57a9018e-0654-4153-9344-6c13f6119d7f.png
+ D backend/storage/app/public/seed/products/5c309c65-4ce3-49f7-83ca-81b1a3cd91b3.png
+ D backend/storage/app/public/seed/products/6298b281-3b17-435f-9fae-19202d0e2418.png
+ D backend/storage/app/public/seed/products/6673302f-4a4e-4185-a951-50a7fee67106.png
+ D backend/storage/app/public/seed/products/7185708c-894b-46fc-9401-db782dc4bb4e.png
+ D backend/storage/app/public/seed/products/79c9d88f-3a7b-4f85-a12f-c3a146785085.png
+ D backend/storage/app/public/seed/products/82484f7c-9163-4c6c-9f77-0a423c8169e9.png
+ D backend/storage/app/public/seed/products/8611c975-6ead-4030-aac6-52a6689097bd.png
+ D backend/storage/app/public/seed/products/8e18f430-3126-4a3f-ac5b-0d49532c8897.png
+ D backend/storage/app/public/seed/products/9078dee9-8b15-4152-9663-6c2f8036ecb2.png
+ D backend/storage/app/public/seed/products/9529b73a-9cde-461b-acc1-9941ff31a8f4.png
+ D backend/storage/app/public/seed/products/a1340fe4-a0a4-46b5-941c-6980a950e036.png
+ D backend/storage/app/public/seed/products/a808d230-ec74-4a55-a4b1-3c1b1d7e17ed.png
+ D backend/storage/app/public/seed/products/aaab5d92-4ca8-460d-83f8-060d8c25eee4.png
+ D backend/storage/app/public/seed/products/b7ff8cac-1165-493e-bc5a-dde9be495a0b.png
+ D backend/storage/app/public/seed/products/bbf1b5ca-2943-4a58-8dbf-4e6ff59bb2a4.png
+ D backend/storage/app/public/seed/products/c0736496-f00a-42bf-8be2-bab4dd00120f.png
+ D backend/storage/app/public/seed/products/c8c1a932-59af-4dcc-bdc4-57b138e7a232.png
+ D backend/storage/app/public/seed/products/d3d1fea5-6554-44e0-ae18-bd87f8cdf57f.png
+ D backend/storage/app/public/seed/products/d8de834f-b034-43e1-a613-9968d2f23dc5.png
+ D backend/storage/app/public/seed/products/d9bf2862-e454-469b-b15a-2a9d4551cd2d.png
+ D backend/storage/app/public/seed/products/de4213ef-b543-4d04-a5a2-226728e72e8f.png
+ D backend/storage/app/public/seed/products/e6d04d3d-22f2-4e8b-8b07-eb04e8d06e8b.png
+ D backend/storage/app/public/seed/products/ecdec59b-8b56-45d4-b33f-c0376264d0b9.png
+ D backend/storage/app/public/seed/products/f1b6134a-3640-461e-a217-a708fc0ddc2f.png
+ D backend/storage/app/public/seed/products/f1e52e78-261a-41d8-932c-323e1f10d41e.png
+ D backend/storage/app/public/seed/products/f3b25d8e-4ea6-4492-b740-1f48bd5ec314.png
+ D backend/storage/app/public/seed/products/fd0b730d-39ae-4341-ba2b-9e54ccf39f3c.png
+ D backend/storage/app/public/seed/properties/45920f83-bbf5-44db-97a8-d25ff57ac875.png
+ D backend/storage/app/public/seed/properties/6e0099b0-ca73-4597-b29c-ee387f73af41.png
+ D backend/storage/app/public/seed/properties/7b29ec5a-2095-4a3c-914c-a03869b86f03.png
+ D backend/storage/app/public/seed/properties/83f5ec07-e4c0-4fd4-a842-1ab75d68a60a.png
+ D backend/storage/app/public/seed/properties/93e09577-f23c-4878-baba-3c4358422da1.png
+ D backend/storage/app/public/seed/properties/b03d9fa9-f4db-4efd-9275-4c68a2ecd077.png
+ D backend/storage/app/public/seed/restaurants/0df5b02a-d1b4-46e1-b76e-9d8d3e128f89.png
+ D backend/storage/app/public/seed/restaurants/6c8216cd-1c01-4bcd-b45d-5c763847fc32.png
+ D backend/storage/app/public/seed/restaurants/b411a1ab-8630-41f5-9a1a-e51ab071d700.png
+ M backend/tests/Feature/Architecture/ModuleDependencyTest.php
+ M backend/tests/Feature/Healthcare/AdminCreatedDoctorDiscoveryTest.php
+ M backend/tests/Feature/Healthcare/AppointmentMessagesTest.php
+ M backend/tests/Feature/Healthcare/AppointmentPaymentTest.php
+ M backend/tests/Feature/Healthcare/ConsultationWorkflowTest.php
+ M backend/tests/Feature/Healthcare/HealthcareBookingsTest.php
+ M backend/tests/Feature/Healthcare/HealthcareHardeningTest.php
+ M backend/tests/Feature/Healthcare/HealthcareTest.php
+ M backend/tests/Feature/Journeys/DomainJourneysTest.php
+ M backend/tests/Feature/Needs/NeedOfferLifecycleTest.php
+ M backend/tests/Feature/Needs/NeedRequestLifecycleTest.php
+ M backend/tests/Feature/Products/AdminProductManagementTest.php
+ D backend/tests/Feature/Products/HomeFeedTest.php
+ M backend/tests/Feature/Security/TableGatewayWritePolicyTest.php
+ M backend/tests/Feature/WaveD/WaveDHomeSectionsTest.php
+ M backend/tests/Feature/WaveK/WaveKHealthcareTest.php
+ M backend/tests/TestCase.php
+ M docs/architecture/NEEDS_DOMAIN_BOUNDARIES.md
+ M docs/implementation/NEEDS_MASTER_PLAN.md
+ M docs/implementation/NEEDS_TODO_REGISTER.md
+ M docs/implementation/PHASE_02_NEEDS.md
+ M docs/implementation/RBAC_ROLES_ACCESS_UI_PLAN.md
+ M docs/security/NEEDS_THREAT_MODEL.md
+ M docs/testing/NEEDS_VERIFICATION_REPORT.md
+?? backend/Modules/Healthcare/Entities/DoctorAvailabilityException.php
+?? backend/Modules/Healthcare/Entities/DoctorAvailabilityRule.php
+?? backend/Modules/Healthcare/Services/ProviderAvailabilityService.php
+?? backend/Modules/Needs/Http/Controllers/NeedAttachmentController.php
+?? backend/database/migrations/2026_10_22_000001_create_healthcare_availability_engine.php
+?? backend/database/migrations/2026_10_22_000002_add_shortlisted_at_to_need_offers.php
+?? backend/database/migrations/2026_10_22_000003_add_needs_trigram_search_indexes.php
+?? backend/database/seeders/HealthcareAvailabilitySeeder.php
+?? backend/database/seeders/TestDataArtifactSeeder.php
+?? backend/database/seeders/assets/CREDITS.md
+?? backend/database/seeders/assets/aid/
+?? backend/database/seeders/assets/courses/
+?? backend/database/seeders/assets/credits.json
+?? backend/database/seeders/assets/hotels/
+?? backend/database/seeders/assets/medicines/
+?? backend/database/seeders/assets/need-requests/
+?? backend/database/seeders/assets/needs/
+?? backend/database/seeders/assets/products/4k-action-camera.jpg
+?? backend/database/seeders/assets/products/55-inch-smart-tv.jpg
+?? backend/database/seeders/assets/products/canvas-slip-on-shoes.jpg
+?? backend/database/seeders/assets/products/casual-fleece-hoodie.jpg
+?? backend/database/seeders/assets/products/chino-trousers.jpg
+?? backend/database/seeders/assets/products/classic-cotton-t-shirt.jpg
+?? backend/database/seeders/assets/products/cotton-baseball-cap.jpg
+?? backend/database/seeders/assets/products/dairy-goat-milk-per-litre.jpg
+?? backend/database/seeders/assets/products/denim-jacket.jpg
+?? backend/database/seeders/assets/products/drip-irrigation-starter-kit.jpg
+?? backend/database/seeders/assets/products/drone-with-4k-camera.jpg
+?? backend/database/seeders/assets/products/external-ssd-1tb.jpg
+?? backend/database/seeders/assets/products/fast-charger-usb-c-65w.jpg
+?? backend/database/seeders/assets/products/gaming-console-controller.jpg
+?? backend/database/seeders/assets/products/hd-webcam-1080p.jpg
+?? backend/database/seeders/assets/products/hybrid-maize-seeds-5kg.jpg
+?? backend/database/seeders/assets/products/knapsack-sprayer-16l.jpg
+?? backend/database/seeders/assets/products/knit-cardigan-sweater.jpg
+?? backend/database/seeders/assets/products/leather-ankle-boots.jpg
+?? backend/database/seeders/assets/products/linen-summer-shorts.jpg
+?? backend/database/seeders/assets/products/mechanical-gaming-keyboard.jpg
+?? backend/database/seeders/assets/products/noise-cancelling-earbuds.jpg
+?? backend/database/seeders/assets/products/organic-compost-50kg-bag.jpg
+?? backend/database/seeders/assets/products/pleated-midi-skirt.jpg
+?? backend/database/seeders/assets/products/portable-bluetooth-speaker.jpg
+?? backend/database/seeders/assets/products/power-bank-20000mah.jpg
+?? backend/database/seeders/assets/products/running-sneakers.jpg
+?? backend/database/seeders/assets/products/slim-fit-denim-jeans.jpg
+?? backend/database/seeders/assets/products/smart-fitness-watch.jpg
+?? backend/database/seeders/assets/products/smart-led-bulb-set.jpg
+?? backend/database/seeders/assets/products/smartphone-128gb.jpg
+?? backend/database/seeders/assets/products/soundbar-21-channel.jpg
+?? backend/database/seeders/assets/products/striped-polo-shirt.jpg
+?? backend/database/seeders/assets/products/summer-floral-dress.jpg
+?? backend/database/seeders/assets/products/tablet-10-inch-wifi.jpg
+?? backend/database/seeders/assets/products/ultrabook-laptop-14-inch.jpg
+?? backend/database/seeders/assets/products/wi-fi-router-dual-band.jpg
+?? backend/database/seeders/assets/products/wireless-bluetooth-headphones.jpg
+?? backend/database/seeders/assets/products/wireless-mouse.jpg
+?? backend/database/seeders/assets/products/wool-blend-overcoat.jpg
+?? backend/database/seeders/assets/properties/
+?? backend/database/seeders/assets/restaurants/
+?? backend/database/seeders/assets/services/
+?? backend/e2e/marketplace-header.spec.ts
+?? backend/resources/js/components/needs/ProviderPicker.tsx
+?? backend/resources/js/pages/needs/Providers.tsx
+?? backend/resources/js/types/healthcare.ts
+?? backend/scripts/fetch-demo-photos.mjs
+?? backend/storage/app/public/seed/aid/
+?? backend/storage/app/public/seed/courses/0086fc5f-da33-4659-b5b7-c72cb101110d.png
+?? backend/storage/app/public/seed/courses/00d42fd4-20d9-430c-8e2a-fc5f2c8f231d.png
+?? backend/storage/app/public/seed/courses/07907a9e-056a-434a-90c0-cc9338f324fe.png
+?? backend/storage/app/public/seed/courses/08423513-76cf-4f0d-b201-8ebf95196ea3.png
+?? backend/storage/app/public/seed/courses/09864bf8-12a4-4e78-9baa-d69d2a1544b1.png
+?? backend/storage/app/public/seed/courses/0a839172-8b90-4ce2-b09e-dcf2b51debb8.png
+?? backend/storage/app/public/seed/courses/0be51145-812c-4372-8243-976aea0aabad.png
+?? backend/storage/app/public/seed/courses/0cb1657a-00aa-4125-8ee3-e1704c1b1630.png
+?? backend/storage/app/public/seed/courses/0cf3c181-b676-492c-9d15-d769bde707fc.jpg
+?? backend/storage/app/public/seed/courses/126ee6c3-939b-4328-82cc-29dd04eea5e0.png
+?? backend/storage/app/public/seed/courses/131726ac-dfc2-4a57-93b4-2a1c43869072.png
+?? backend/storage/app/public/seed/courses/13ba8279-572f-4f9f-8ada-586449adffe5.png
+?? backend/storage/app/public/seed/courses/13de75c6-4374-4f10-b6b3-d393fbcfd21f.png
+?? backend/storage/app/public/seed/courses/1662c32e-376e-40ab-9bee-e890fec7a5bd.png
+?? backend/storage/app/public/seed/courses/1b584d53-faa3-4ede-a1a9-701c7048617c.png
+?? backend/storage/app/public/seed/courses/201e168a-379e-4539-9630-1eba7621442b.jpg
+?? backend/storage/app/public/seed/courses/226a072b-2f31-4654-8c0a-6d0b104e232d.jpg
+?? backend/storage/app/public/seed/courses/28cf3613-a579-4b63-8602-6a3316ff874c.png
+?? backend/storage/app/public/seed/courses/2c2113e8-6b4e-4680-afb5-2d9abe2c12fa.png
+?? backend/storage/app/public/seed/courses/2f731e28-2188-4832-a167-7c7e80306e76.png
+?? backend/storage/app/public/seed/courses/31fe2ec8-ab68-4e56-ae9d-1a3310cdd6bd.png
+?? backend/storage/app/public/seed/courses/33ddbafb-8f78-403b-95d5-aef0c803dc6c.png
+?? backend/storage/app/public/seed/courses/34af391d-aaec-44fb-a3cb-f0e9a59d929d.png
+?? backend/storage/app/public/seed/courses/3937b4d0-b054-4fe6-8539-a38425b6c617.png
+?? backend/storage/app/public/seed/courses/39644964-f41e-4a5b-940f-6052afc06d0e.png
+?? backend/storage/app/public/seed/courses/3aa7a36f-3ba0-4629-86bf-5030ef232258.png
+?? backend/storage/app/public/seed/courses/3b8f8048-d886-4fa1-85c4-72c7bf26aa61.png
+?? backend/storage/app/public/seed/courses/3d861551-dba1-4cab-b31e-d0b5c9479c64.png
+?? backend/storage/app/public/seed/courses/3e2234d5-6d6f-4236-980b-6687a4e9d75d.png
+?? backend/storage/app/public/seed/courses/4091d5b4-c584-41ec-b911-7f434aebe758.png
+?? backend/storage/app/public/seed/courses/42665ea2-ca03-4d24-aa17-4d6328fdf17f.png
+?? backend/storage/app/public/seed/courses/45f36e57-f30a-4545-8f34-3c7326f59c14.png
+?? backend/storage/app/public/seed/courses/4744a38c-6ee7-49cc-8055-e967171f6622.png
+?? backend/storage/app/public/seed/courses/47af8a11-197c-484d-ab4d-7a0d834fc6b6.png
+?? backend/storage/app/public/seed/courses/4b2f7f1d-55df-4923-ae9b-0bac93f21160.png
+?? backend/storage/app/public/seed/courses/4c72e0a8-c1f2-47e5-bb94-0748d326b19f.png
+?? backend/storage/app/public/seed/courses/4da0b080-5cac-49ec-a7c5-5413d09a8187.png
+?? backend/storage/app/public/seed/courses/4ecc076f-3da4-4c85-b8af-f537ab462900.png
+?? backend/storage/app/public/seed/courses/4eefc94d-e280-44ff-952f-265e87f6b119.png
+?? backend/storage/app/public/seed/courses/50566a78-7e12-4bef-8f4b-4fe5b41ce6a1.jpg
+?? backend/storage/app/public/seed/courses/505dec40-ac28-4b61-be34-292329d15bc6.png
+?? backend/storage/app/public/seed/courses/533ef157-9ed0-45dc-8e4a-1f74aa0a9b54.png
+?? backend/storage/app/public/seed/courses/55f42563-c771-4b78-a052-1e6ae052321a.png
+?? backend/storage/app/public/seed/courses/578e414c-346c-4354-bdbb-2759d3309786.png
+?? backend/storage/app/public/seed/courses/57e2247c-8626-4d1f-a82f-7f1f942be4c1.png
+?? backend/storage/app/public/seed/courses/5bdba631-f08b-404a-a19e-f8934285bc49.png
+?? backend/storage/app/public/seed/courses/5d730dc5-6de3-40d5-8df9-2755c0d63a69.png
+?? backend/storage/app/public/seed/courses/5e0e0d55-c244-4436-be2a-d57b6ec2e0e9.png
+?? backend/storage/app/public/seed/courses/5f7394fa-d39a-449c-83be-17b9b6f1d7a9.png
+?? backend/storage/app/public/seed/courses/5f7e0ca3-e8e3-4b1c-acc8-c135d5a5ea47.png
+?? backend/storage/app/public/seed/courses/60421031-852b-492a-a8d1-7d46c47411f0.png
+?? backend/storage/app/public/seed/courses/605707f3-9d9d-4c5c-883d-82534ccc68ba.png
+?? backend/storage/app/public/seed/courses/61ccb0e9-00a7-4adf-81f1-b3a39adb6d7c.png
+?? backend/storage/app/public/seed/courses/65451976-7910-4235-ad1e-2a256b854bcd.png
+?? backend/storage/app/public/seed/courses/66f01e84-98e1-4a37-bb7e-2e504279a5c6.png
+?? backend/storage/app/public/seed/courses/6b66a85f-acc8-4c4f-a104-92f3b1b3e5b7.png
+?? backend/storage/app/public/seed/courses/6bea10e2-7004-45c4-942e-eb2dc91c27e5.png
+?? backend/storage/app/public/seed/courses/6d0d0eaf-76a4-4026-b431-8e7d5e235bfd.png
+?? backend/storage/app/public/seed/courses/6dd61f31-5c99-4034-8938-681392f66426.png
+?? backend/storage/app/public/seed/courses/70168112-1ed6-4d52-9bc8-c93685192fc2.png
+?? backend/storage/app/public/seed/courses/709a4f56-99b0-4843-8572-7fbe43dcfd86.png
+?? backend/storage/app/public/seed/courses/74d9b385-38c0-4c91-9688-ff3573b60993.png
+?? backend/storage/app/public/seed/courses/7697aceb-6ae5-4657-8218-9f481f282eab.png
+?? backend/storage/app/public/seed/courses/772c63dc-3520-434d-9a74-9a3a0615acc6.png
+?? backend/storage/app/public/seed/courses/7c24299c-1d29-4ccb-a810-1f4204d57af8.png
+?? backend/storage/app/public/seed/courses/7cb75ed8-ebf0-47f8-81d6-67cc878f4d82.png
+?? backend/storage/app/public/seed/courses/85341ba8-9088-4691-9121-ac68011c3ce6.png
+?? backend/storage/app/public/seed/courses/8bb503d7-0dc9-40de-8da0-339eaa19a99e.png
+?? backend/storage/app/public/seed/courses/8f9b5bb0-a1f2-4a1a-828f-455964d4e01a.png
+?? backend/storage/app/public/seed/courses/925bf474-ae85-456b-817c-ca84f00c1f0b.png
+?? backend/storage/app/public/seed/courses/926bfa7b-484f-4836-a15e-039ffe0c7c75.png
+?? backend/storage/app/public/seed/courses/94928b98-d599-40c1-a4bb-63fa12bfaaaa.png
+?? backend/storage/app/public/seed/courses/9500284e-e3ec-4b76-8b4d-d77f820e7844.png
+?? backend/storage/app/public/seed/courses/9547257a-24bd-4ffc-b412-40554fbae36c.png
+?? backend/storage/app/public/seed/courses/9622062c-5919-4a3b-9670-7d89750cf8ff.png
+?? backend/storage/app/public/seed/courses/96502968-7f21-4a1f-8770-993cf3b09513.png
+?? backend/storage/app/public/seed/courses/9aff0453-e0ec-44b4-a0f9-d80db528844b.png
+?? backend/storage/app/public/seed/courses/a5f98e78-b16b-46ce-9f0b-ac01d56677dc.png
+?? backend/storage/app/public/seed/courses/a61c87b3-f177-4862-9290-7d076272b206.jpg
+?? backend/storage/app/public/seed/courses/ac73c027-c37c-4c99-a74e-c22e097d5b3b.png
+?? backend/storage/app/public/seed/courses/b0eb7e90-0c90-4783-a7fa-2246e6db412d.png
+?? backend/storage/app/public/seed/courses/b38233a0-5b23-445c-9ee3-6db1424a0fdb.png
+?? backend/storage/app/public/seed/courses/b643b037-3b40-4103-a4db-7a54667a3384.png
+?? backend/storage/app/public/seed/courses/b697cb29-5098-424d-a095-b6a9bcb153ed.png
+?? backend/storage/app/public/seed/courses/b6a9e7c5-7108-4b8e-9b12-8d0a6d48cf6f.png
+?? backend/storage/app/public/seed/courses/b762fa7e-69d0-4fd9-826c-4f4a4da60f6c.png
+?? backend/storage/app/public/seed/courses/b8a2f667-4a7b-41ec-b89b-8e75554f7e72.png
+?? backend/storage/app/public/seed/courses/bceb20d1-0fc8-4fcb-b296-36c5c4c70b33.png
+?? backend/storage/app/public/seed/courses/bd1ab1c5-742e-4402-a9a3-1813895f10a0.png
+?? backend/storage/app/public/seed/courses/bd2b1f4c-c322-4385-92dd-e01b12ba6d72.png
+?? backend/storage/app/public/seed/courses/bed8096c-b5a3-4dc6-8678-1e2b037ddbc8.png
+?? backend/storage/app/public/seed/courses/c00e0ae3-0298-426f-8216-77f9eda2ead1.png
+?? backend/storage/app/public/seed/courses/c85696ec-fccf-4a5d-ade7-b4dfd021c170.png
+?? backend/storage/app/public/seed/courses/d2419d25-abf9-4640-ad4d-dbe2a870f73c.png
+?? backend/storage/app/public/seed/courses/d998046e-cb9e-4fcc-b4a9-ad673217f70d.png
+?? backend/storage/app/public/seed/courses/d9fbcc0e-f62a-4cf3-9c08-bf2e3754b7b2.png
+?? backend/storage/app/public/seed/courses/db3b6d59-595b-4bb5-adb2-164ed0d7b7cb.png
+?? backend/storage/app/public/seed/courses/dd3d3377-1b6d-4d22-8763-fdfc623c80ac.png
+?? backend/storage/app/public/seed/courses/e4af6283-4f4e-4954-9900-1be62ced31ac.png
+?? backend/storage/app/public/seed/courses/e4baca26-86de-4fae-854f-4d0133aea1b6.png
+?? backend/storage/app/public/seed/courses/e5ef098a-66db-42f6-af17-42d7816f6827.png
+?? backend/storage/app/public/seed/courses/e5f9c9d6-859b-4e46-b4a7-55c1ad64a554.png
+?? backend/storage/app/public/seed/courses/e682ac96-82f0-4056-ac53-8b2e336f84cd.png
+?? backend/storage/app/public/seed/courses/e72b598f-44d9-4aa7-a0a8-a19d2edb90f0.png
+?? backend/storage/app/public/seed/courses/e7b8f72e-3196-4d6b-a7a5-76069b707d9e.png
+?? backend/storage/app/public/seed/courses/ea9d2308-15d8-4794-ad56-f0de3b060b84.png
+?? backend/storage/app/public/seed/courses/ebeb2c58-2638-4a27-ba13-14f6e6141d0c.png
+?? backend/storage/app/public/seed/courses/ed550d92-dde3-4d2c-ac47-1b2f79cfcb6d.png
+?? backend/storage/app/public/seed/courses/ed950df1-6b4d-4b4d-99a7-b26d3ddba822.png
+?? backend/storage/app/public/seed/courses/eeecdd9c-c25c-4986-ae24-2a999eb8aab6.png
+?? backend/storage/app/public/seed/courses/ef1c35b3-0c6a-4f05-b59d-6ed1566e427c.png
+?? backend/storage/app/public/seed/courses/ef674b6b-11ee-41f8-b290-b6c3874ceb2d.png
+?? backend/storage/app/public/seed/courses/fd8ebb50-39cd-42ac-8d12-de12741d58a5.png
+?? backend/storage/app/public/seed/hotels/614cd7b8-1cb1-4d83-b5aa-b50cf9cc0844.jpg
+?? backend/storage/app/public/seed/hotels/7aacd443-b5f6-444e-a44a-f93e5659e775.jpg
+?? backend/storage/app/public/seed/hotels/872358c0-8ece-4f1c-8c4d-eff67cfce984.jpg
+?? backend/storage/app/public/seed/hotels/c3b0b080-4c67-4e14-aa7f-8c06d0a9c0e6.jpg
+?? backend/storage/app/public/seed/hotels/d83f22cf-6f91-420e-b710-95c4e1f533d3.jpg
+?? backend/storage/app/public/seed/medicines/06e71994-9819-4039-acd9-7e33f519a3aa.jpg
+?? backend/storage/app/public/seed/medicines/0a874f80-9d6e-411b-a0d5-93f3502853d1.jpg
+?? backend/storage/app/public/seed/medicines/186c38f9-02a5-4a35-a39f-f13cceb5e517.jpg
+?? backend/storage/app/public/seed/medicines/1c8acfd1-3e70-409f-a6ad-48698eab968f.jpg
+?? backend/storage/app/public/seed/medicines/494382a0-5377-426c-9e55-c63bb2e8b0c7.jpg
+?? backend/storage/app/public/seed/medicines/4b058a30-5bf5-4433-8350-1faa07b566ed.jpg
+?? backend/storage/app/public/seed/medicines/627408af-b27b-4579-900a-ab077c4da9bd.jpg
+?? backend/storage/app/public/seed/medicines/6314ea56-b9cd-46ed-beca-f628b75f1c35.jpg
+?? backend/storage/app/public/seed/medicines/69c12213-25dc-4a80-bc60-679d5ad26fcf.jpg
+?? backend/storage/app/public/seed/medicines/8607ea08-28d6-4fcc-9f56-0de1fc07f901.jpg
+?? backend/storage/app/public/seed/medicines/ba85102f-171c-48d0-8c42-cf9913b9acc4.jpg
+?? backend/storage/app/public/seed/medicines/be23f92b-7518-4f3b-96c2-c7f8ee4303b9.jpg
+?? backend/storage/app/public/seed/medicines/d7f0be9c-9e37-4dbb-aa6c-308a0aeef4ef.jpg
+?? backend/storage/app/public/seed/medicines/e52080d1-853a-4d34-ad08-d29f39fd1739.jpg
+?? backend/storage/app/public/seed/medicines/ee0fe54d-aaa4-471b-b0cd-f0b7f7a56607.jpg
+?? backend/storage/app/public/seed/need-requests/56f279db-0822-484a-9190-6fb4fcc12d05.jpg
+?? backend/storage/app/public/seed/need-requests/e114090f-0c9a-4b79-b956-8f58a931c969.jpg
+?? backend/storage/app/public/seed/needs/21a0c8ca-6763-459b-bfdd-dbabc21bfd11.jpg
+?? backend/storage/app/public/seed/needs/23febb9e-7bbf-40e7-bdc6-f76509a6d944.jpg
+?? backend/storage/app/public/seed/needs/2dd30b4b-ebae-4234-a6b4-295faa15ee47.jpg
+?? backend/storage/app/public/seed/needs/2f7d35e8-bdef-4178-b642-404b26b48867.jpg
+?? backend/storage/app/public/seed/needs/8673cf76-7e2e-497e-9283-e28d81eb39a1.jpg
+?? backend/storage/app/public/seed/needs/f10102da-ef09-4341-ad81-4a47426113be.jpg
+?? backend/storage/app/public/seed/products/0499ac19-d398-4646-94eb-5ce590493d6d.jpg
+?? backend/storage/app/public/seed/products/06796187-caa8-4bb7-962d-60f0b675e5d3.jpg
+?? backend/storage/app/public/seed/products/0a530c07-276f-44a4-9479-cdccec8184c8.png
+?? backend/storage/app/public/seed/products/0ac03499-7350-4654-a1d5-04f10172acfa.png
+?? backend/storage/app/public/seed/products/0d220fa4-a012-4fd6-8f46-a2ae6ec4b43b.jpg
+?? backend/storage/app/public/seed/products/0f30c97b-5056-443c-bacd-698da9978498.png
+?? backend/storage/app/public/seed/products/112ca73e-1d67-4a61-9e81-11de28ed0c77.png
+?? backend/storage/app/public/seed/products/138ca1ca-f804-417b-a278-f2c2e607ac71.png
+?? backend/storage/app/public/seed/products/146af85d-cbc3-49b0-805c-917319ad8674.png
+?? backend/storage/app/public/seed/products/1dc97259-ce81-4836-b7fa-ffadfddb0358.png
+?? backend/storage/app/public/seed/products/1e173074-a76d-41db-9e9d-7bdc546bd0ff.jpg
+?? backend/storage/app/public/seed/products/1ebde42c-4a2c-4e76-ad8c-d6f30f81af11.png
+?? backend/storage/app/public/seed/products/28cf4ac7-e95f-484f-8c4d-13cb917ee1b9.png
+?? backend/storage/app/public/seed/products/2a25d053-949b-4692-8428-31a86b195f70.jpg
+?? backend/storage/app/public/seed/products/2ab82e9f-0645-4989-ac98-ad176e7bf3b2.png
+?? backend/storage/app/public/seed/products/2b703299-5580-4b5d-a2da-688a002cb2e7.png
+?? backend/storage/app/public/seed/products/32ed9332-d1a3-478c-a4c3-32147e3f5194.png
+?? backend/storage/app/public/seed/products/3e4185ba-2c24-4353-9876-720f6f4c3cf2.jpg
+?? backend/storage/app/public/seed/products/47155736-b45b-41cd-a0f1-0581fdac3909.jpg
+?? backend/storage/app/public/seed/products/47c6fa33-b2f5-4f7f-8786-f021b0a1255a.jpg
+?? backend/storage/app/public/seed/products/48fb5389-9377-46db-8142-c2110d91c82d.jpg
+?? backend/storage/app/public/seed/products/49e3f83d-c4c8-4994-a0b2-2a2419e33860.png
+?? backend/storage/app/public/seed/products/4e47b1df-6172-4097-bdfd-24f76d51ae36.png
+?? backend/storage/app/public/seed/products/54bb3a18-59a5-4390-b0e3-3c169a60597c.jpg
+?? backend/storage/app/public/seed/products/55cfdaec-3938-4402-87d3-c873ca075e1e.jpg
+?? backend/storage/app/public/seed/products/56da6c60-b39a-4f4b-9f40-5ce3639a80b1.jpg
+?? backend/storage/app/public/seed/products/57a9018e-0654-4153-9344-6c13f6119d7f.jpg
+?? backend/storage/app/public/seed/products/5c309c65-4ce3-49f7-83ca-81b1a3cd91b3.jpg
+?? backend/storage/app/public/seed/products/5ef101bc-fe95-43f0-961c-f2eb91181f12.png
+?? backend/storage/app/public/seed/products/6298b281-3b17-435f-9fae-19202d0e2418.jpg
+?? backend/storage/app/public/seed/products/6673302f-4a4e-4185-a951-50a7fee67106.jpg
+?? backend/storage/app/public/seed/products/6f2037b2-3ecf-47d3-b828-23c8b070861a.png
+?? backend/storage/app/public/seed/products/7185708c-894b-46fc-9401-db782dc4bb4e.jpg
+?? backend/storage/app/public/seed/products/79c9d88f-3a7b-4f85-a12f-c3a146785085.jpg
+?? backend/storage/app/public/seed/products/7c69b360-17dc-478f-9950-f127f7af2a11.png
+?? backend/storage/app/public/seed/products/82484f7c-9163-4c6c-9f77-0a423c8169e9.jpg
+?? backend/storage/app/public/seed/products/8513110a-59bc-4fa4-bf54-a1add7ce7d67.png
+?? backend/storage/app/public/seed/products/8611c975-6ead-4030-aac6-52a6689097bd.jpg
+?? backend/storage/app/public/seed/products/89eeec13-1cd2-4778-bff5-ec89b6ef08b6.png
+?? backend/storage/app/public/seed/products/8dbe559e-6c89-4bf9-abf9-51b8237a8992.png
+?? backend/storage/app/public/seed/products/8dd4503e-cda4-42c7-a687-bc3968a725fd.png
+?? backend/storage/app/public/seed/products/8e18f430-3126-4a3f-ac5b-0d49532c8897.jpg
+?? backend/storage/app/public/seed/products/9078dee9-8b15-4152-9663-6c2f8036ecb2.jpg
+?? backend/storage/app/public/seed/products/9529b73a-9cde-461b-acc1-9941ff31a8f4.jpg
+?? backend/storage/app/public/seed/products/9ecd6364-1977-429c-9523-0c18e2b5da37.png
+?? backend/storage/app/public/seed/products/9f7b95b2-b7c2-4b96-b322-1ca6738525b0.png
+?? backend/storage/app/public/seed/products/a1340fe4-a0a4-46b5-941c-6980a950e036.jpg
+?? backend/storage/app/public/seed/products/a6b5fa71-bff6-483a-9e33-1a0c34474839.png
+?? backend/storage/app/public/seed/products/a808d230-ec74-4a55-a4b1-3c1b1d7e17ed.jpg
+?? backend/storage/app/public/seed/products/aaab5d92-4ca8-460d-83f8-060d8c25eee4.jpg
+?? backend/storage/app/public/seed/products/ae0cfb2d-66a4-4e86-b53a-8ce3fb6a65f7.png
+?? backend/storage/app/public/seed/products/b510f98e-b1f5-4eb9-b6bd-e98890fef77f.png
+?? backend/storage/app/public/seed/products/b7c78328-1368-4eb3-b7fd-931e179b4bea.png
+?? backend/storage/app/public/seed/products/b7ff8cac-1165-493e-bc5a-dde9be495a0b.jpg
+?? backend/storage/app/public/seed/products/bbf1b5ca-2943-4a58-8dbf-4e6ff59bb2a4.jpg
+?? backend/storage/app/public/seed/products/c0736496-f00a-42bf-8be2-bab4dd00120f.jpg
+?? backend/storage/app/public/seed/products/c0ff9acf-0f76-4397-bfa8-e594ce24cb92.png
+?? backend/storage/app/public/seed/products/c8852c5f-5ca8-4f54-8861-dd7dd3450128.png
+?? backend/storage/app/public/seed/products/c8c1a932-59af-4dcc-bdc4-57b138e7a232.jpg
+?? backend/storage/app/public/seed/products/ca4d3098-9527-4146-b44c-a6b634f6e402.png
+?? backend/storage/app/public/seed/products/d0811249-3d73-4d6a-8126-bb18e86f4ab6.png
+?? backend/storage/app/public/seed/products/d30ebf28-4e14-45fa-ab86-d109df6b5fd9.png
+?? backend/storage/app/public/seed/products/d3d1fea5-6554-44e0-ae18-bd87f8cdf57f.jpg
+?? backend/storage/app/public/seed/products/d78cb868-d1f3-4b54-aa6a-129445da011e.png
+?? backend/storage/app/public/seed/products/d7996eb0-3e1a-4a20-b3e3-508bbc3d4139.png
+?? backend/storage/app/public/seed/products/d8de834f-b034-43e1-a613-9968d2f23dc5.jpg
+?? backend/storage/app/public/seed/products/d9bf2862-e454-469b-b15a-2a9d4551cd2d.jpg
+?? backend/storage/app/public/seed/products/da198510-e467-4777-8bd9-ed010c5a3b46.png
+?? backend/storage/app/public/seed/products/de4213ef-b543-4d04-a5a2-226728e72e8f.jpg
+?? backend/storage/app/public/seed/products/e1aa9e2d-c3a5-4faa-a67f-e8c7ddb840a0.png
+?? backend/storage/app/public/seed/products/e6d04d3d-22f2-4e8b-8b07-eb04e8d06e8b.jpg
+?? backend/storage/app/public/seed/products/e73f8507-1fc9-4f17-aa38-5d9de0543cc3.png
+?? backend/storage/app/public/seed/products/ecdec59b-8b56-45d4-b33f-c0376264d0b9.jpg
+?? backend/storage/app/public/seed/products/efa94df2-adcd-495d-977d-dfd1d1ced264.png
+?? backend/storage/app/public/seed/products/f1b0275c-962d-4aab-bfa1-ebdb5eb06b11.png
+?? backend/storage/app/public/seed/products/f1b6134a-3640-461e-a217-a708fc0ddc2f.jpg
+?? backend/storage/app/public/seed/products/f1e52e78-261a-41d8-932c-323e1f10d41e.jpg
+?? backend/storage/app/public/seed/products/f3b25d8e-4ea6-4492-b740-1f48bd5ec314.jpg
+?? backend/storage/app/public/seed/products/fd0b730d-39ae-4341-ba2b-9e54ccf39f3c.jpg
+?? backend/storage/app/public/seed/products/ff3a8711-fba0-450b-bf46-62e0daa34a18.png
+?? backend/storage/app/public/seed/properties/45920f83-bbf5-44db-97a8-d25ff57ac875.jpg
+?? backend/storage/app/public/seed/properties/6e0099b0-ca73-4597-b29c-ee387f73af41.jpg
+?? backend/storage/app/public/seed/properties/7b29ec5a-2095-4a3c-914c-a03869b86f03.jpg
+?? backend/storage/app/public/seed/properties/83f5ec07-e4c0-4fd4-a842-1ab75d68a60a.jpg
+?? backend/storage/app/public/seed/properties/93e09577-f23c-4878-baba-3c4358422da1.jpg
+?? backend/storage/app/public/seed/properties/b03d9fa9-f4db-4efd-9275-4c68a2ecd077.jpg
+?? backend/storage/app/public/seed/restaurants/0df5b02a-d1b4-46e1-b76e-9d8d3e128f89.jpg
+?? backend/storage/app/public/seed/restaurants/6c8216cd-1c01-4bcd-b45d-5c763847fc32.jpg
+?? backend/storage/app/public/seed/restaurants/b411a1ab-8630-41f5-9a1a-e51ab071d700.jpg
+?? backend/storage/app/public/seed/services/
+?? backend/tests/Feature/Healthcare/ProviderAvailabilityEngineTest.php
+?? backend/tests/Feature/Needs/NeedPrivateAttachmentsTest.php
+?? backend/tests/Feature/Needs/NeedProviderDirectoryTest.php
+?? backend/tests/Feature/Seed/PlaceholderImageSeederVerticalsTest.php
+?? backend/tests/Feature/Seed/TestDataArtifactSeederTest.php
+?? docs/engineering/

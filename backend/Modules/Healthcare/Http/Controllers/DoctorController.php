@@ -4,17 +4,17 @@ namespace Modules\Healthcare\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Modules\Healthcare\Services\HealthcareService;
-use Modules\Healthcare\Http\Requests\BookAppointmentRequest;
+use Modules\Healthcare\Services\ProviderAvailabilityService;
 use Modules\Healthcare\Http\Requests\StoreDoctorRequest;
 use Modules\Healthcare\Http\Resources\DoctorResource;
-use Modules\Healthcare\Http\Resources\AppointmentResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DoctorController extends Controller
 {
     public function __construct(
-        private HealthcareService $healthcareService
+        private HealthcareService $healthcareService,
+        private ProviderAvailabilityService $availability
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -67,9 +67,11 @@ class DoctorController extends Controller
     }
 
     /**
-     * Weekly availability slots for a doctor (from expert_availability).
+     * Published availability calendar for a doctor. Slots are calculated
+     * from recurring rules + date exceptions and existing bookings, never
+     * from a client-supplied list.
      */
-    public function availability(string $id): JsonResponse
+    public function availability(Request $request, string $id): JsonResponse
     {
         $doctor = \Modules\Healthcare\Entities\Doctor::find($id);
 
@@ -77,12 +79,47 @@ class DoctorController extends Controller
             return response()->json(['message' => 'Doctor not found'], 404);
         }
 
-        $slots = \Modules\Experts\Entities\ExpertAvailability::where('expert_type', 'doctor')
-            ->where('expert_id', $doctor->id)
-            ->where('is_available', true)
-            ->get();
+        $validated = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+            'consultation_type' => 'nullable|in:in_person,virtual,home_visit',
+        ]);
 
-        return response()->json(['data' => $slots]);
+        return response()->json([
+            'data' => $this->availability->calendar(
+                $doctor,
+                $validated['from'] ?? null,
+                $validated['to'] ?? null,
+                $validated['consultation_type'] ?? null,
+            ),
+        ]);
+    }
+
+    /**
+     * Raw schedule (rules + exceptions) for the authorized provider/admin
+     * editor. Public callers only receive the computed calendar.
+     */
+    public function schedule(Request $request, string $id): JsonResponse
+    {
+        $doctor = \Modules\Healthcare\Entities\Doctor::find($id);
+
+        if (!$doctor) {
+            return response()->json(['message' => 'Doctor not found'], 404);
+        }
+
+        if (!$this->canManageDoctor($request, $doctor)) {
+            return response()->json(['message' => 'You do not have access to this schedule'], 403);
+        }
+
+        return response()->json([
+            'data' => [
+                'doctor_id' => $doctor->id,
+                'timezone' => $this->availability->timezone($doctor),
+                'rules' => $this->availability->rules($doctor)->values(),
+                'exceptions' => $this->availability->exceptions($doctor)->values(),
+                'calendar' => $this->availability->calendar($doctor),
+            ],
+        ]);
     }
 
     public function setAvailability(Request $request, string $id): JsonResponse
@@ -93,45 +130,151 @@ class DoctorController extends Controller
             return response()->json(['message' => 'Doctor not found'], 404);
         }
 
-        $user = $request->user();
-        $isOwnDoctor = $doctor->user_id && $doctor->user_id === $user->id;
-
-        // The granular permission is the source of truth; the legacy roles
-        // stay so a seeded console keeps working without a matrix change.
-        $canManage = $user->hasPermission('healthcare.doctors.manage')
-            || $user->hasRole('super_admin')
-            || $user->hasRole('administrator')
-            || $user->hasRole('healthcare_admin');
-
-        if (!$isOwnDoctor && !$canManage) {
+        if (!$this->canManageDoctor($request, $doctor)) {
             return response()->json(['message' => 'Only this doctor or an administrator can set availability'], 403);
         }
 
         $validated = $request->validate([
-            'slots' => 'required|array|min:1',
+            'timezone' => 'nullable|timezone',
+            'slots' => 'present|array',
             'slots.*.day_of_week' => 'required|integer|min:0|max:6',
-            'slots.*.start_time' => 'required|string|max:5',
-            'slots.*.end_time' => 'required|string|max:5',
+            'slots.*.start_time' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'slots.*.end_time' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'slots.*.break_start' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'slots.*.break_end' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'slots.*.slot_duration_minutes' => 'nullable|integer|min:5|max:240',
+            'slots.*.buffer_minutes' => 'nullable|integer|min:0|max:120',
+            'slots.*.capacity' => 'nullable|integer|min:1|max:50',
+            'slots.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,all',
+            'slots.*.timezone' => 'nullable|timezone',
+            'slots.*.effective_from' => 'nullable|date_format:Y-m-d',
+            'slots.*.effective_until' => 'nullable|date_format:Y-m-d|after_or_equal:slots.*.effective_from',
+            'slots.*.is_active' => 'nullable|boolean',
+            'slots.*.label' => 'nullable|string|max:120',
+            'exceptions' => 'nullable|array',
+            'exceptions.*.date' => 'required|date_format:Y-m-d',
+            'exceptions.*.start_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'exceptions.*.end_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'exceptions.*.type' => 'required|in:unavailable,extra_session',
+            'exceptions.*.slot_duration_minutes' => 'nullable|integer|min:5|max:240',
+            'exceptions.*.buffer_minutes' => 'nullable|integer|min:0|max:120',
+            'exceptions.*.capacity' => 'nullable|integer|min:1|max:50',
+            'exceptions.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,all',
+            'exceptions.*.timezone' => 'nullable|timezone',
+            'exceptions.*.reason' => 'nullable|string|max:255',
+            'exceptions.*.is_active' => 'nullable|boolean',
         ]);
 
-        \Modules\Experts\Entities\ExpertAvailability::where('expert_type', 'doctor')
-            ->where('expert_id', $doctor->id)
-            ->delete();
+        $timezone = $validated['timezone'] ?? $this->availability->defaultTimezone();
+        $slots = $validated['slots'] ?? [];
+        $exceptions = $validated['exceptions'] ?? [];
 
-        foreach ($validated['slots'] as $slot) {
-            \Modules\Experts\Entities\ExpertAvailability::create([
-                'expert_type' => 'doctor',
-                'expert_id' => $doctor->id,
-                'is_available' => true,
-                'status_message' => "Day {$slot['day_of_week']}: {$slot['start_time']}-{$slot['end_time']}",
-            ]);
+        foreach ($slots as $index => $slot) {
+            $slotTimezone = $slot['timezone'] ?? $timezone;
+            if (!$this->isTimeInTimezone($slot['start_time'], $slotTimezone)
+                || !$this->isTimeInTimezone($slot['end_time'], $slotTimezone)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "slots.$index.start_time" => 'The times must be valid wall-clock times in the schedule timezone.',
+                ]);
+            }
+
+            if ($this->minutes($slot['start_time']) >= $this->minutes($slot['end_time'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "slots.$index.start_time" => 'The working period must end after it starts.',
+                ]);
+            }
+
+            if (!empty($slot['break_start']) xor !empty($slot['break_end'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "slots.$index.break_start" => 'Both break start and break end are required for a break.',
+                ]);
+            }
+
+            if (!empty($slot['break_start']) && !empty($slot['break_end'])) {
+                $breakStart = $this->minutes($slot['break_start']);
+                $breakEnd = $this->minutes($slot['break_end']);
+
+                if ($breakStart >= $breakEnd
+                    || $breakStart < $this->minutes($slot['start_time'])
+                    || $breakEnd > $this->minutes($slot['end_time'])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "slots.$index.break_start" => 'The break must fall inside the working period.',
+                    ]);
+                }
+            }
         }
+
+        foreach ($exceptions as $index => $exception) {
+            $hasStart = !empty($exception['start_time']);
+            $hasEnd = !empty($exception['end_time']);
+
+            if ($hasStart xor $hasEnd) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "exceptions.$index.start_time" => 'Both start and end times are required for a partial exception.',
+                ]);
+            }
+
+            if ($exception['type'] === \Modules\Healthcare\Entities\DoctorAvailabilityException::TYPE_EXTRA_SESSION
+                && (!$hasStart || !$hasEnd)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "exceptions.$index.start_time" => 'An extra session needs a start and end time.',
+                ]);
+            }
+
+            if ($hasStart && $this->minutes($exception['start_time']) >= $this->minutes($exception['end_time'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "exceptions.$index.start_time" => 'The exception must end after it starts.',
+                ]);
+            }
+        }
+
+        $this->availability->replaceSchedule($doctor, $slots, $exceptions);
 
         return response()->json([
             'message' => 'Availability updated',
-            'data' => \Modules\Experts\Entities\ExpertAvailability::where('expert_type', 'doctor')
-                ->where('expert_id', $doctor->id)->get(),
+            'data' => [
+                'rules' => $this->availability->rules($doctor)->values(),
+                'exceptions' => $this->availability->exceptions($doctor)->values(),
+                'calendar' => $this->availability->calendar($doctor),
+            ],
         ], 201);
+    }
+
+    private function canManageDoctor(Request $request, \Modules\Healthcare\Entities\Doctor $doctor): bool
+    {
+        $user = $request->user();
+        if (!$user) {
+            return false;
+        }
+
+        $isOwnDoctor = $doctor->user_id && $doctor->user_id === $user->id;
+
+        return $isOwnDoctor
+            || $user->hasPermission('healthcare.doctors.manage')
+            || $user->hasRole('super_admin')
+            || $user->hasRole('administrator')
+            || $user->hasRole('healthcare_admin');
+    }
+
+    private function minutes(string $time): int
+    {
+        [$hour, $minute] = array_map('intval', explode(':', substr($time, 0, 5)));
+
+        return ($hour * 60) + $minute;
+    }
+
+    private function isTimeInTimezone(string $time, string $timezone): bool
+    {
+        try {
+            $zone = new \DateTimeZone($timezone);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        $date = '2026-01-15';
+        $parsed = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.substr($time, 0, 5), $zone);
+
+        return $parsed !== false && $parsed->format('H:i') === substr($time, 0, 5);
     }
 
     /**

@@ -8,6 +8,7 @@ use Modules\Healthcare\Http\Controllers\HealthContentController;
 Route::prefix('api')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/doctors', [DoctorController::class, 'store'])->middleware('permission:healthcare.doctors.manage');
+        Route::get('/doctors/{id}/schedule', [DoctorController::class, 'schedule']);
         Route::put('/doctors/{id}/availability', [DoctorController::class, 'setAvailability']);
 
         Route::get('/appointments', [AppointmentController::class, 'index']);

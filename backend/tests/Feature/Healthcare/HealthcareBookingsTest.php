@@ -19,7 +19,7 @@ class HealthcareBookingsTest extends TestCase
 
     private function makeDoctor(array $attributes = []): Doctor
     {
-        return Doctor::create(array_merge([
+        $doctor = Doctor::create(array_merge([
             'full_name' => 'Dr. H-D Pro',
             'specialization' => 'General Practice',
             'profession' => 'doctor',
@@ -28,6 +28,10 @@ class HealthcareBookingsTest extends TestCase
             'consultation_fee' => 100,
             'is_available' => true,
         ], $attributes));
+
+        $this->publishDoctorAvailability($doctor);
+
+        return $doctor;
     }
 
     public function test_admin_can_create_professional_with_profession_and_home_visit_fee(): void

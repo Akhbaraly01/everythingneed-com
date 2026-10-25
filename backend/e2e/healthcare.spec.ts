@@ -443,7 +443,12 @@ test('home-visit chain: book with address, per-professional fee, admin sees type
 
     // 1. Pick a professional with a home-visit fee via the API.
     const list = await (await request.get('/api/health/doctors?per_page=50')).json();
-    const pros = (list.data ?? []) as Array<{ id: string; home_visit_fee?: number | string | null; consultation_fee: number }>;
+    const pros = (list.data ?? []) as Array<{
+        id: string;
+        full_name: string;
+        home_visit_fee?: number | string | null;
+        consultation_fee: number;
+    }>;
     expect(pros.length, 'seeded professionals exist').toBeGreaterThan(0);
     const pro = pros.find((p) => Number(p.home_visit_fee) > 0) ?? pros[0];
     const expectedFee = Number(pro.home_visit_fee) > 0 ? Number(pro.home_visit_fee) : Number(pro.consultation_fee);
@@ -492,6 +497,13 @@ test('home-visit chain: book with address, per-professional fee, admin sees type
     await page.goto('/healthcare/bookings/home-visit');
     await expect(page.getByRole('heading', { name: 'Home Visit' }).first()).toBeVisible();
     await expect(page.getByText(/\/ visit/).first()).toBeVisible();
+
+    // 6. Selecting a professional loads their published home-visit calendar
+    //    (no free-form time input that the API would reject).
+    await page.getByRole('button', { name: pro.full_name }).first().click();
+    await expect(page.getByText('Visit date & time *')).toBeVisible();
+    await expect(page.getByText(/Times are shown in/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/no home-visit slots in the next 14 days/i)).toHaveCount(0);
 });
 
 test('others chain: file custom request, mine, admin advances, note visible', async ({
@@ -640,7 +652,7 @@ test('appointment receipt & discussion chain: pay -> receipt, then message threa
                     symptoms: 'E2E receipt chain',
                     consultation_type: 'in_person',
                     appointment_date: date,
-                    appointment_time: `${String(hour).padStart(2, '0')}:15`,
+                    appointment_time: `${String(hour).padStart(2, '0')}:00`,
                 },
             });
             if (res.status() === 201) {
@@ -683,4 +695,233 @@ test('appointment receipt & discussion chain: pay -> receipt, then message threa
         await request.get(`/api/appointments/${ticket!.id}/messages`, { headers: bearer(token) })
     ).json();
     expect(((thread.data ?? []) as Array<{ body: string }>).some((m) => m.body === body)).toBeTruthy();
+});
+
+test('consultation modes: in-person via UI, virtual slot joins room, self-service virtual persists', async ({
+    page,
+    request,
+}) => {
+    // Mode 1 (physical at a professional), mode 2 (virtual slot + video
+    // room) and mode 3 (self-service virtual from the VirtualConsultation
+    // page). API slot-walking plus several page loads.
+    test.setTimeout(240_000);
+    const token = await apiLogin(request, CUSTOMER);
+
+    // ---- Discover a professional with published slots and a virtual fee.
+    const list = await (await request.get('/api/health/doctors?per_page=50&virtual=true')).json();
+    const pros = (list.data ?? []) as Array<{
+        id: string;
+        full_name: string;
+        virtual_fee?: number | string | null;
+    }>;
+    expect(pros.length, 'virtual professionals seeded').toBeGreaterThan(0);
+    const pro = pros.find((p) => Number(p.virtual_fee) > 0)!;
+    expect(pro, 'a professional with a virtual fee').toBeTruthy();
+
+    // ---- Mode 2: book a published virtual slot via the API, then the
+    //      appointment must hand out a joinable video room.
+    let virtualTicket: { id: string } | null = null;
+    outerVirtual: for (let day = 3; day <= 40; day++) {
+        const date = new Date(Date.now() + day * 86400_000).toISOString().slice(0, 10);
+        for (let hour = 8; hour <= 18; hour++) {
+            for (const minute of ['00', '30']) {
+                const res = await request.post('/api/appointments', {
+                    headers: bearer(token),
+                    data: {
+                        doctor_id: pro.id,
+                        symptoms: 'E2E virtual consult',
+                        consultation_type: 'virtual',
+                        appointment_date: date,
+                        appointment_time: `${String(hour).padStart(2, '0')}:${minute}`,
+                    },
+                });
+                if (res.status() === 201) {
+                    virtualTicket = (await res.json()).data as { id: string };
+                    break outerVirtual;
+                }
+            }
+        }
+    }
+    expect(virtualTicket, 'virtual ticket booked').not.toBeNull();
+
+    const room = await request.post(`/api/appointments/${virtualTicket!.id}/video-room`, {
+        headers: bearer(token),
+    });
+    expect(room.ok(), `video-room -> ${room.status()}`).toBeTruthy();
+    const roomBody = await room.json();
+    expect(roomBody.data.provider).toBe('jitsi');
+    expect(roomBody.data.join_url).toMatch(/^https:\/\//);
+
+    // ---- Mode 1: book an in-person appointment through the Book.tsx UI.
+    //      The page loads the professional's calendar; pick the first
+    //      available day + slot and confirm via the PaySheet-free path.
+    await webLogin(page, CUSTOMER, `/healthcare/doctors/${pro.id}/book`);
+    await page.goto(`/healthcare/doctors/${pro.id}/book`);
+    await expect(page.getByRole('heading', { name: pro.full_name }).first()).toBeVisible();
+    await expect(page.getByText(/Times are shown in/)).toBeVisible({ timeout: 30_000 });
+
+    // Select "In person" (default) and walk the day buttons until one has
+    // selectable slots, then click the first available (enabled) slot.
+    const dayButtons = page.getByRole('button').filter({ hasText: /Mon|Tue|Wed|Thu|Fri|Sat|Sun/ });
+    await expect(dayButtons.first()).toBeVisible({ timeout: 30_000 });
+    const dayCount = await dayButtons.count();
+    let pickedSlot = false;
+    for (let i = 0; i < dayCount && !pickedSlot; i++) {
+        const dayBtn = dayButtons.nth(i);
+        if (await dayBtn.isEnabled()) {
+            await dayBtn.click();
+            const slotButtons = page.getByRole('button').filter({ hasText: /^\d{2}:\d{2}$/ });
+            const slotCount = await slotButtons.count();
+            for (let s = 0; s < slotCount; s++) {
+                if (await slotButtons.nth(s).isEnabled()) {
+                    await slotButtons.nth(s).click();
+                    pickedSlot = true;
+                    break;
+                }
+            }
+        }
+    }
+    expect(pickedSlot, 'an in-person slot was selectable in the UI').toBeTruthy();
+
+    const bookBtn = page.getByRole('button', { name: 'Book Appointment' });
+    await expect(bookBtn).toBeEnabled();
+    await bookBtn.click();
+
+    // The booking succeeds and lands on the PaySheet / manage screen.
+    await expect(
+        page.getByRole('heading', { name: /Pay consultation fee|Appointment|Book/i }).first(),
+    ).toBeVisible({ timeout: 30_000 });
+
+    // ---- Mode 3: self-service virtual page shows the professional's real
+    //      published calendar (not a free-form preferred-time form) and a
+    //      booking made there persists the chosen date/time.
+    await page.goto('/healthcare/virtual');
+    await expect(page.getByRole('heading', { name: 'Virtual Consultation' }).first()).toBeVisible();
+    await page.getByRole('button', { name: pro.full_name }).first().click();
+    await expect(page.getByText('Select date & time')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Times are shown in/)).toBeVisible();
+
+    // Preferred-date inputs must be gone: the form now demands a real slot.
+    await expect(page.getByLabel('Preferred Date')).toHaveCount(0);
+    await expect(page.getByLabel('Preferred Time')).toHaveCount(0);
+
+    // Pick the first available day + enabled slot on the self-service page.
+    // The calendar loads async after the doctor is chosen, so wait for the
+    // day buttons before iterating (the heading alone renders immediately).
+    const virtualDayButtons = page.getByRole('button').filter({ hasText: /Mon|Tue|Wed|Thu|Fri|Sat|Sun/ });
+    await expect(virtualDayButtons.first()).toBeVisible({ timeout: 30_000 });
+    const virtualDayCount = await virtualDayButtons.count();
+    let pickedVirtualSlot = false;
+    for (let i = 0; i < virtualDayCount && !pickedVirtualSlot; i++) {
+        const dayBtn = virtualDayButtons.nth(i);
+        if (await dayBtn.isEnabled()) {
+            await dayBtn.click();
+            const slotButtons = page.getByRole('button').filter({ hasText: /^\d{2}:\d{2}$/ });
+            const slotCount = await slotButtons.count();
+            for (let s = 0; s < slotCount; s++) {
+                if (await slotButtons.nth(s).isEnabled()) {
+                    await slotButtons.nth(s).click();
+                    pickedVirtualSlot = true;
+                    break;
+                }
+            }
+        }
+    }
+    expect(pickedVirtualSlot, 'a virtual slot was selectable on the self-service page').toBeTruthy();
+
+    await page.getByPlaceholder('Brief description of symptoms').fill('E2E self-service migraine');
+    const submitBtn = page.getByRole('button', { name: 'Book Virtual Consultation' });
+    await expect(submitBtn).toBeEnabled();
+    await submitBtn.click();
+
+    // Confirmation shows the chosen date and time (not "To be scheduled").
+    await expect(page).toHaveURL(/\/healthcare\/booking-confirmation/, { timeout: 30_000 });
+    await expect(page.getByText('Booking Confirmed!')).toBeVisible();
+    await expect(page.getByText(/\d{4}-\d{2}-\d{2}/).first()).toBeVisible();
+    await expect(page.getByText(/\d{2}:\d{2}/).first()).toBeVisible();
+});
+
+test('schedule publishing: admin PUT makes slots appear on the public calendar', async ({
+    request,
+}) => {
+    // Locks the DoctorController availability editor: an admin publishes a
+    // rule and the public calendar immediately serves those slots.
+    test.setTimeout(90_000);
+    const superToken = await apiLogin(request, SUPER);
+
+    // Find or reuse a professional owned by the admin (any doctor works for
+    // the manage check with super_admin).
+    const list = await (await request.get('/api/doctors?per_page=50')).json();
+    const doctors = (list.data ?? []) as Array<{ id: string; full_name: string }>;
+    expect(doctors.length).toBeGreaterThan(0);
+    const doctor = doctors[0];
+
+    // Publish a one-off future window on every weekday so the calendar has
+    // something to show regardless of the run date.
+    const put = await request.put(`/api/doctors/${doctor.id}/availability`, {
+        headers: bearer(superToken),
+        data: {
+            slots: [
+                {
+                    day_of_week: 1,
+                    start_time: '09:00',
+                    end_time: '11:00',
+                    slot_duration_minutes: 30,
+                    capacity: 1,
+                    consultation_type: 'all',
+                },
+                {
+                    day_of_week: 2,
+                    start_time: '09:00',
+                    end_time: '11:00',
+                    slot_duration_minutes: 30,
+                    capacity: 1,
+                    consultation_type: 'all',
+                },
+                {
+                    day_of_week: 3,
+                    start_time: '09:00',
+                    end_time: '11:00',
+                    slot_duration_minutes: 30,
+                    capacity: 1,
+                    consultation_type: 'all',
+                },
+                {
+                    day_of_week: 4,
+                    start_time: '09:00',
+                    end_time: '11:00',
+                    slot_duration_minutes: 30,
+                    capacity: 1,
+                    consultation_type: 'all',
+                },
+                {
+                    day_of_week: 5,
+                    start_time: '09:00',
+                    end_time: '11:00',
+                    slot_duration_minutes: 30,
+                    capacity: 1,
+                    consultation_type: 'all',
+                },
+            ],
+        },
+    });
+    expect(put.ok(), `PUT availability -> ${put.status()}`).toBeTruthy();
+
+    // The raw schedule now carries the rules the admin just saved.
+    const schedule = await (
+        await request.get(`/api/doctors/${doctor.id}/schedule`, { headers: bearer(superToken) })
+    ).json();
+    expect((schedule.data.rules ?? []).length).toBeGreaterThanOrEqual(5);
+
+    // The public calendar serves real slots on an upcoming Monday/Tuesday/etc.
+    const cal = await (
+        await request.get(`/api/doctors/${doctor.id}/availability`)
+    ).json();
+    const days = (cal.data.days ?? []) as Array<{
+        date: string;
+        is_available: boolean;
+        slots: Array<{ time: string; available: boolean }>;
+    }>;
+    const availableDay = days.find((d) => d.is_available && d.slots.some((s) => s.available));
+    expect(availableDay, 'the published rules produce at least one available day').toBeTruthy();
 });

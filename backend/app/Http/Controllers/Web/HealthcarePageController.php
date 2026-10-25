@@ -9,9 +9,14 @@ use Inertia\Response;
 use Modules\Healthcare\Entities\Consultation;
 use Modules\Healthcare\Entities\Doctor;
 use Modules\Healthcare\Entities\HealthTicket;
+use Modules\Healthcare\Services\ProviderAvailabilityService;
 
 class HealthcarePageController extends Controller
 {
+    public function __construct(
+        private ProviderAvailabilityService $availability
+    ) {}
+
     public function index(Request $request): Response
     {
         $doctors = Doctor::where('is_available', true)
@@ -88,7 +93,7 @@ class HealthcarePageController extends Controller
 
         return Inertia::render('healthcare/Book', [
             'doctor' => $this->presentDoctor($doctor),
-            'availability' => $this->weeklyAvailability($doctor),
+            'availability' => $this->availability->calendar($doctor, null, null, 'in_person'),
         ]);
     }
 
@@ -98,8 +103,39 @@ class HealthcarePageController extends Controller
 
         return Inertia::render('healthcare/DoctorProfile', [
             'doctor' => $this->presentDoctor($doctor),
-            'availability' => $this->weeklyAvailability($doctor),
+            'availability' => $this->availability->calendar($doctor, null, null, 'in_person'),
         ]);
+    }
+
+    public function availabilityPage(Request $request, string $id): Response
+    {
+        $doctor = Doctor::findOrFail($id);
+        $canManage = $this->canManageSchedule($request, $doctor);
+
+        return Inertia::render('healthcare/DoctorAvailability', [
+            'doctor' => $this->presentDoctor($doctor),
+            'calendar' => $this->availability->calendar($doctor, null, null, 'in_person'),
+            'schedule' => $canManage ? [
+                'timezone' => $this->availability->timezone($doctor),
+                'rules' => $this->availability->rules($doctor)->values(),
+                'exceptions' => $this->availability->exceptions($doctor)->values(),
+            ] : null,
+            'can_manage' => $canManage,
+        ]);
+    }
+
+    private function canManageSchedule(Request $request, Doctor $doctor): bool
+    {
+        $user = $request->user();
+        if (!$user) {
+            return false;
+        }
+
+        return ($doctor->user_id && $doctor->user_id === $user->id)
+            || $user->hasPermission('healthcare.doctors.manage')
+            || $user->hasRole('super_admin')
+            || $user->hasRole('administrator')
+            || $user->hasRole('healthcare_admin');
     }
 
     /**
@@ -115,33 +151,11 @@ class HealthcarePageController extends Controller
             'image_url' => $doctor->avatar_url,
             'rating' => $doctor->rating !== null ? (float) $doctor->rating : null,
             'consultation_fee' => (float) $doctor->consultation_fee,
+            'virtual_fee' => $doctor->virtual_fee !== null ? (float) $doctor->virtual_fee : null,
+            'home_visit_fee' => $doctor->home_visit_fee !== null ? (float) $doctor->home_visit_fee : null,
             'years_experience' => (int) $doctor->experience_years,
+            'is_available' => (bool) $doctor->is_available,
         ];
-    }
-
-    /**
-     * Default weekly availability for bookable doctors. There is no
-     * per-slot store yet, so available doctors offer standard daily slots.
-     *
-     * @return array<string, array<int, array{time: string, available: bool}>>
-     */
-    private function weeklyAvailability(Doctor $doctor): array
-    {
-        if (!$doctor->is_available) {
-            return [];
-        }
-
-        $slots = [];
-        foreach (['09:00', '11:00', '14:00', '16:00'] as $time) {
-            $slots[] = ['time' => $time, 'available' => true];
-        }
-
-        $days = [];
-        for ($i = 1; $i <= 7; $i++) {
-            $days[now()->addDays($i)->toDateString()] = $slots;
-        }
-
-        return $days;
     }
 
     public function prescriptions(Request $request): Response

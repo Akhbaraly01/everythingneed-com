@@ -1,0 +1,33 @@
+# Security Register (living)
+
+Scope: EverythingNeed application security and privacy, with emphasis on
+Needs, Healthcare, Learning, Home, media, payments, and admin surfaces.
+Evidence links point to tests or code; a mitigation is not accepted merely
+because it is described here.
+
+| ID | Risk | Severity | Current mitigation | Verification | Remaining exposure |
+|---|---|---|---|---|---|
+| SEC-101 | Mobile drawer could drop/lose keyboard focus behind a modal | Medium | Modal dialog with initial focus, Tab/Shift+Tab trap, focus return to trigger, Escape/backdrop close, body scroll lock | `e2e/marketplace-header.spec.ts` 8/8 (2026-10-23) | None known; re-test when drawer markup changes |
+| SEC-102 | Private request attachments could be enumerated or forged | High | Private disk, owner-scoped path validation, signed 30-min reads, forged/traversing refs rejected | `NeedPrivateAttachmentsTest` 4/4 | None known; monitor storage URL leakage in logs |
+| SEC-103 | Workroom files could leak to pending bidders/strangers | High | Party-only gate, signed 15-min URLs, uploader/owner/mod delete | `WorkroomTest` 6/6 | None known |
+| SEC-104 | Provider directory could expose suspended providers or allow self-saves | Medium | Approved-only listing, suspended hidden, paused resolvable, self-save 422 | `NeedProviderDirectoryTest` 6/6 | None known |
+| SEC-105 | Competing offers visible to non-owners | High | `show` filters offers to caller; full offer list owner/admin only | `NeedRequestWorkflowTest` | None known |
+| SEC-106 | Financial replay/double credit | Critical | Row locks, idempotency keys, immutable ledger, webhook dedupe | `NeedPaymentSyncTest`, `NeedPayoutTest`, `NeedMilestoneEscrowTest` | Live-gateway paths unverified externally |
+| SEC-107 | Missing payment credentials could simulate success | Critical | Mock/manual only; production gateways fail closed when unconfigured | Existing payment/config tests | Live credentials absent by design |
+| SEC-108 | Unsupported video hosts could be embedded or bypass DRM | Medium | Server allowlist + provider-specific embeds; unsupported hosts render notice + official link | `video.test.ts`, `LearnFeedV2Test`, `playback.spec.ts` | Provider terms can change; re-audit when adding hosts |
+| SEC-109 | Admin mutation without permission/audit | Critical | Permission middleware + backend checks + audit middleware | Existing RBAC/audit suites; current sweep pending | `ADMIN-001A` / `SEC-003` |
+| SEC-110 | Proxy/center staff could see patient records outside their scope | Critical | Patient/provider/center/appointment scoping | Healthcare hardening suites | Uncommitted availability engine must be re-verified |
+| SEC-111 | Turnstile missing secret accepts unverified logins | High | Fails closed with 503 when required and unprovisioned | `BotDefenceTest` | Production keys still missing (external blocker) |
+| SEC-112 | Secrets or private records in logs/reports | High | No secrets included in these artifacts; storage paths only | Inspection | Continue review of error/exception logging |
+| SEC-113 | Path traversal in media/download endpoints | High | `..` rejection, disk/path validation, signed stream controller | `NeedPrivateAttachmentsTest`, `WorkroomTest` | Re-test any new upload endpoint |
+| SEC-114 | Dependency vulnerabilities | Medium | Prior composer/npm audit clean except Tailwind-chain advisory | Last recorded audit (2026-10-15) | Re-run audits after dependency changes |
+| SEC-115 | Concurrent booking of one slot | High | Transactions + row locks/unique constraints; availability engine adds rules | Existing booking suites; new engine uncommitted | Re-run Healthcare concurrency tests |
+
+## Standing rules
+
+- Every new endpoint: authentication → authorization/ownership → validation →
+  transaction where multi-row → audit for sensitive mutation.
+- Never log tokens, passwords, payment secrets, full health notes, or private
+  file contents.
+- Private media is streamed through signed, expiring URLs; never public disk.
+- Payment success is server-confirmed; client callbacks cannot mint state.

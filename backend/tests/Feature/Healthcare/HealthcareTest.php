@@ -11,7 +11,7 @@ class HealthcareTest extends TestCase
 {
     private function createDoctor(array $attributes = []): Doctor
     {
-        return Doctor::create(array_merge([
+        $doctor = Doctor::create(array_merge([
             'full_name' => fake()->name(),
             'specialization' => 'Cardiology',
             'profession' => 'doctor',
@@ -21,6 +21,10 @@ class HealthcareTest extends TestCase
             'virtual_fee' => 40.00,
             'is_available' => true,
         ], $attributes));
+
+        $this->publishDoctorAvailability($doctor);
+
+        return $doctor;
     }
 
     private function createHealthTicket(User $patient, array $attributes = []): HealthTicket

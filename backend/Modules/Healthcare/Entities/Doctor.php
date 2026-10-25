@@ -39,4 +39,14 @@ class Doctor extends Model
     {
         return $this->hasMany(HealthTicket::class);
     }
+
+    public function availabilityRules()
+    {
+        return $this->hasMany(DoctorAvailabilityRule::class);
+    }
+
+    public function availabilityExceptions()
+    {
+        return $this->hasMany(DoctorAvailabilityException::class);
+    }
 }

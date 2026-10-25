@@ -29,6 +29,8 @@ class AppointmentPaymentTest extends TestCase
             'rating' => 4.0,
         ], $doctorOverrides));
 
+        $this->publishDoctorAvailability($doctor);
+
         return $this->actingAs($user, 'sanctum')
             ->postJson('/api/appointments', [
                 'doctor_id' => $doctor->id,

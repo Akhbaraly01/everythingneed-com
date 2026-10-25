@@ -16,7 +16,7 @@ class WaveKHealthcareTest extends TestCase
 
     private function makeDoctor(array $overrides = []): Doctor
     {
-        return Doctor::create(array_merge([
+        $doctor = Doctor::create(array_merge([
             'full_name' => 'Dr. Wave K',
             'specialization' => 'Cardiology',
             'qualification' => 'MBBS',
@@ -24,6 +24,10 @@ class WaveKHealthcareTest extends TestCase
             'consultation_fee' => 50,
             'is_available' => true,
         ], $overrides));
+
+        $this->publishDoctorAvailability($doctor);
+
+        return $doctor;
     }
 
     private function makeMedicine(array $overrides = []): Medicine
@@ -98,8 +102,8 @@ class WaveKHealthcareTest extends TestCase
             'symptoms' => 'fever again',
             'appointment_date' => '2030-06-01',
             'appointment_time' => '10:00',
-        ])->assertStatus(422)
-            ->assertJsonFragment(['message' => 'Doctor is already booked for that slot']);
+        ])->assertStatus(409)
+            ->assertJsonFragment(['message' => 'Sorry, this appointment time has just been booked. Please select another available time.']);
     }
 
     public function test_medicine_vendor_details_persist_and_show_renders(): void

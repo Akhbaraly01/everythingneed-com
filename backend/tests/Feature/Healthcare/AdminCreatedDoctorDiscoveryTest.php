@@ -33,6 +33,17 @@ class AdminCreatedDoctorDiscoveryTest extends TestCase
         $doctorId = Doctor::where('full_name', 'Dr. Quantum Unique')->value('id');
         $this->assertNotNull($doctorId);
 
+        // Publishing a schedule is part of making a professional bookable.
+        $this->putJson("/api/doctors/{$doctorId}/availability", [
+            'slots' => collect(range(0, 6))->map(fn (int $day) => [
+                'day_of_week' => $day,
+                'start_time' => '09:00',
+                'end_time' => '12:00',
+                'consultation_type' => 'all',
+                'slot_duration_minutes' => 30,
+            ])->all(),
+        ])->assertStatus(201);
+
         // 2. Healthcare listing (unfiltered).
         $list = $this->getJson('/api/doctors?per_page=100')->assertOk();
         $ids = collect($list->json('data'))->pluck('id')->all();

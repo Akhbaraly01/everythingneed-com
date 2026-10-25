@@ -11,6 +11,22 @@ class BookAppointmentRequest extends FormRequest
         return auth()->check();
     }
 
+    /**
+     * The self-service virtual flow labels the inputs "preferred date/time".
+     * Normalise them onto the canonical appointment_* keys so the values
+     * actually reach BookAppointment instead of being silently discarded.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (!$this->filled('appointment_date') && $this->filled('preferred_date')) {
+            $this->merge(['appointment_date' => $this->input('preferred_date')]);
+        }
+
+        if (!$this->filled('appointment_time') && $this->filled('preferred_time')) {
+            $this->merge(['appointment_time' => $this->input('preferred_time')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -18,8 +34,15 @@ class BookAppointmentRequest extends FormRequest
             'symptoms' => 'required|string|max:2000',
             'description' => 'nullable|string|max:2000',
             'consultation_type' => 'nullable|string|in:in_person,virtual,home_visit',
-            'appointment_date' => 'nullable|date|after:now',
-            'appointment_time' => 'nullable|string',
+            // Date-only "after:now" rejects today even when a later slot is
+            // still bookable. The availability engine rejects slots whose
+            // start instant has already passed.
+            'appointment_date' => 'nullable|date|after_or_equal:today',
+            'appointment_time' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            // Aliases accepted from the self-service virtual form; they are
+            // folded into appointment_* in prepareForValidation().
+            'preferred_date' => 'nullable|date|after_or_equal:today',
+            'preferred_time' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
             'home_address' => 'nullable|string|max:500',
             'is_random_assignment' => 'boolean',
             // Optional injury/prescription evidence: uploader-produced URLs

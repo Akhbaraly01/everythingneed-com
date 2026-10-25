@@ -4,8 +4,9 @@ import { api, errorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { Button } from '@/components/shared/Button';
 import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Home, User, ArrowRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, CalendarDays, Clock3, Home, RefreshCw, User, ArrowRight } from 'lucide-react';
+import type { AvailabilityCalendar, AvailabilitySlot } from '@/types/healthcare';
 
 interface Professional {
     id: string;
@@ -18,13 +19,44 @@ interface Professional {
     rating?: number | null;
 }
 
+function isoDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = `${date.getMonth() + 1}`.padStart(2, '0');
+    const day = `${date.getDate()}`.padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+function daysBetween(days: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+
+    return isoDate(date);
+}
+
+function dayLabel(date: string): string {
+    return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+    });
+}
+
 export default function HomeVisit() {
     const [professionals, setProfessionals] = useState<Professional[]>([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState<Professional | null>(null);
     const [professionFilter, setProfessionFilter] = useState('');
-    const [form, setForm] = useState({ symptoms: '', description: '', home_address: '', appointment_date: '', appointment_time: '' });
+    const [form, setForm] = useState({ symptoms: '', description: '', home_address: '' });
+    const [calendar, setCalendar] = useState<AvailabilityCalendar | null>(null);
+    const [selectedDate, setSelectedDate] = useState('');
+    const [selectedTime, setSelectedTime] = useState('');
+    const [availabilityLoading, setAvailabilityLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    // Monotonic id so a slow response for a previously selected
+    // professional can never overwrite the current calendar.
+    const availabilityRequest = useRef(0);
 
     const professions = ['doctor', 'nurse', 'chew', 'dentist', 'pharmacist', 'medical_laboratory_scientist', 'physiotherapist', 'optometrist', 'midwife', 'dietitian', 'psychologist', 'other'];
 
@@ -44,6 +76,53 @@ export default function HomeVisit() {
         return Number(p.consultation_fee) || 0;
     };
 
+    const selectedDay = calendar?.days.find((day) => day.date === selectedDate);
+    const slots: AvailabilitySlot[] = selectedDay?.slots ?? [];
+
+    const loadAvailability = useCallback(async (professionalId: string, refresh = false) => {
+        const requestId = ++availabilityRequest.current;
+        if (refresh) {
+            setRefreshing(true);
+        } else {
+            setAvailabilityLoading(true);
+        }
+        try {
+            const res = await api.get<{ data: AvailabilityCalendar }>(
+                `/api/doctors/${professionalId}/availability`,
+                {
+                    params: {
+                        from: daysBetween(0),
+                        to: daysBetween(13),
+                        consultation_type: 'home_visit',
+                    },
+                },
+            );
+            if (requestId !== availabilityRequest.current) return;
+            setCalendar(res.data);
+        } catch (err) {
+            if (requestId !== availabilityRequest.current) return;
+            setCalendar(null);
+            toast.error(errorMessage(err, 'Failed to load home-visit availability'));
+        } finally {
+            if (requestId === availabilityRequest.current) {
+                setRefreshing(false);
+                setAvailabilityLoading(false);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        // Invalidate any in-flight request for the previous professional.
+        availabilityRequest.current += 1;
+        setSelectedDate('');
+        setSelectedTime('');
+        setCalendar(null);
+
+        if (selected) {
+            void loadAvailability(selected.id);
+        }
+    }, [selected, loadAvailability]);
+
     const handleBook = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selected) return;
@@ -51,8 +130,8 @@ export default function HomeVisit() {
             toast.error('Home address is required for a home visit');
             return;
         }
-        if (!form.appointment_date || !form.appointment_time) {
-            toast.error('Visit date and time are required');
+        if (!selectedDate || !selectedTime) {
+            toast.error('Please choose an available visit date and time');
             return;
         }
         setSubmitting(true);
@@ -63,12 +142,14 @@ export default function HomeVisit() {
                 symptoms: form.symptoms.trim() || 'Home visit request',
                 description: form.description.trim() || undefined,
                 home_address: form.home_address.trim(),
-                appointment_date: form.appointment_date,
-                appointment_time: form.appointment_time,
+                appointment_date: selectedDate,
+                appointment_time: selectedTime,
             });
             router.visit(`/healthcare/booking-confirmation?id=${res.data.id}`);
         } catch (err) {
             toast.error(errorMessage(err, 'Failed to book the home visit'));
+            setSelectedTime('');
+            await loadAvailability(selected.id, true);
             setSubmitting(false);
         }
     };
@@ -173,27 +254,87 @@ export default function HomeVisit() {
                                     placeholder="Street, area, city — where should the professional come?"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Visit date *</label>
-                                    <input
-                                        type="date"
-                                        required
-                                        value={form.appointment_date}
-                                        onChange={(e) => setForm({ ...form, appointment_date: e.target.value })}
-                                        className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                    />
+                            <div>
+                                <div className="mb-2 flex items-center justify-between gap-3">
+                                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        <CalendarDays className="h-4 w-4" /> Visit date & time *
+                                    </label>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        loading={refreshing}
+                                        onClick={() => loadAvailability(selected.id, true)}
+                                    >
+                                        <RefreshCw className="h-4 w-4" /> Refresh
+                                    </Button>
                                 </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Visit time *</label>
-                                    <input
-                                        type="time"
-                                        required
-                                        value={form.appointment_time}
-                                        onChange={(e) => setForm({ ...form, appointment_time: e.target.value })}
-                                        className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                    />
-                                </div>
+
+                                {availabilityLoading ? (
+                                    <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-500 dark:bg-gray-700/50 dark:text-gray-300">
+                                        Loading availability...
+                                    </p>
+                                ) : !calendar || !calendar.days.some((day) => day.is_available) ? (
+                                    <p className="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300">
+                                        This professional has no home-visit slots in the next 14 days. Choose another professional.
+                                    </p>
+                                ) : (
+                                    <>
+                                        <p className="mb-2 text-xs text-gray-500">
+                                            Times are shown in {calendar.timezone}. Only slots published by the professional are selectable.
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                                            {calendar.days.map((day) => (
+                                                <Button
+                                                    key={day.date}
+                                                    type="button"
+                                                    variant={selectedDate === day.date ? 'primary' : 'outline'}
+                                                    size="sm"
+                                                    disabled={!day.is_available}
+                                                    className="rounded-lg p-2 text-center text-xs"
+                                                    onClick={() => {
+                                                        setSelectedDate(day.date);
+                                                        setSelectedTime('');
+                                                    }}
+                                                >
+                                                    {dayLabel(day.date)}
+                                                </Button>
+                                            ))}
+                                        </div>
+
+                                        {selectedDate && (
+                                            slots.length === 0 ? (
+                                                <p className="mt-3 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300">
+                                                    This professional has no published home-visit slots for the selected day.
+                                                </p>
+                                            ) : (
+                                                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                                    {slots.map((slot) => (
+                                                        <Button
+                                                            key={`${slot.time}-${slot.consultation_type}`}
+                                                            type="button"
+                                                            variant={selectedTime === slot.time ? 'primary' : 'outline'}
+                                                            size="sm"
+                                                            disabled={!slot.available}
+                                                            title={
+                                                                slot.status === 'booked'
+                                                                    ? 'Already booked'
+                                                                    : slot.status === 'past'
+                                                                      ? 'Past'
+                                                                      : `${slot.end_time} (${slot.timezone})`
+                                                            }
+                                                            className="rounded-lg px-3 py-2 text-sm"
+                                                            onClick={() => setSelectedTime(slot.time)}
+                                                        >
+                                                            <Clock3 className="h-3 w-3" />
+                                                            {slot.time}
+                                                        </Button>
+                                                    ))}
+                                                </div>
+                                            )
+                                        )}
+                                    </>
+                                )}
                             </div>
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Additional details</label>
@@ -207,6 +348,7 @@ export default function HomeVisit() {
                             <Button
                                 type="submit"
                                 loading={submitting}
+                                disabled={!selectedDate || !selectedTime || availabilityLoading}
                                 fullWidth
                                 iconRight={<ArrowRight className="h-4 w-4" />}
                             >

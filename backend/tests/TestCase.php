@@ -42,6 +42,34 @@ abstract class TestCase extends BaseTestCase
         return $user;
     }
 
+    /**
+     * Publish a broad recurring schedule for a test doctor so booking tests
+     * exercise the real availability engine instead of mocking it.
+     */
+    protected function publishDoctorAvailability(
+        \Modules\Healthcare\Entities\Doctor $doctor,
+        array $attributes = [],
+        array $days = [0, 1, 2, 3, 4, 5, 6]
+    ): void {
+        foreach ($days as $day) {
+            \Modules\Healthcare\Entities\DoctorAvailabilityRule::create(array_merge([
+                'doctor_id' => $doctor->id,
+                'day_of_week' => $day,
+                'start_time' => '08:00:00',
+                'end_time' => '18:00:00',
+                'slot_duration_minutes' => 30,
+                'buffer_minutes' => 0,
+                'capacity' => 1,
+                'consultation_type' => 'all',
+                'timezone' => 'UTC',
+                'is_active' => true,
+            ], $attributes, [
+                'doctor_id' => $doctor->id,
+                'day_of_week' => $day,
+            ]));
+        }
+    }
+
     protected function createVendorUser(): \App\Models\User
     {
         $user = $this->createUser();

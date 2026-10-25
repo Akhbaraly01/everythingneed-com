@@ -11,7 +11,7 @@ class HealthcareHardeningTest extends TestCase
 {
     private function createDoctor(array $attrs = []): Doctor
     {
-        return Doctor::create(array_merge([
+        $doctor = Doctor::create(array_merge([
             'full_name' => 'Dr. Hardening',
             'specialization' => 'General Practice',
             'qualification' => 'MBBS',
@@ -19,6 +19,10 @@ class HealthcareHardeningTest extends TestCase
             'consultation_fee' => 80,
             'is_available' => true,
         ], $attrs));
+
+        $this->publishDoctorAvailability($doctor);
+
+        return $doctor;
     }
 
     private function createTicket(User $patient, array $attrs = []): HealthTicket
@@ -65,8 +69,8 @@ class HealthcareHardeningTest extends TestCase
             'symptoms' => 'Migraine',
             'appointment_date' => $date,
             'appointment_time' => $time,
-        ])->assertStatus(422)
-            ->assertJsonFragment(['message' => 'Doctor is already booked for that slot']);
+        ])->assertStatus(409)
+            ->assertJsonFragment(['message' => 'Sorry, this appointment time has just been booked. Please select another available time.']);
     }
 
     public function test_cancelled_slot_can_be_rebooked(): void
