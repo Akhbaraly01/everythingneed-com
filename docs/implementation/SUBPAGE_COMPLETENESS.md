@@ -14,8 +14,10 @@ Fiverr, YouTube/Udemy, Zocdoc/GoFundMe) + dead-link sweep (0 dead).
 
 ## Intentionally not built
 
-- Job alerts, company profiles, saved homes, tour scheduling: no backend
-  signals for these exist; recorded as future vertical TODOs, not faked.
+- ~~Job alerts, company profiles, saved homes, tour scheduling~~ — all four
+  later shipped (product backlog items #3, #16, #17, #12): `SavedSearchAlertTest`
+  6/6, `CompanyProfileTest` 5/5, `SavedPropertiesTest` 3/3,
+  `ViewingTourSlotsTest` 9/9 (2026-10-22/25).
 - Needs/agriculture/tasks/bills/experts/bookings dedicated admin consoles:
   covered via adjacent consoles (jobs, finance, services, reviews queue);
   per prior decision, needs/agri stay dashboard-only.

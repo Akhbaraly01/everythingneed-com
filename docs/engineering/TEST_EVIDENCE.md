@@ -3,6 +3,16 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (Phase 6 — Plan 007 exit: full Feature-tree regression)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test tests/Feature` split into 7 sequential batches on `everythingneed_test_eng` (Admin+Analytics+Architecture+Authentication+Database+Seed+Web+Workspace+Localization+Seo+SecurityHeaders / Api+Bills+Bookings+Brands+BuildingServices+Categories+Checkout+Delivery+Events+Experts+Food+Forms / Healthcare+Hotels+Inventory+Jobs+JobSeekers+Learn+Messaging+Needs+Notifications+Orders / Payments+Pharmacy+Production+Products+RealEstate+Reviews+Rides+Search+Services+Settings+Subscriptions / Transport+Upload+Users+Vendors+Wallet+Engagement+Journeys+Security / WaveA–WaveL / WaveM–WaveU) | **Entire `tests/Feature` tree** (70 dirs + root file) after plans 004–007 | **2093 passed / 13776 assertions / 0 failed** — batch counts 627, 163, 535, 280, 236, 164, 88; durations 1344s, 258s, 916s, 381s, 344s, 277s, 160s (whole run ≈73 min). Supersedes the 2026-10-21 full-suite figure (2,129/13,821) recorded in `MASTER_GAP_REGISTER.md` |
+
+Note: a single `php artisan test tests/Feature` invocation exceeds the 25-minute
+shell timeout — always chunk by directory groups, sequentially (parallel runs
+share `everythingneed_test_eng` and collide in RefreshDatabase).
+
 ## 2026-10-25 (cycle 007 — admin/RBAC sweep `ADMIN-001A` + `SEC-003` + `PAY-004`)
 
 | Command | Scope | Result |

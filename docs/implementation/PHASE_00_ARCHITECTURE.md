@@ -1,6 +1,6 @@
 # PHASE 00 — Architecture foundation (DDD hybrid modular monolith)
 
-Status: **IN PROGRESS** (this file) → gate at the bottom.
+Status: **CLOSED** (final gate re-run 2026-10-25 → gate at the bottom).
 
 ## P00-01 — Recovered repository state — IMPLEMENTED AND VERIFIED
 
@@ -65,7 +65,7 @@ allowlist; migrate one by one, never in bulk.
 - Uploads namespaced per-uploader scope, GD-capped, MIME-allowlisted;
   evidence URLs validated against own scope before persistence.
 
-## P00-05 — Docs & decisions recorded — IN PROGRESS
+## P00-05 — Docs & decisions recorded — DONE (hygiene pass 2026-10-25)
 
 - `docs/implementation/MASTER_EXECUTION_PLAN.md` (new, this programme).
 - This file (new). Sibling evidence retained: `MASTER_GAP_REGISTER.md`,
@@ -81,7 +81,7 @@ allowlist; migrate one by one, never in bulk.
 - [x] Frontend + route strategy understood (single Inertia app, module `Routes/api.php`, Web controllers).
 - [x] Migration plan exists (contract-first, one coupling at a time).
 - [x] Enforcement tests present and green (see verification below).
-- [ ] Final gate run now (boundary tests + secrets scan + config audit).
+- [x] Final gate run now (boundary tests + secrets scan + config audit).
 
 ## Verification (this phase)
 

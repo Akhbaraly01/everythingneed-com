@@ -16,12 +16,12 @@ because it is described here.
 | SEC-107 | Missing payment credentials could simulate success | Critical | Mock/manual only; production gateways fail closed when unconfigured | Existing payment/config tests | Live credentials absent by design |
 | SEC-108 | Unsupported video hosts could be embedded or bypass DRM | Medium | Server allowlist + provider-specific embeds; unsupported hosts render notice + official link | `video.test.ts`, `LearnFeedV2Test`, `playback.spec.ts` | Provider terms can change; re-audit when adding hosts |
 | SEC-109 | Admin mutation without permission/audit | Critical | Permission middleware + backend checks + audit middleware | Swept 2026-10-25: 0 ungated admin routes (read+write, api+web); every gate token ∈ catalog; every can:-ability delegates to catalog permissions; real-bearer mutations write audit rows — `AuthorizationCoverageTest` 7/7, `AuditMiddlewareTest` 6/6, `ObjectLevelAuthzProbeTest` 5/5 | `ADMIN-001A` VERIFIED / `SEC-003` VERIFIED |
-| SEC-110 | Proxy/center staff could see patient records outside their scope | Critical | Patient/provider/center/appointment scoping | Healthcare hardening suites | Uncommitted availability engine must be re-verified |
+| SEC-110 | Proxy/center staff could see patient records outside their scope | Critical | Patient/provider/center/appointment scoping | Healthcare hardening suites + cycle 004/007 verification (availability engine committed in `8e74e79`; owner-or-admin object scoping pinned by `ObjectLevelAuthzProbeTest` + `ProviderAvailabilityEngineTest`) | RESOLVED (was: engine uncommitted) |
 | SEC-111 | Turnstile missing secret accepts unverified logins | High | Fails closed with 503 when required and unprovisioned | `BotDefenceTest` | Production keys still missing (external blocker) |
 | SEC-112 | Secrets or private records in logs/reports | High | No secrets included in these artifacts; storage paths only | Inspection | Continue review of error/exception logging |
 | SEC-113 | Path traversal in media/download endpoints | High | `..` rejection, disk/path validation, signed stream controller | `NeedPrivateAttachmentsTest`, `WorkroomTest` | Re-test any new upload endpoint |
 | SEC-114 | Dependency vulnerabilities | Medium | Prior composer/npm audit clean except Tailwind-chain advisory | Last recorded audit (2026-10-15) | Re-run audits after dependency changes |
-| SEC-115 | Concurrent booking of one slot | High | Transactions + row locks/unique constraints; availability engine adds rules | Existing booking suites; new engine uncommitted | Re-run Healthcare concurrency tests |
+| SEC-115 | Concurrent booking of one slot | High | Transactions + row locks/unique constraints; availability engine adds rules | Existing booking suites + `WaveKHealthcareTest` double-book race (DB rejects even if the check races) — green in the 2026-10-25 full-tree regression | RESOLVED (was: engine uncommitted) |
 
 ## Standing rules
 

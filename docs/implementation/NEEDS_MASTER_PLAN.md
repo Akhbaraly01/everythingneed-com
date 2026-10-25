@@ -175,8 +175,9 @@ moderator view-only.
 - **P3 Matching & trust** ✅ DONE 2026-10-16 (auto-match push N-26, live
   availability N-27, response SLAs N-28, hotel reviews N-40, saved homes
   N-41, gig packages N-22, workrooms N-24).
-- **P4 Money depth** (milestone escrow N-20, arbitration N-21, hourly
-  billing N-25 if timesheet ledger approved).
+- **P4 Money depth** ✅ DONE 2026-10-21 (milestone escrow N-20, arbitration
+  N-21, hourly billing N-25 via timesheet ledger — `NeedMilestoneEscrowTest`
+  5, `NeedArbitrationTest` 4, `NeedTimesheetTest` 5; product backlog #8).
 - **P5 Regression** ✅ DONE 2026-10-16 (needs verticals 172 green, adjacent
   suites 64 green, architecture 6 green, tsc/eslint/build clean; Playwright
   chains + admin-needs + admin 15 passed, customer/marketplace/engagement 57

@@ -89,8 +89,21 @@ re-audit → next plan.
   request; pinned by `TableGatewayWritePolicyTest` 9/9.
 
 ### Next
-- Phase 6: full regression across the whole Feature tree + final docs pass
-  (journal/evidence/backlog reconciliation), then commit Plan 007.
+- ~~Phase 6: full regression across the whole Feature tree + final docs pass~~
+  **DONE 2026-10-25**: full `tests/Feature` tree chunked into 7 sequential
+  batches → **2093 passed / 13776 assertions / 0 failed** (TEST_EVIDENCE
+  "Phase 6" section). Plan audit (read-only sweep of every plan document)
+  confirmed cycles 001–007 fully implemented with matching evidence rows; its
+  remaining findings were doc drift, handled in this cycle's hygiene pass:
+  `FEATURE_CATALOG` stale VERIFIED rows, `PRIORITIZED_BACKLOG` #7 (pg_trgm
+  shipped), `SUBPAGE_COMPLETENESS` "not built" list, `NOVEL_SERVICES_VALIDATION`
+  summary/table contradiction, `NEEDS_MASTER_PLAN` P4 marker, `PHASE_06` gate
+  results, `PHASE_00` status lines, `SECURITY_REGISTER` SEC-110/115 stale
+  "uncommitted" notes, and `VER-10` retired as superseded by the engineering
+  journal/evidence docs.
+- Plan 008 opened: `LEARN-003B` (admin lesson resources editor) + `PERF-001`
+  (N+1 / unbounded-list audit). `ADMIN-001B` stays parked pending a product
+  decision (wire vs prune the 67 unreferenced catalog tokens).
 
 ## 2026-10-25 — Cycle 006 (Plan 006): `LEARN-003A` non-video lessons verified
 

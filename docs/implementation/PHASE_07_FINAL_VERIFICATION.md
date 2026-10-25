@@ -86,3 +86,12 @@ built, none promised).
 ## VER-09 Archive
 
 No archive requested → none built (per rule, never ship unverified ZIPs).
+
+## VER-10 — Final audit report (per master prompt §17) — RETIRED 2026-10-25
+
+Never instantiated as a separate report. Superseded by the always-live
+engineering control room, which now serves the same purpose with fresher
+evidence: `docs/engineering/{IMPLEMENTATION_JOURNAL,TEST_EVIDENCE,
+IMPLEMENTATION_BACKLOG,MASTER_REQUIREMENTS,SECURITY_REGISTER,FEATURE_CATALOG}.md`.
+Latest whole-platform re-certification: 2026-10-25, `tests/Feature` tree
+2093 passed / 13776 assertions / 0 failed.

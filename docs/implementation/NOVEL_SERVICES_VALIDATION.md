@@ -200,10 +200,13 @@ gated on validation).
 | 3 | Blind donor allocation pool | POSTPONE |
 | 4 | Prescription-to-door interaction guard | POSTPONE (licensed data) |
 | 5 | Learn-to-earn micro-credentials | ADAPT (after volume + caps) |
-| 6 | Milestone escrow + arbitration | BLOCKED-BY-BUSINESS |
+| 6 | Milestone escrow + arbitration | **BUILT** 2026-10-21 (P4 / wave L-M) |
 | 7 | Verified-provider passport | ADAPT (Core-contract migration) |
 | 8 | Community price oracle | ADAPT (extend cost guides) |
 
-No candidate is built. ADAPT decisions name the incremental path and its
-validation gate; POSTPONE/BLOCKED items stay untouched until their stated
-evidence or business approvals exist.
+One candidate is built (6: milestone escrow + arbitration, shipped 2026-10-21
+with escrow ledger + arbitration + hourly timesheets — see §6 and
+`NeedMilestoneEscrowTest`/`NeedArbitrationTest`/`NeedTimesheetTest`). The
+remaining ADAPT decisions name the incremental path and its validation gate;
+POSTPONE/BLOCKED items stay untouched until their stated evidence or business
+approvals exist.

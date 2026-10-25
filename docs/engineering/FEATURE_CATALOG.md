@@ -29,7 +29,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Private attachments and signed reads | VERIFIED |
 | Provider directory, saves, invite-only jobs, shortlist | VERIFIED |
 | Saved searches, provider profile, matching | VERIFIED |
-| Human-needs vertical breadth (building, agriculture, household, professional, jobs, transport, food, property) | PARTIALLY_VERIFIED / DISCOVERED |
+| Human-needs vertical breadth (building, agriculture, household, professional, jobs, transport, food, property) | VERIFIED | NEEDS-006A cycle 005: `VerticalDeadEndsTest` 6/6, `AgricultureWorkersDirectoryTest` 3/3, `TransportCustomRequestTest` 5/5, e2e `needs-dead-ends.spec.ts` 9/9 |
 
 ## Healthcare
 
@@ -40,7 +40,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Booking, payment, refund, consultation, messages, video room | VERIFIED | full suite 118/477 |
 | Labs, prescriptions, records, aid | VERIFIED | module suites |
 | Four consultation modes (`in_person`, `virtual`, self-service home, home visit) backend | VERIFIED | `HealthcareBookingsTest`, `ConsultationWorkflowTest`, queue tests |
-| Same modes in browser UI | IMPLEMENTED_UNVERIFIED | uncommitted UI; e2e not re-run |
+| Same modes in browser UI | VERIFIED | cycle 004: `e2e/healthcare.spec.ts` consultation-modes + schedule-publishing 12 passed |
 
 ## Learn
 
@@ -55,8 +55,8 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 
 | Capability | Status |
 |---|---|
-| Admin-managed sections and destinations | IMPLEMENTED_UNVERIFIED |
-| Seeded real imagery / no unrelated placeholder | IMPLEMENTED_UNVERIFIED (uncommitted) |
+| Admin-managed sections and destinations | VERIFIED | `HomeSectionManagementTest` 9/9 (cycle 007 full-tree batch 1) |
+| Seeded real imagery / no unrelated placeholder | VERIFIED | cycles 002–003 + `SeedPlaceholderImageSeederVerticalsTest` 3/3, `ProductImageSeederTest` 2/2, `NoDeadImageHostsTest` |
 | Empty/error states and mobile layout | PARTIALLY_VERIFIED |
 
 ## Commerce, payments, wallet

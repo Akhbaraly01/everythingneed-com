@@ -21,9 +21,9 @@ financial/booking correctness → essential gaps → admin/RBAC → UX/accessibi
 | HEALTH-001B | HEALTH-004 | Home-visit service-area/coverage validation (free-text address accepted for any location) | Medium | DEFERRED_WITH_REASON | Needs product decision on supported coverage areas/radius model; revisit next cycle |
 | HEALTH-006A | HEALTH-006 | Availability engine, exceptions, capacity, cross-session locking | Critical | VERIFIED | `ProviderAvailabilityEngineTest` 17/60+ in isolated DB; schedule read authz +2 |
 | AUTHZ-001 | SEC-001 / ADMIN-002 / RBAC-001 | Admin/user route authorization coverage gate | High | VERIFIED | `AuthorizationCoverageTest` 3/3 |
-| LEARN-003B | LEARN-003 | Admin console has no editor for lesson `resources` (download links are API-only today) | Medium | DISCOVERED | Add resources rows to the LessonManager form in `admin/Learning.tsx` |
-| ADMIN-001B | ADMIN-001 / RBAC-001 | 67 of 216 catalog permissions are referenced by no route, policy, nav entry or config (legacy short tokens like `cms.manage` + granular ones like `learn.lessons.manage`) — wire them to real gates or prune them from the catalog | Medium | DISCOVERED | Product decision first; source scan reproducible from `PermissionSeeder::CATALOG` (2026-10-25 cycle 007) |
-| PERF-001 | cross-cutting | Find N+1 and unbounded lists introduced by recent Home/Healthcare changes | Medium | DISCOVERED | Query counts / pagination inspection |
+| LEARN-003B | LEARN-003 | Admin console has no editor for lesson `resources` (download links are API-only today) | Medium | IN PROGRESS (Plan 008) | Add resources rows to the LessonManager form in `admin/Learning.tsx` |
+| ADMIN-001B | ADMIN-001 / RBAC-001 | 67 of 216 catalog permissions are referenced by no route, policy, nav entry or config (legacy short tokens like `cms.manage` + granular ones like `learn.lessons.manage`) — wire them to real gates or prune them from the catalog | Medium | PARKED (needs product decision) | Product decision first; source scan reproducible from `PermissionSeeder::CATALOG` (2026-10-25 cycle 007) |
+| PERF-001 | cross-cutting | Find N+1 and unbounded lists introduced by recent Home/Healthcare changes | Medium | IN PROGRESS (Plan 008) | Query counts / pagination inspection |
 | DOC-002 | DOC-001 | Keep journals/evidence current after each cycle | High | VERIFIED (per cycle) | Update after each plan |
 
 ## Recently completed (retain for audit)
