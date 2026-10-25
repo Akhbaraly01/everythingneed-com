@@ -14,6 +14,7 @@ import { useTheme } from '@/components/ThemeProvider';
 import { useLanguage } from '@/lib/use-language';
 import LocaleCurrencySwitcher from '@/components/i18n/LocaleCurrencySwitcher';
 import GlobalSearch from '@/components/shared/GlobalSearch';
+import AppSidebarNav from '@/components/navigation/AppSidebarNav';
 import { getInitials } from '@/lib/utils';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useCartDrawer } from '@/components/cart/CartDrawerContext';
@@ -105,14 +106,60 @@ export default function Header({
 
     const isDark = theme === 'dark';
     const [menuOpen, setMenuOpen] = useState(false);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const drawerRef = useRef<HTMLDivElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         if (!menuOpen) return;
+        const focusableSelector = [
+            'a[href]',
+            'button:not([disabled])',
+            'input:not([disabled])',
+            'select:not([disabled])',
+            'textarea:not([disabled])',
+            '[tabindex]:not([tabindex="-1"])',
+        ].join(',');
+        const trigger = menuButtonRef.current;
+        const focusDrawer = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setMenuOpen(false);
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setMenuOpen(false);
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const panel = drawerRef.current;
+            if (!panel) return;
+            const focusable = Array.from(panel.querySelectorAll<HTMLElement>(focusableSelector))
+                .filter((node) => node.offsetParent !== null);
+            if (focusable.length === 0) {
+                e.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey && (active === first || !panel.contains(active))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && active === last) {
+                e.preventDefault();
+                first.focus();
+            }
         };
         document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
+        // Modal drawer: the page behind must not scroll while it is open.
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            window.cancelAnimationFrame(focusDrawer);
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prevOverflow;
+            // Return keyboard focus to the trigger instead of dropping it on
+            // <body> after the modal closes.
+            if (trigger?.isConnected) trigger.focus();
+        };
     }, [menuOpen]);
 
     // Fixed chrome: the bar never scrolls, so a measured spacer keeps page
@@ -146,12 +193,13 @@ export default function Header({
             <div className="container mx-auto px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                     <button
+                        ref={menuButtonRef}
                         type="button"
                         className="tap-safe -m-2.5 rounded-full p-2.5 text-foreground lg:hidden"
                         onClick={() => setMenuOpen(true)}
                         aria-label={t('console.openMenu', { defaultValue: 'Open menu' })}
                         aria-expanded={menuOpen}
-                        aria-haspopup="menu"
+                        aria-haspopup="dialog"
                     >
                         <Menu className="h-6 w-6" />
                     </button>
@@ -238,13 +286,13 @@ export default function Header({
                             <User className="h-[18px] w-[18px]" />
                         </Link>
                     )}
-                </div>
+                    </div>
 
-                <nav
-                    className="hidden items-center gap-1 md:flex"
-                    aria-label={t('nav.mainNavigation', { defaultValue: 'Main navigation' })}
-                    data-testid="site-nav-header"
-                >
+                    <nav
+                        className="hidden items-center gap-1 md:flex"
+                        aria-label={t('nav.mainNavigation', { defaultValue: 'Main navigation' })}
+                        data-testid="site-nav-header"
+                    >
                     {headerNav.map((item) =>
                         navLink(item, 'tap-safe rounded-full px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted/70'),
                     )}
@@ -264,19 +312,30 @@ export default function Header({
                 </nav>
             </div>
 
-            {menuOpen && (
-                <div className="fixed inset-0 z-modal lg:hidden" role="dialog" aria-modal="true">
+        </header>
+
+        {menuOpen && (
+                <div
+                    className="fixed inset-0 z-modal lg:hidden"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('nav.menu', { defaultValue: 'Menu' })}
+                >
                     <div
                         className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
                         onClick={() => setMenuOpen(false)}
                     />
-                    <div className="glass-3 fixed inset-y-0 right-0 z-modal w-72 border-l border-border/60">
+                    <div
+                        ref={drawerRef}
+                        className="glass-3 drawer-in-left fixed inset-y-0 left-0 z-modal w-72 border-r border-border/60"
+                    >
                         <div className="flex h-full flex-col overflow-y-auto p-4">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="max-w-[180px] truncate text-sm font-bold text-foreground">
                                     {siteName}
                                 </span>
                                 <button
+                                    ref={closeButtonRef}
                                     type="button"
                                     aria-label={t('console.closeMenu', { defaultValue: 'Close menu' })}
                                     onClick={() => setMenuOpen(false)}
@@ -286,10 +345,22 @@ export default function Header({
                                 </button>
                             </div>
 
+                            {user && (
+                                <div
+                                    className="mt-4 border-b border-border/60 pb-4"
+                                    data-testid="site-nav-mobile-sidebar"
+                                >
+                                    <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        {t('sidebar.mySpace', { defaultValue: 'My space' })}
+                                    </p>
+                                    <AppSidebarNav onNavigate={() => setMenuOpen(false)} />
+                                </div>
+                            )}
+
                             <nav
                                 className="mt-4 space-y-1"
                                 aria-label={t('nav.mainNavigation', { defaultValue: 'Main navigation' })}
-                                data-testid="site-nav-mobile"
+                                data-testid="site-nav-mobile-drawer"
                             >
                                 {mobileHeaderNav.map((item) =>
                                     navLink(
@@ -333,7 +404,6 @@ export default function Header({
                     </div>
                 </div>
             )}
-        </header>
         </>
     );
 }

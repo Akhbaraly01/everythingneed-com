@@ -36,7 +36,12 @@ class JobsPageController extends Controller
 
     public function show(string $id): Response
     {
-        $job = JobPost::where('is_active', true)->findOrFail($id);
+        // companyProfile must be loaded: Inertia only serializes loaded
+        // relations, and the page renders a "View company" link from
+        // company_profile.slug (the API controller already eager-loads it).
+        $job = JobPost::with('companyProfile:id,name,slug')
+            ->where('is_active', true)
+            ->findOrFail($id);
 
         return Inertia::render('jobs/Show', [
             'job' => $job,

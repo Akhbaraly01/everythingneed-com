@@ -76,10 +76,12 @@ function AppLayoutShell({ children, title }: AppLayoutProps) {
                                     <X className="h-6 w-6" />
                                 </button>
                             </div>
-                            <AppSidebarNav
-                                className="flex-1 space-y-1 overflow-y-auto px-3 pb-[var(--dock-clearance)]"
-                                onNavigate={() => setSidebarOpen(false)}
-                            />
+                            <div data-testid="site-nav-mobile-sidebar" className="flex min-h-0 flex-1 flex-col">
+                                <AppSidebarNav
+                                    className="flex-1 space-y-1 overflow-y-auto px-3 pb-[var(--dock-clearance)]"
+                                    onNavigate={() => setSidebarOpen(false)}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>

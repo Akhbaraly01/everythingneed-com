@@ -13,6 +13,7 @@ use Modules\BuildingServices\Entities\ServiceWorker;
 use Modules\Food\Entities\Restaurant;
 use Modules\Hotels\Entities\Hotel;
 use Modules\Jobs\Entities\JobPost;
+use Modules\Learn\Entities\Course;
 use Modules\Needs\Entities\NeedCategory;
 use Modules\Needs\Entities\NeedItem;
 use Modules\Needs\Entities\TaskPost;
@@ -310,5 +311,25 @@ class WaveDHomeSectionsTest extends TestCase
         $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Home/Index')
             ->has('sections.dailyDeals', 1));
+    }
+
+    public function test_home_learning_rail_only_exposes_published_courses(): void
+    {
+        Course::factory()->create([
+            'title' => 'Secret Draft Course',
+            'status' => Course::STATUS_DRAFT,
+        ]);
+
+        $published = Course::factory()->create([
+            'title' => 'Visible Published Course',
+            'status' => Course::STATUS_PUBLISHED,
+            'thumbnail_url' => '/storage/seed/courses/visible.jpg',
+        ]);
+
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Home/Index')
+            ->has('learning', 1)
+            ->where('learning.0.name', 'Visible Published Course')
+            ->where('learning.0.link', "/learn/{$published->id}"));
     }
 }

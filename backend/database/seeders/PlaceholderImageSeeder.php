@@ -13,15 +13,29 @@ use Modules\Admin\Entities\MediaItem;
 /**
  * Placeholder artwork for every vertical whose cards were image-less:
  * hotels, restaurants, courses, medicines, need items/requests, property
- * listings and CMS banners. Runs after the demo seeders in DatabaseSeeder.
+ * listings, service definitions, community-aid campaigns and CMS banners.
+ * Runs after the demo seeders in DatabaseSeeder.
  *
  * Fill-if-empty: rows that already carry a real image_url/images entry are
- * never touched. Generated files live under seed/<plural>/<id>.png on the
- * public disk and get a media-library row (meta.design = 2). Banners render
- * as text-free wide backdrops because BannerSlider overlays its own copy.
+ * never touched (external URLs, uploads). Generated files live under
+ * seed/<plural>/<id>.png on the public disk and get a media-library row
+ * (meta.design = 2, meta.source = "generated"). Banners render as text-free
+ * wide backdrops because BannerSlider overlays its own copy.
+ *
+ * REAL PHOTOS WIN: files dropped into database/seeders/assets/<seed folder>/
+ * under the row's id or slug — `{id|slug}.jpg|jpeg|png|webp` — are used
+ * instead of generated art and later replace art an earlier run generated
+ * (media meta.source = "photo"). Custom/external URLs are never replaced.
+ * Photos keep their real mime and dimensions in the media library and drop
+ * the superseded PNG.
  */
 class PlaceholderImageSeeder extends Seeder
 {
+    private const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
+    /** Absolute assets root (tests); null = database/seeders/assets. */
+    public static ?string $assetDir = null;
+
     public function run(): void
     {
         if (! extension_loaded('gd')) {
@@ -37,6 +51,12 @@ class PlaceholderImageSeeder extends Seeder
         $this->fillSquares('need_items', 'image_url', 'seed/needs', 'REQUEST', 'bag');
         $this->fillJsonSquares('need_requests', 'images', 'seed/need-requests', 'REQUEST', 'bag');
         $this->fillJsonSquares('properties', 'images', 'seed/properties', 'PROPERTY', 'house');
+        // Admin-created service catalogue rows ship image-less; their cards
+        // on /services and the building-services rail fell back to icons.
+        $this->fillSquares('service_definitions', 'image_url', 'seed/services', 'SERVICE', 'wrench');
+        // Community-aid campaigns: cover art keeps doctor, course and aid
+        // cards visually distinct in the healthcare rail.
+        $this->fillJsonSquares('aid_requests', 'images', 'seed/aid', 'AID', 'heart');
         // Avatars render as glyph-only art (round crops make big headlines
         // illegible): doctors + service workers whose cards fell back to a
         // gray icon with no photo.
@@ -58,61 +78,56 @@ class PlaceholderImageSeeder extends Seeder
             return;
         }
 
-        $rows = DB::table($table)->select($this->selectableColumns($table, $column))->get();
+        foreach ($this->rows($table, $column) as $row) {
+            $current = (string) ($row->{$column} ?? '');
+            $photo = $this->findAssetPhoto($folder, $row);
 
-        foreach ($rows as $row) {
-            if (! $this->needsFill($row->{$column}, $folder)) {
+            if (! $this->shouldApply($current, $folder, $photo)) {
                 continue;
             }
 
             $title = $this->rowTitle($row);
-            $relative = $folder.'/'.$row->id.'.png';
+            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $eyebrow, $glyph, $withText);
 
-            $bytes = Storage::disk('public')->exists($relative)
-                ? Storage::disk('public')->get($relative)
-                : PlaceholderArt::render((string) $row->id, $withText ? $title : '', $eyebrow, $glyph);
-
-            if ($bytes === null) {
+            if ($image === null) {
                 continue;
             }
 
-            Storage::disk('public')->put($relative, $bytes);
+            $relative = $folder.'/'.$row->id.'.'.$image['ext'];
+            Storage::disk('public')->put($relative, $image['bytes']);
             DB::table($table)->where('id', $row->id)->update([$column => '/storage/'.$relative]);
-            $this->mediaRow($relative, $title, $folder, $eyebrow);
+            $this->mediaRow($relative, $title, $folder, $eyebrow, $image, $photo !== null);
         }
     }
 
-    /** Fill a json-array image column (properties, need requests). */
+    /** Fill a json-array image column (properties, need requests, aid). */
     private function fillJsonSquares(string $table, string $column, string $folder, string $eyebrow, string $glyph): void
     {
         if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
             return;
         }
 
-        $rows = DB::table($table)->select($this->selectableColumns($table, $column))->get();
-
-        foreach ($rows as $row) {
+        foreach ($this->rows($table, $column) as $row) {
             $current = $row->{$column};
             $existing = is_array($current) ? $current : (is_string($current) && $current !== '' ? (array) json_decode($current, true) : []);
-            $firstUrl = is_string($existing[0] ?? null) ? $existing[0] : null;
-            if (! $this->needsFill($firstUrl, $folder) && $existing !== []) {
+            $firstUrl = is_string($existing[0] ?? null) ? $existing[0] : '';
+            $photo = $this->findAssetPhoto($folder, $row);
+
+            if (! $this->shouldApply($firstUrl, $folder, $photo)) {
                 continue;
             }
 
             $title = $this->rowTitle($row);
-            $relative = $folder.'/'.$row->id.'.png';
+            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $eyebrow, $glyph, true);
 
-            $bytes = Storage::disk('public')->exists($relative)
-                ? Storage::disk('public')->get($relative)
-                : PlaceholderArt::render((string) $row->id, $title, $eyebrow, $glyph);
-
-            if ($bytes === null) {
+            if ($image === null) {
                 continue;
             }
 
-            Storage::disk('public')->put($relative, $bytes);
+            $relative = $folder.'/'.$row->id.'.'.$image['ext'];
+            Storage::disk('public')->put($relative, $image['bytes']);
             DB::table($table)->where('id', $row->id)->update([$column => json_encode(['/storage/'.$relative])]);
-            $this->mediaRow($relative, $title, $folder, $eyebrow);
+            $this->mediaRow($relative, $title, $folder, $eyebrow, $image, $photo !== null);
         }
     }
 
@@ -123,26 +138,141 @@ class PlaceholderImageSeeder extends Seeder
             return;
         }
 
-        $rows = DB::table('cms_banners')->select('id', 'title', 'image_url')->get();
-
-        foreach ($rows as $row) {
-            if (! $this->needsFill($row->image_url, 'seed/banners')) {
+        foreach ($this->rows('cms_banners', 'image_url') as $row) {
+            if (! $this->shouldApply((string) ($row->image_url ?? ''), 'seed/banners', null)) {
                 continue;
             }
 
-            $relative = 'seed/banners/'.$row->id.'.png';
-            $bytes = Storage::disk('public')->exists($relative)
-                ? Storage::disk('public')->get($relative)
-                : PlaceholderArt::renderBackdrop((string) $row->id.'-'.($row->title ?? ''), 'star');
+            $bytes = PlaceholderArt::renderBackdrop((string) $row->id.'-'.($row->title ?? ''), 'star');
 
             if ($bytes === null) {
                 continue;
             }
 
+            $image = ['bytes' => $bytes, 'ext' => 'png', 'mime' => 'image/png', 'width' => 1200, 'height' => 320];
+            $relative = 'seed/banners/'.$row->id.'.png';
             Storage::disk('public')->put($relative, $bytes);
             DB::table('cms_banners')->where('id', $row->id)->update(['image_url' => '/storage/'.$relative]);
-            $this->mediaRow($relative, (string) ($row->title ?? 'Banner'), 'banners', 'OFFER');
+            $this->mediaRow($relative, (string) ($row->title ?? 'Banner'), 'seed/banners', 'OFFER', $image, false);
         }
+    }
+
+    /**
+     * Apply an image when the row is empty/placeholder/missing-file, or when
+     * the current URL is our generated art (a real photo always wins).
+     * External URLs and photo-sourced rows are left alone.
+     */
+    private function shouldApply(string $url, string $folder, ?string $photo): bool
+    {
+        $url = trim($url);
+        if ($this->needsFill($url, $folder)) {
+            return true;
+        }
+
+        if ($photo !== null && str_starts_with($url, '/storage/'.$folder.'/')) {
+            return $this->mediaSource($url) !== 'photo';
+        }
+
+        return false;
+    }
+
+    /** Photo bytes + real mime/dimensions, else stored or generated art. */
+    private function resolveImage(
+        string $folder,
+        string $id,
+        ?string $photo,
+        string $title,
+        string $eyebrow,
+        string $glyph,
+        bool $withText,
+    ): ?array {
+        if ($photo !== null) {
+            $bytes = (string) file_get_contents($photo);
+            $mime = 'image/png';
+            $width = 800;
+            $height = 800;
+            $info = @getimagesize($photo);
+
+            if (is_array($info)) {
+                $width = (int) $info[0];
+                $height = (int) $info[1];
+                $mime = (string) ($info['mime'] ?? $mime);
+            }
+
+            $this->dropStaleGenerated($folder, $id, strtolower(pathinfo($photo, PATHINFO_EXTENSION)));
+
+            return [
+                'bytes' => $bytes,
+                'ext' => strtolower(pathinfo($photo, PATHINFO_EXTENSION)),
+                'mime' => $mime,
+                'width' => $width,
+                'height' => $height,
+            ];
+        }
+
+        $relative = $folder.'/'.$id.'.png';
+        $dims = str_contains($folder, 'banners') ? [1200, 320] : [800, 800];
+        $bytes = Storage::disk('public')->exists($relative)
+            ? (string) Storage::disk('public')->get($relative)
+            : PlaceholderArt::render($id, $withText ? $title : '', $eyebrow, $glyph);
+
+        if ($bytes === null) {
+            return null;
+        }
+
+        return ['bytes' => $bytes, 'ext' => 'png', 'mime' => 'image/png', 'width' => $dims[0], 'height' => $dims[1]];
+    }
+
+    /** Real photo dropped into assets/<seed folder>/<id|slug>.<ext>. */
+    private function findAssetPhoto(string $folder, object $row): ?string
+    {
+        $dir = (self::$assetDir ?? base_path('database/seeders/assets')).DIRECTORY_SEPARATOR.Str::after($folder, 'seed/');
+
+        if (! is_dir($dir)) {
+            return null;
+        }
+
+        $names = [(string) $row->id];
+        $slug = Str::slug($this->rowTitle($row));
+        if ($slug !== '' && $slug !== (string) $row->id) {
+            $names[] = $slug;
+        }
+
+        foreach ($names as $name) {
+            foreach (self::PHOTO_EXTENSIONS as $ext) {
+                $path = $dir.DIRECTORY_SEPARATOR.$name.'.'.$ext;
+                if (is_file($path)) {
+                    return $path;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** meta.source ("photo"|"generated") of a stored seed URL, if any. */
+    private function mediaSource(string $url): ?string
+    {
+        $path = Str::after($url, '/storage/');
+        $media = MediaItem::where('path', $path)->where('disk', 'public')->first();
+        $meta = $media?->meta;
+
+        return is_array($meta) ? ($meta['source'] ?? null) : null;
+    }
+
+    /** Remove a superseded generated PNG + media row when a photo takes over. */
+    private function dropStaleGenerated(string $folder, string $id, string $newExt): void
+    {
+        if ($newExt === 'png') {
+            return;
+        }
+
+        $stale = $folder.'/'.$id.'.png';
+        if (Storage::disk('public')->exists($stale)) {
+            Storage::disk('public')->delete($stale);
+        }
+
+        MediaItem::where('path', $stale)->where('disk', 'public')->delete();
     }
 
     /**
@@ -161,6 +291,17 @@ class PlaceholderImageSeeder extends Seeder
         }
 
         return ! Storage::disk('public')->exists(Str::after($url, '/storage/'));
+    }
+
+    /** Live rows only (soft-deleted records are skipped). */
+    private function rows(string $table, string $column)
+    {
+        $query = DB::table($table)->select($this->selectableColumns($table, $column));
+        if (Schema::hasColumn($table, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        return $query->get();
     }
 
     /** Prefer title, then name, when the table only carries one of them. */
@@ -188,22 +329,33 @@ class PlaceholderImageSeeder extends Seeder
         return $columns;
     }
 
-    private function mediaRow(string $relative, string $title, string $folder, string $eyebrow): void    {
-        MediaItem::firstOrCreate(
+    /**
+     * @param  array{bytes: string, ext: string, mime: string, width: int, height: int}  $image
+     */
+    private function mediaRow(
+        string $relative,
+        string $title,
+        string $folder,
+        string $eyebrow,
+        array $image,
+        bool $isPhoto,
+    ): void {
+        MediaItem::updateOrCreate(
             ['path' => $relative, 'disk' => 'public'],
             [
                 'title' => mb_substr($title !== '' ? $title : $eyebrow, 0, 250),
                 'file_name' => basename($relative),
-                'mime_type' => 'image/png',
-                'size' => (int) Storage::disk('public')->size($relative),
-                'width' => str_contains($relative, '/banners/') ? 1200 : 800,
-                'height' => str_contains($relative, '/banners/') ? 320 : 800,
+                'mime_type' => $image['mime'],
+                'size' => strlen($image['bytes']),
+                'width' => $image['width'],
+                'height' => $image['height'],
                 'owner_type' => null,
                 'owner_id' => null,
                 'meta' => [
                     'folder' => Str::after($folder, 'seed/'),
                     'scope' => 'seed',
                     'design' => 2,
+                    'source' => $isPhoto ? 'photo' : 'generated',
                 ],
             ]
         );

@@ -1,0 +1,830 @@
+{
+  "products/4k-action-camera.jpg": {
+    "folder": "products",
+    "title": "4K Action Camera",
+    "file": "File:Action camera being accessed via MSDC.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Action_camera_being_accessed_via_MSDC.jpg",
+    "artist": "Syced",
+    "license": "CC0",
+    "query": "action camera"
+  },
+  "products/55-inch-smart-tv.jpg": {
+    "folder": "products",
+    "title": "55-inch Smart TV",
+    "file": "File:Techwood flat screen television from 2010.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Techwood_flat_screen_television_from_2010.jpg",
+    "artist": "Percivalor",
+    "license": "CC BY-SA 4.0",
+    "query": "flat screen television"
+  },
+  "products/canvas-slip-on-shoes.jpg": {
+    "folder": "products",
+    "title": "Canvas Slip-On Shoes",
+    "file": "File:Converse Jack Purcell sneakers on white canvas.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Converse_Jack_Purcell_sneakers_on_white_canvas.jpg",
+    "artist": "Mizael Contreras",
+    "license": "CC BY-SA 4.0",
+    "query": "curated"
+  },
+  "products/chino-trousers.jpg": {
+    "folder": "products",
+    "title": "Chino Trousers",
+    "file": "File:Back side Chino trousers with welt pocket.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Back_side_Chino_trousers_with_welt_pocket.jpg",
+    "artist": "ChristinaHelena",
+    "license": "CC BY-SA 4.0",
+    "query": "chino trousers"
+  },
+  "products/classic-cotton-t-shirt.jpg": {
+    "folder": "products",
+    "title": "Classic Cotton T-Shirt",
+    "file": "File:Crew neck T-shirt.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Crew_neck_T-shirt.jpg",
+    "artist": "GlennD09",
+    "license": "CC BY 2.0",
+    "query": "crew neck t-shirt"
+  },
+  "products/cotton-baseball-cap.jpg": {
+    "folder": "products",
+    "title": "Cotton Baseball Cap",
+    "file": "File:Baseball-Cap-c.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Baseball-Cap-c.jpg",
+    "artist": "Me",
+    "license": "CC0",
+    "query": "baseball cap"
+  },
+  "products/dairy-goat-milk-per-litre.jpg": {
+    "folder": "products",
+    "title": "Dairy Goat Milk (per litre)",
+    "file": "File:Capybara baby bottle.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Capybara_baby_bottle.jpg",
+    "artist": "CaplinRous at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "query": "goat milk bottle"
+  },
+  "products/denim-jacket.jpg": {
+    "folder": "products",
+    "title": "Denim Jacket",
+    "file": "File:Denim jacket cuff closeup.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Denim_jacket_cuff_closeup.jpg",
+    "artist": "section215",
+    "license": "CC BY 2.0",
+    "query": "denim jacket"
+  },
+  "products/drip-irrigation-starter-kit.jpg": {
+    "folder": "products",
+    "title": "Drip Irrigation Starter Kit",
+    "file": "File:Drip irrigation system.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Drip_irrigation_system.JPG",
+    "artist": "Agne27 at English Wikipedia",
+    "license": "Public domain",
+    "query": "drip irrigation"
+  },
+  "products/drone-with-4k-camera.jpg": {
+    "folder": "products",
+    "title": "Drone with 4K Camera",
+    "file": "File:Quadcopter Drone in flight.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Quadcopter_Drone_in_flight.jpg",
+    "artist": "Project Kei",
+    "license": "CC BY-SA 4.0",
+    "query": "quadcopter drone"
+  },
+  "products/external-ssd-1tb.jpg": {
+    "folder": "products",
+    "title": "External SSD 1TB",
+    "file": "File:2017 Dysk SSD Plextor M8Pe(Y) 256GB.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2017_Dysk_SSD_Plextor_M8Pe(Y)_256GB.jpg",
+    "artist": "Jacek Halicki",
+    "license": "CC BY-SA 4.0",
+    "query": "solid state drive ssd"
+  },
+  "products/fast-charger-usb-c-65w.jpg": {
+    "folder": "products",
+    "title": "Fast Charger USB-C 65W",
+    "file": "File:USB Type-C Cable - iPad USB-C Charger (45640822114).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:USB_Type-C_Cable_-_iPad_USB-C_Charger_(45640822114).jpg",
+    "artist": "Tony Webster from Minneapolis, Minnesota, United States",
+    "license": "CC BY 2.0",
+    "query": "usb type-c charger"
+  },
+  "products/gaming-console-controller.jpg": {
+    "folder": "products",
+    "title": "Gaming Console Controller",
+    "file": "File:InclusiveGameLab 2-Xbox-Controller 5 CC-BY-SA.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:InclusiveGameLab_2-Xbox-Controller_5_CC-BY-SA.jpg",
+    "artist": "InclusiveGameLab",
+    "license": "CC BY-SA 4.0",
+    "query": "game controller pad"
+  },
+  "products/hd-webcam-1080p.jpg": {
+    "folder": "products",
+    "title": "HD Webcam 1080p",
+    "file": "File:Webcam on computer screen.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Webcam_on_computer_screen.jpg",
+    "artist": "Peterhcharlton",
+    "license": "CC BY 4.0",
+    "query": "webcam computer"
+  },
+  "products/hybrid-maize-seeds-5kg.jpg": {
+    "folder": "products",
+    "title": "Hybrid Maize Seeds (5kg)",
+    "file": "File:Ornamental Corn seeds - (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ornamental_Corn_seeds_-_(1).jpg",
+    "artist": "Jacopo Werther",
+    "license": "CC BY-SA 4.0",
+    "query": "maize corn seeds"
+  },
+  "products/knapsack-sprayer-16l.jpg": {
+    "folder": "products",
+    "title": "Knapsack Sprayer 16L",
+    "file": "File:Knapsack sprayer.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Knapsack_sprayer.jpg",
+    "artist": "Safapalanadan94",
+    "license": "CC BY-SA 4.0",
+    "query": "backpack sprayer"
+  },
+  "products/knit-cardigan-sweater.jpg": {
+    "folder": "products",
+    "title": "Knit Cardigan Sweater",
+    "file": "File:Brown Wool Knit Cardigan Sweater of Charles Lindbergh - DPLA - c76bd59b2824736409a2eb2dbbfb58b3 (page 1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Brown_Wool_Knit_Cardigan_Sweater_of_Charles_Lindbergh_-_DPLA_-_c76bd59b2824736409a2eb2dbbfb58b3_(page_1).jpg",
+    "artist": "Piqua Hosiery Co",
+    "license": "Public domain",
+    "query": "knit cardigan sweater"
+  },
+  "products/leather-ankle-boots.jpg": {
+    "folder": "products",
+    "title": "Leather Ankle Boots",
+    "file": "File:Boots, ankle (AM 2008.11.3-1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Boots,_ankle_(AM_2008.11.3-1).jpg",
+    "artist": "Ward Bros Footwear Ltd",
+    "license": "CC BY 4.0",
+    "query": "leather ankle boots"
+  },
+  "products/linen-summer-shorts.jpg": {
+    "folder": "products",
+    "title": "Linen Summer Shorts",
+    "file": "File:Board shorts 4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Board_shorts_4.jpg",
+    "artist": "marcore! from Hong Kong, China",
+    "license": "CC BY 2.0",
+    "query": "men shorts clothing"
+  },
+  "products/mechanical-gaming-keyboard.jpg": {
+    "folder": "products",
+    "title": "Mechanical Gaming Keyboard",
+    "file": "File:Mechanical keyboard example.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mechanical_keyboard_example.jpg",
+    "artist": "Thanasis Termitzoglou",
+    "license": "CC BY-SA 4.0",
+    "query": "mechanical keyboard"
+  },
+  "products/noise-cancelling-earbuds.jpg": {
+    "folder": "products",
+    "title": "Noise-Cancelling Earbuds",
+    "file": "File:ActiveSound wireless earbuds by Hykker (POJM200483).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:ActiveSound_wireless_earbuds_by_Hykker_(POJM200483).jpg",
+    "artist": "Warszawska róg Szerokiej w Tomaszowie Mazowieckim, w województwie łódzkim, PL, EU",
+    "license": "Public domain",
+    "query": "wireless earbuds"
+  },
+  "products/organic-compost-50kg-bag.jpg": {
+    "folder": "products",
+    "title": "Organic Compost (50kg bag)",
+    "file": "File:Compost about two years old (old Peepoo bag still visible after 2.5 years) (6994062345).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Compost_about_two_years_old_(old_Peepoo_bag_still_visible_after_2.5_years)_(6994062345).jpg",
+    "artist": "SuSanA Secretariat",
+    "license": "CC BY 2.0",
+    "query": "compost bag"
+  },
+  "products/pleated-midi-skirt.jpg": {
+    "folder": "products",
+    "title": "Pleated Midi Skirt",
+    "file": "File:Full pleated skirt.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Full_pleated_skirt.jpg",
+    "artist": "Monsieur Duroc",
+    "license": "CC BY-SA 2.0",
+    "query": "curated"
+  },
+  "products/portable-bluetooth-speaker.jpg": {
+    "folder": "products",
+    "title": "Portable Bluetooth Speaker",
+    "file": "File:JBL Flip 3 bluetooth speaker (DSCF2653).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:JBL_Flip_3_bluetooth_speaker_(DSCF2653).jpg",
+    "artist": "Trougnouf",
+    "license": "CC BY 4.0",
+    "query": "bluetooth speaker"
+  },
+  "products/power-bank-20000mah.jpg": {
+    "folder": "products",
+    "title": "Power Bank 20000mAh",
+    "file": "File:Xtorm Li-ion Battery (POWER BANK), Provenierswijk, Rotterdam (2023) 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Xtorm_Li-ion_Battery_(POWER_BANK),_Provenierswijk,_Rotterdam_(2023)_02.jpg",
+    "artist": "Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - © CC BY-SA 4.0 International.(Want to use this image?)Original publication 📤: --Donald Trung 『徵國單』 (No Fake News 💬) (WikiProject Numismatics 💴) (Articles 📚) 22:27, 17 July 2023 (UTC)",
+    "license": "CC BY-SA 4.0",
+    "query": "power bank battery"
+  },
+  "products/running-sneakers.jpg": {
+    "folder": "products",
+    "title": "Running Sneakers",
+    "file": "File:High Beam Led Running Shoes 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:High_Beam_Led_Running_Shoes_01.jpg",
+    "artist": "Joegood22",
+    "license": "CC BY-SA 4.0",
+    "query": "running shoes sneakers"
+  },
+  "products/slim-fit-denim-jeans.jpg": {
+    "folder": "products",
+    "title": "Slim-Fit Denim Jeans",
+    "file": "File:Women's Pair of Blue Jeans Worn by Grace Strobel - DPLA - e94c33e652b48ea0513c90bc9b383e89 (page 1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Women%27s_Pair_of_Blue_Jeans_Worn_by_Grace_Strobel_-_DPLA_-_e94c33e652b48ea0513c90bc9b383e89_(page_1).jpg",
+    "artist": "AG Jeans",
+    "license": "Public domain",
+    "query": "blue jeans pair"
+  },
+  "products/smart-fitness-watch.jpg": {
+    "folder": "products",
+    "title": "Smart Fitness Watch",
+    "file": "File:Garmin fitness watch .jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Garmin_fitness_watch_.jpg",
+    "artist": "GautamSudhanshu",
+    "license": "CC BY-SA 4.0",
+    "query": "fitness tracker watch"
+  },
+  "products/smart-led-bulb-set.jpg": {
+    "folder": "products",
+    "title": "Smart LED Bulb Set",
+    "file": "File:7W LED light bulb (GU10).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:7W_LED_light_bulb_(GU10).JPG",
+    "artist": "Dmitry G",
+    "license": "CC BY-SA 3.0",
+    "query": "led light bulb"
+  },
+  "products/smartphone-128gb.jpg": {
+    "folder": "products",
+    "title": "Smartphone 128GB",
+    "file": "File:Blackview A60 Smartphone Android mobile phone and folio case.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blackview_A60_Smartphone_Android_mobile_phone_and_folio_case.jpg",
+    "artist": "Acabashi",
+    "license": "CC BY-SA 4.0",
+    "query": "smartphone mobile phone"
+  },
+  "products/striped-polo-shirt.jpg": {
+    "folder": "products",
+    "title": "Striped Polo Shirt",
+    "file": "File:During Live model Fitting of Men's Polo Shirt.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:During_Live_model_Fitting_of_Men%27s_Polo_Shirt.JPG",
+    "artist": "Fahad Faisal",
+    "license": "CC BY-SA 4.0",
+    "query": "polo shirt men"
+  },
+  "products/summer-floral-dress.jpg": {
+    "folder": "products",
+    "title": "Summer Floral Dress",
+    "file": "File:A Woman in a Red Sundress.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_Woman_in_a_Red_Sundress.jpg",
+    "artist": "ZigmarsBerzins",
+    "license": "CC0",
+    "query": "sundress woman"
+  },
+  "products/tablet-10-inch-wifi.jpg": {
+    "folder": "products",
+    "title": "Tablet 10-inch WiFi",
+    "file": "File:HomeTouch Tablet Image.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:HomeTouch_Tablet_Image.jpg",
+    "artist": "HomePulse Ltd (t/a HomeTouch)",
+    "license": "CC BY-SA 3.0",
+    "query": "tablet computer touch"
+  },
+  "products/ultrabook-laptop-14-inch.jpg": {
+    "folder": "products",
+    "title": "Ultrabook Laptop 14-inch",
+    "file": "File:2006 broken laptop computer 237398638.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2006_broken_laptop_computer_237398638.jpg",
+    "artist": "Bruce Turner from AustinTX",
+    "license": "CC BY 2.0",
+    "query": "laptop computer"
+  },
+  "products/wi-fi-router-dual-band.jpg": {
+    "folder": "products",
+    "title": "Wi-Fi Router Dual Band",
+    "file": "File:ELECOM WRC-300FEBK WPS WiFi router.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:ELECOM_WRC-300FEBK_WPS_WiFi_router.jpg",
+    "artist": "Syced",
+    "license": "CC0",
+    "query": "wireless router wifi"
+  },
+  "products/wireless-bluetooth-headphones.jpg": {
+    "folder": "products",
+    "title": "Wireless Bluetooth Headphones",
+    "file": "File:Headphones with Microphone.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Headphones_with_Microphone.jpg",
+    "artist": "Zephyris at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "query": "bluetooth headphones"
+  },
+  "products/wireless-mouse.jpg": {
+    "folder": "products",
+    "title": "Wireless Mouse",
+    "file": "File:SRI Computer Mouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:SRI_Computer_Mouse.jpg",
+    "artist": "SRI International",
+    "license": "CC BY-SA 3.0",
+    "query": "computer mouse"
+  },
+  "products/wool-blend-overcoat.jpg": {
+    "folder": "products",
+    "title": "Wool Blend Overcoat",
+    "file": "File:Winter coat with houndstooth pattern over long knitted dress with boots.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Winter_coat_with_houndstooth_pattern_over_long_knitted_dress_with_boots.jpg",
+    "artist": "Tobias ToMar Maier",
+    "license": "CC BY-SA 4.0",
+    "query": "curated"
+  },
+  "services/ac-servicing-repair.jpg": {
+    "folder": "services",
+    "title": "AC Servicing & Repair",
+    "file": "File:Engineers service a portable air conditioner at Camp Justice, Guantanamo.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Engineers_service_a_portable_air_conditioner_at_Camp_Justice,_Guantanamo.jpg",
+    "artist": "Army Spc. Megan Burnham",
+    "license": "Public domain",
+    "query": "air conditioner service"
+  },
+  "services/event-catering-package.jpg": {
+    "folder": "services",
+    "title": "Event Catering Package",
+    "file": "File:Wikimania Afternoon Food - Day 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wikimania_Afternoon_Food_-_Day_2.jpg",
+    "artist": "Liridon",
+    "license": "CC BY-SA 4.0",
+    "query": "catering buffet food"
+  },
+  "services/furniture-assembly-visit.jpg": {
+    "folder": "services",
+    "title": "Furniture Assembly Visit",
+    "file": "File:Appendix to the Journals of the Senate and Assembly of the session of the Legislature of the State of California (1915) (14596059958).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Appendix_to_the_Journals_of_the_Senate_and_Assembly_of_the_session_of_the_Legislature_of_the_State_of_California_(1915)_(14596059958).jpg",
+    "artist": "Internet Archive Book Images",
+    "license": "No restrictions",
+    "query": "furniture assembly tools"
+  },
+  "services/hair-styling-at-home.jpg": {
+    "folder": "services",
+    "title": "Hair Styling at Home",
+    "file": "File:Hair fashion in Iran 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hair_fashion_in_Iran_01.jpg",
+    "artist": "Mostafameraji",
+    "license": "CC0",
+    "query": "hair styling"
+  },
+  "services/home-deep-cleaning.jpg": {
+    "folder": "services",
+    "title": "Home Deep Cleaning",
+    "file": "File:Toilet cleaning supplies.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Toilet_cleaning_supplies.jpg",
+    "artist": "Chuck Marean",
+    "license": "CC BY 1.0",
+    "query": "cleaning supplies"
+  },
+  "services/leak-repair-visit.jpg": {
+    "folder": "services",
+    "title": "Leak Repair Visit",
+    "file": "File:Pipe Wrench.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pipe_Wrench.jpg",
+    "artist": "Jayess",
+    "license": "Public domain",
+    "query": "plumbing pipe wrench"
+  },
+  "services/local-moving-service.jpg": {
+    "folder": "services",
+    "title": "Local Moving Service",
+    "file": "File:An Overview of Moving Companies and Their Use of Moving Boxes.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:An_Overview_of_Moving_Companies_and_Their_Use_of_Moving_Boxes.jpg",
+    "artist": "brownpau",
+    "license": "CC BY 2.0",
+    "query": "moving boxes relocation"
+  },
+  "services/solar-panel-installation.jpg": {
+    "folder": "services",
+    "title": "Solar Panel Installation",
+    "file": "File:Zwickau Solar Panel Installation.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zwickau_Solar_Panel_Installation.jpg",
+    "artist": "André Karwath aka Aka",
+    "license": "CC BY-SA 2.5",
+    "query": "solar panel installation"
+  },
+  "aid/demo-dialysis-support-for-ama.jpg": {
+    "folder": "aid",
+    "title": "DEMO: Dialysis support for Ama",
+    "file": "File:Hemodialysismachine.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hemodialysismachine.jpg",
+    "artist": "",
+    "license": "CC BY-SA 3.0",
+    "query": "dialysis machine"
+  },
+  "aid/demo-insulin-for-kwame.jpg": {
+    "folder": "aid",
+    "title": "DEMO: Insulin for Kwame",
+    "file": "File:Insulin pen 2.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Insulin_pen_2.JPG",
+    "artist": "No machine-readable author provided. PerPlex assumed (based on copyright claims).",
+    "license": "Public domain",
+    "query": "insulin pen"
+  },
+  "courses/business-management.jpg": {
+    "folder": "courses",
+    "title": "Business Management",
+    "file": "File:2024 AHL Team Business Meetings tbsmeetings240623 (53821780704).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2024_AHL_Team_Business_Meetings_tbsmeetings240623_(53821780704).jpg",
+    "artist": "TheAHL",
+    "license": "CC BY 2.0",
+    "query": "business team meeting"
+  },
+  "courses/digital-marketing.jpg": {
+    "folder": "courses",
+    "title": "Digital Marketing",
+    "file": "File:Social Media App Icons On The Screen of A Smartphone.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Social_Media_App_Icons_On_The_Screen_of_A_Smartphone.jpg",
+    "artist": "mikemacmarketing",
+    "license": "CC BY 2.0",
+    "query": "curated"
+  },
+  "courses/laravel-advanced.jpg": {
+    "folder": "courses",
+    "title": "Laravel Advanced",
+    "file": "File:Programming language textbooks.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Programming_language_textbooks.jpg",
+    "artist": "User:K.lee",
+    "license": "Public domain",
+    "query": "php code programming"
+  },
+  "courses/photography-basics.jpg": {
+    "folder": "courses",
+    "title": "Photography Basics",
+    "file": "File:Photographer with Camera and Tripod (51832409816).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Photographer_with_Camera_and_Tripod_(51832409816).jpg",
+    "artist": "ShenandoahNPS",
+    "license": "Public domain",
+    "query": "photographer camera"
+  },
+  "courses/react-complete-guide.jpg": {
+    "folder": "courses",
+    "title": "React Complete Guide",
+    "file": "File:Example JavaScript code.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Example_JavaScript_code.jpg",
+    "artist": "Samsung Sm-N9005 - user which took photo Brendan Eich - creator of JavaScript",
+    "license": "CC0",
+    "query": "javascript code programming"
+  },
+  "hotels/accra-grand-hotel.jpg": {
+    "folder": "hotels",
+    "title": "Accra Grand Hotel",
+    "file": "File:African Royal Beach Hotel Accra B001.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:African_Royal_Beach_Hotel_Accra_B001.jpg",
+    "artist": "Paul Arps",
+    "license": "CC BY 2.0",
+    "query": "hotel building accra"
+  },
+  "hotels/cape-coast-castle-view-inn.jpg": {
+    "folder": "hotels",
+    "title": "Cape Coast Castle View Inn",
+    "file": "File:Taipei guest house guest room of first floor.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Taipei_guest_house_guest_room_of_first_floor.jpg",
+    "artist": "Monkeyking2509",
+    "license": "Public domain",
+    "query": "guest house room"
+  },
+  "hotels/kumasi-royal-resort.jpg": {
+    "folder": "hotels",
+    "title": "Kumasi Royal Resort",
+    "file": "File:Swimming pool at Noosa North Shore Resort, Queensland pano.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Swimming_pool_at_Noosa_North_Shore_Resort,_Queensland_pano.jpg",
+    "artist": "Kgbo",
+    "license": "CC BY-SA 4.0",
+    "query": "resort swimming pool"
+  },
+  "hotels/takoradi-beach-lodge.jpg": {
+    "folder": "hotels",
+    "title": "Takoradi Beach Lodge",
+    "file": "File:Beach Lodge Hotel, Queen's Park Close - geograph.org.uk - 6104756.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beach_Lodge_Hotel,_Queen%27s_Park_Close_-_geograph.org.uk_-_6104756.jpg",
+    "artist": "M J Roscoe",
+    "license": "CC BY-SA 2.0",
+    "query": "beach hotel lodge"
+  },
+  "hotels/tamale-savannah-lodge.jpg": {
+    "folder": "hotels",
+    "title": "Tamale Savannah Lodge",
+    "file": "File:Jaci's Lodges, Madikwe Game Reserve, North West, South Africa (19907366004).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jaci%27s_Lodges,_Madikwe_Game_Reserve,_North_West,_South_Africa_(19907366004).jpg",
+    "artist": "South African Tourism from South Africa",
+    "license": "CC BY 2.0",
+    "query": "hotel lodge africa"
+  },
+  "restaurants/bella-italia.jpg": {
+    "folder": "restaurants",
+    "title": "Bella Italia",
+    "file": "File:Veal parmigiana and angel hair pasta with marinara sauce from Afredo's Italian Restaurant, Atlanta.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Veal_parmigiana_and_angel_hair_pasta_with_marinara_sauce_from_Afredo%27s_Italian_Restaurant,_Atlanta.JPG",
+    "artist": "Michael Rivera",
+    "license": "CC BY-SA 4.0",
+    "query": "italian pasta restaurant"
+  },
+  "restaurants/sakura-japanese.jpg": {
+    "folder": "restaurants",
+    "title": "Sakura Japanese",
+    "file": "File:Japanese food on a table.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Japanese_food_on_a_table.jpg",
+    "artist": "mycurrency.com",
+    "license": "CC BY-SA 4.0",
+    "query": "sushi japanese food"
+  },
+  "restaurants/taco-fiesta.jpg": {
+    "folder": "restaurants",
+    "title": "Taco Fiesta",
+    "file": "File:001 Tacos de carnitas, carne asada y al pastor.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg",
+    "artist": "Larry Miller",
+    "license": "CC BY-SA 2.0",
+    "query": "tacos mexican food"
+  },
+  "properties/beachfront-cottage.jpg": {
+    "folder": "properties",
+    "title": "Beachfront Cottage",
+    "file": "File:Brightwood Beach Cottage.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Brightwood_Beach_Cottage.JPG",
+    "artist": "Elkman",
+    "license": "CC BY-SA 3.0",
+    "query": "beach cottage"
+  },
+  "properties/cozy-studio.jpg": {
+    "folder": "properties",
+    "title": "Cozy Studio",
+    "file": "File:John Brooke Fieldhouse interior in West London maximising use of flexible space in a studio apartment.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:John_Brooke_Fieldhouse_interior_in_West_London_maximising_use_of_flexible_space_in_a_studio_apartment.jpg",
+    "artist": "Duncan McNeill",
+    "license": "CC BY-SA 4.0",
+    "query": "studio apartment interior"
+  },
+  "properties/family-home.jpg": {
+    "folder": "properties",
+    "title": "Family Home",
+    "file": "File:Lambert's suburban architecture (1894) (14758688106).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lambert%27s_suburban_architecture_(1894)_(14758688106).jpg",
+    "artist": "Wm A. Lambert",
+    "license": "No restrictions",
+    "query": "suburban house exterior"
+  },
+  "properties/luxury-penthouse.jpg": {
+    "folder": "properties",
+    "title": "Luxury Penthouse",
+    "file": "File:ANTIQUE POTTERY SETS OFF ELEGANT HYBRID ROSES AND OTHER FLOWERING PLANTS ON THIS PENTHOUSE TERRACE AT CENTRAL PARK... - NARA - 551755.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:ANTIQUE_POTTERY_SETS_OFF_ELEGANT_HYBRID_ROSES_AND_OTHER_FLOWERING_PLANTS_ON_THIS_PENTHOUSE_TERRACE_AT_CENTRAL_PARK..._-_NARA_-_551755.jpg",
+    "artist": "Suzanne Szasz",
+    "license": "Public domain",
+    "query": "penthouse terrace"
+  },
+  "properties/modern-apartment.jpg": {
+    "folder": "properties",
+    "title": "Modern Apartment",
+    "file": "File:Modern Apartment Building - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Modern_Apartment_Building_-_panoramio.jpg",
+    "artist": "agracier - NO VIEWS",
+    "license": "CC BY-SA 3.0",
+    "query": "modern apartment building"
+  },
+  "properties/office-space.jpg": {
+    "folder": "properties",
+    "title": "Office Space",
+    "file": "File:Modern medical office interior design.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Modern_medical_office_interior_design.jpg",
+    "artist": "Shixart1985",
+    "license": "CC BY 2.0",
+    "query": "modern office interior"
+  },
+  "medicines/amoxicillin.jpg": {
+    "folder": "medicines",
+    "title": "Amoxicillin",
+    "file": "File:Amoxicillin 500mg capsules on a plate (Sandoz).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Amoxicillin_500mg_capsules_on_a_plate_(Sandoz).jpg",
+    "artist": "Henrysz",
+    "license": "CC BY 4.0",
+    "query": "amoxicillin capsules"
+  },
+  "medicines/antiseptic-liquid.jpg": {
+    "folder": "medicines",
+    "title": "Antiseptic Liquid",
+    "file": "File:Solution of Iodopiron.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Solution_of_Iodopiron.jpg",
+    "artist": "Detregen",
+    "license": "CC BY-SA 3.0",
+    "query": "antiseptic solution bottle"
+  },
+  "medicines/baby-lotion.jpg": {
+    "folder": "medicines",
+    "title": "Baby Lotion",
+    "file": "File:A woman holding a bottle of Bubisan hair lotion. Colour Wellcome V0047588EL.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_woman_holding_a_bottle_of_Bubisan_hair_lotion._Colour_Wellcome_V0047588EL.jpg",
+    "artist": "",
+    "license": "CC BY 4.0",
+    "query": "lotion bottle"
+  },
+  "medicines/cetirizine.jpg": {
+    "folder": "medicines",
+    "title": "Cetirizine",
+    "file": "File:Cetirizine tablets under the brand name «Зодак».jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cetirizine_tablets_under_the_brand_name_%C2%AB%D0%97%D0%BE%D0%B4%D0%B0%D0%BA%C2%BB.jpg",
+    "artist": "Issuial",
+    "license": "CC0",
+    "query": "cetirizine tablets"
+  },
+  "medicines/eye-drops.jpg": {
+    "folder": "medicines",
+    "title": "Eye Drops",
+    "file": "File:Ciclosporin eye drops (in water).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ciclosporin_eye_drops_(in_water).jpg",
+    "artist": "Bitjungle",
+    "license": "CC BY-SA 3.0",
+    "query": "eye drops bottle"
+  },
+  "medicines/ibuprofen.jpg": {
+    "folder": "medicines",
+    "title": "Ibuprofen",
+    "file": "File:Equate Ibuprofen Pills and Meijer Aceteminophen Caplets.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Equate_Ibuprofen_Pills_and_Meijer_Aceteminophen_Caplets.JPG",
+    "artist": "ParentingPatch",
+    "license": "CC BY-SA 3.0",
+    "query": "ibuprofen pills"
+  },
+  "medicines/lisinopril.jpg": {
+    "folder": "medicines",
+    "title": "Lisinopril",
+    "file": "File:003782076lg Lisinopril Lisinopril 40 MG Oral Tablet.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:003782076lg_Lisinopril_Lisinopril_40_MG_Oral_Tablet.jpg",
+    "artist": "NLM",
+    "license": "Public domain",
+    "query": "lisinopril pills"
+  },
+  "medicines/metformin.jpg": {
+    "folder": "medicines",
+    "title": "Metformin",
+    "file": "File:Metformin 500mg Tablets.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Metformin_500mg_Tablets.jpg",
+    "artist": "User:Ash",
+    "license": "Public domain",
+    "query": "metformin tablets"
+  },
+  "medicines/omeprazole.jpg": {
+    "folder": "medicines",
+    "title": "Omeprazole",
+    "file": "File:Omeprazol Activis capsules.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Omeprazol_Activis_capsules.jpg",
+    "artist": "W.carter",
+    "license": "CC0",
+    "query": "omeprazole capsules"
+  },
+  "medicines/paracetamol.jpg": {
+    "folder": "medicines",
+    "title": "Paracetamol",
+    "file": "File:Tylenol paracetamol sustained release tablets, Chinese version (20221212120513).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tylenol_paracetamol_sustained_release_tablets,_Chinese_version_(20221212120513).jpg",
+    "artist": "N509FZ",
+    "license": "CC BY-SA 4.0",
+    "query": "paracetamol tablets"
+  },
+  "medicines/salbutamol-inhaler.jpg": {
+    "folder": "medicines",
+    "title": "Salbutamol Inhaler",
+    "file": "File:Asthma Inhaler (28962959030).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Asthma_Inhaler_(28962959030).jpg",
+    "artist": "NIAID",
+    "license": "CC BY 2.0",
+    "query": "asthma inhaler"
+  },
+  "medicines/vitamin-c.jpg": {
+    "folder": "medicines",
+    "title": "Vitamin C",
+    "file": "File:Redoxon Double Action Vitamin C standard tablets.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Redoxon_Double_Action_Vitamin_C_standard_tablets.jpg",
+    "artist": "Hypersonic man 11",
+    "license": "CC BY-SA 4.0",
+    "query": "vitamin c tablets"
+  },
+  "medicines/zinc-tablets.jpg": {
+    "folder": "medicines",
+    "title": "Zinc Tablets",
+    "file": "File:Prenatal vitamin tablets.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Prenatal_vitamin_tablets.jpg",
+    "artist": "Ragesoss",
+    "license": "CC BY-SA 3.0",
+    "query": "zinc tablets supplement"
+  },
+  "needs/birthday-party-setup.jpg": {
+    "folder": "needs",
+    "title": "Birthday Party Setup",
+    "file": "File:Wikidata Birthday Balloons.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wikidata_Birthday_Balloons.jpg",
+    "artist": "Jason Krüger",
+    "license": "CC BY-SA 4.0",
+    "query": "birthday party balloons"
+  },
+  "needs/local-moving-help.jpg": {
+    "folder": "needs",
+    "title": "Local Moving Help",
+    "file": "File:An Overview of Moving Companies and Their Use of Moving Boxes.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:An_Overview_of_Moving_Companies_and_Their_Use_of_Moving_Boxes.jpg",
+    "artist": "brownpau",
+    "license": "CC BY 2.0",
+    "query": "moving boxes"
+  },
+  "needs/math-tutoring-session.jpg": {
+    "folder": "needs",
+    "title": "Math Tutoring Session",
+    "file": "File:Classroom scene in Washington, D.C. elementary school - children working with blocks and at blackboard in mathematics class LCCN2001703711.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Classroom_scene_in_Washington,_D.C._elementary_school_-_children_working_with_blocks_and_at_blackboard_in_mathematics_class_LCCN2001703711.jpg",
+    "artist": "Johnston, Frances Benjamin, 1864-1952, photographer",
+    "license": "Public domain",
+    "query": "mathematics education blackboard"
+  },
+  "needs/office-cleaning-per-visit.jpg": {
+    "folder": "needs",
+    "title": "Office Cleaning (per visit)",
+    "file": "File:Gordon Parks - American Gothic.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gordon_Parks_-_American_Gothic.jpg",
+    "artist": "Gordon Parks",
+    "license": "Public domain",
+    "query": "office cleaning mop"
+  },
+  "needs/pc-setup-tune-up.jpg": {
+    "folder": "needs",
+    "title": "PC Setup & Tune-up",
+    "file": "File:Amiga 1000 computer.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Amiga_1000_computer.jpg",
+    "artist": "Jørgen A. Thoresen",
+    "license": "CC BY-SA 3.0",
+    "query": "computer repair assembly"
+  },
+  "need-requests/demo-fix-leaking-kitchen-sink.jpg": {
+    "folder": "need-requests",
+    "title": "DEMO: Fix leaking kitchen sink",
+    "file": "File:Franke faucet FF 380 kitchen sink showing drip.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Franke_faucet_FF_380_kitchen_sink_showing_drip.jpg",
+    "artist": "Tomwsulcer",
+    "license": "CC0",
+    "query": "leaking sink faucet"
+  },
+  "need-requests/demo-set-up-drip-irrigation-for-vegetable-beds.jpg": {
+    "folder": "need-requests",
+    "title": "DEMO: Set up drip irrigation for vegetable beds",
+    "file": "File:Drip irrigation (2552390830).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Drip_irrigation_(2552390830).jpg",
+    "artist": "Dwight Sipler from Stow, MA, USA",
+    "license": "CC BY 2.0",
+    "query": "drip irrigation vegetables"
+  },
+  "products/casual-fleece-hoodie.jpg": {
+    "folder": "products",
+    "title": "Casual Fleece Hoodie",
+    "file": "File:Young man with hoodie.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Young_man_with_hoodie.jpg",
+    "artist": "Rezasaad.art",
+    "license": "CC BY-SA 4.0",
+    "query": "hoodie sweatshirt"
+  },
+  "medicines/bandage-roll.jpg": {
+    "folder": "medicines",
+    "title": "Bandage Roll",
+    "file": "File:Bandage, triangular (AM 2015.20.21-1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bandage,_triangular_(AM_2015.20.21-1).jpg",
+    "artist": "H. R. Pasricha &amp; Co.",
+    "license": "CC BY 4.0",
+    "query": "bandage"
+  },
+  "medicines/multivitamin.jpg": {
+    "folder": "medicines",
+    "title": "Multivitamin",
+    "file": "File:Pills Vitamines Capsules.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Pills_Vitamines_Capsules.JPG",
+    "artist": "Revital Salomon",
+    "license": "CC BY-SA 4.0",
+    "query": "vitamin capsules"
+  },
+  "needs/handyman-visit-2h.jpg": {
+    "folder": "needs",
+    "title": "Handyman Visit (2h)",
+    "file": "File:Hand tools of Sanka people 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hand_tools_of_Sanka_people_01.jpg",
+    "artist": "Unknown authorUnknown author",
+    "license": "Public domain",
+    "query": "hand tools"
+  },
+  "products/soundbar-21-channel.jpg": {
+    "folder": "products",
+    "title": "Soundbar 2.1 Channel",
+    "file": "File:Samsung TV UE55F9000 with Sonos wireless speakers PLAY 5 and Sonos soundbar.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Samsung_TV_UE55F9000_with_Sonos_wireless_speakers_PLAY_5_and_Sonos_soundbar.jpg",
+    "artist": "Pittigrilli",
+    "license": "CC BY-SA 4.0",
+    "query": "soundbar speaker"
+  }
+}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import { api, errorMessage, rows } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { toast } from 'sonner';
 import PaySheet from '@/components/shared/PaySheet';
 import { Button } from '@/components/shared/Button';
+import Image from '@/components/shared/Image';
 import {
     HardHat, Star, Briefcase, CalendarClock,
     MapPin, Wrench, ClipboardList,
@@ -16,6 +17,7 @@ interface ServiceWorker {
     full_name: string;
     worker_type: string;
     bio?: string;
+    avatar_url?: string | null;
     hourly_rate?: number | string;
     experience_years?: number;
     completed_jobs?: number;
@@ -174,6 +176,9 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
         setBusy(true);
         try {
             await api.post('/api/building-services/book', {
+                // Honour the provider the rider picked instead of letting the
+                // backend reassign any worker of that type.
+                worker_id: selected?.id,
                 worker_type: form.worker_type || selected?.worker_type || 'general',
                 scheduled_date: form.scheduled_date,
                 scheduled_time: form.scheduled_time || null,
@@ -214,7 +219,14 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                         {services.map((w) => (
                             <div key={w.id} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
                                 <div className="mb-2 flex items-start justify-between">
-                                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100"><HardHat className="h-5 w-5 text-orange-600" /></span>
+                                    <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-orange-100">
+                                        <Image
+                                            src={w.avatar_url ?? null}
+                                            alt={w.full_name}
+                                            className="h-10 w-10 rounded-full object-cover"
+                                            fallbackNode={<HardHat className="h-5 w-5 text-orange-600" />}
+                                        />
+                                    </span>
                                     {Number(w.rating ?? 0) > 0 && (
                                         <span className="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
                                             <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" /> {Number(w.rating).toFixed(1)}
@@ -292,7 +304,12 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                 ) : (
                     <div className="space-y-2">
                         {myBookings.map((b) => (
-                            <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+                            <Link
+                                key={b.id}
+                                href={`/building-services/bookings/${b.id}`}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-4 hover:border-orange-300 hover:shadow-sm dark:border-gray-700 dark:bg-gray-800"
+                                data-testid={`building-booking-${b.id}`}
+                            >
                                 <div>
                                     <p className="text-sm font-medium capitalize text-gray-900 dark:text-white">{String(b.worker_type).replace('_', ' ')}{b.service_category ? ` — ${b.service_category}` : ''}</p>
                                     <p className="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
@@ -304,7 +321,7 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                                     {b.estimated_cost && <span className="text-sm font-semibold text-orange-600">{formatPrice(Number(b.estimated_cost))}</span>}
                                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${bookingStatusStyles[b.status] ?? ''}`}>{b.status}</span>
                                 </div>
-                            </div>
+                            </Link>
                         ))}
                     </div>
                 )}
@@ -356,13 +373,13 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                             <div className="flex items-center justify-between">
                                 <h2 className="flex items-center gap-2 font-bold text-gray-900 dark:text-white"><Briefcase className="h-5 w-5 text-orange-600" /> Book {selected.full_name}</h2>
                             </div>
-                            <input required type="date" value={form.scheduled_date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setForm((f) => ({ ...f, scheduled_date: e.target.value }))} className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                            <input value={form.scheduled_time} onChange={(e) => setForm((f) => ({ ...f, scheduled_time: e.target.value }))} placeholder="Preferred time (e.g. morning)" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                            <textarea required rows={2} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} placeholder="Site address" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                            <textarea rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="Describe the work…" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <input required type="date" data-testid="bs-date" value={form.scheduled_date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setForm((f) => ({ ...f, scheduled_date: e.target.value }))} className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <input data-testid="bs-time" value={form.scheduled_time} onChange={(e) => setForm((f) => ({ ...f, scheduled_time: e.target.value }))} placeholder="Preferred time (e.g. morning)" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <textarea required data-testid="bs-address" rows={2} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} placeholder="Site address" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <textarea data-testid="bs-description" rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="Describe the work…" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             <div className="flex justify-end gap-2 pt-1">
                                 <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)}>Cancel</Button>
-                                <Button type="submit" size="sm" disabled={busy}>
+                                <Button type="submit" size="sm" data-testid="bs-submit" disabled={busy}>
                                     {busy ? 'Sending…' : 'Send request'}
                                 </Button>
                             </div>

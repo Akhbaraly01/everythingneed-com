@@ -3,6 +3,139 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 005 (Plan 005): `NEEDS-006A` vertical dead ends closed
+
+### Baseline observed
+- Six customer dead ends on vertical hubs (D1–D6), all confirmed by reading
+  the code paths:
+  - **D1** `POST /api/transport/requests` (the Custom Transport Request page)
+    always 422'd: the page sends address-only "find me a provider + quote"
+    payloads while `RideController::requestRide` required lat/lng/`ride_type`.
+    No ride/transport feature tests existed for this endpoint at all.
+  - **D2** `building-services/Index.tsx` `book()` dropped `worker_id: selected?.id`,
+    so the backend silently auto-reassigned any worker of that type instead of
+    the provider the rider clicked (the backend already honoured it).
+  - **D3** "My bookings" rows were plain `div`s — the detail page
+    `/building-services/bookings/{id}` existed but was unreachable from the list.
+  - **D4** `NeedsPageController::professionals()` linked doctor cards to
+    `/experts/{id}` (wrong module; doctor UUIDs 404 there).
+  - **D5** `/agriculture/workers` queried `building-services/workers?type=agriculture`,
+    a `worker_type` value that never exists → the page was permanently empty.
+    Canonical farm workers live in `WorkerProfile` (category Agriculture) —
+    the same source the admin agriculture console moderates.
+  - **D6** `NeedCarousel` fallback allowlist used slug `'building'`; the real
+    VERTICALS slug is `'building-services'`, so the tile never rendered.
+- Dev DB had two pending Needs migrations (shortlisted_at, trigram indexes).
+
+### Changes
+1. **D1** new migration `2026_10_25_000001_add_quote_request_fields_to_rides`
+   (coords nullable, `description`/`vehicle_type` added; rollback deletes
+   coordinate-less quote rows instead of faking 0,0) + `requestRide()` two-mode
+   branch: geocoded bookings unchanged (coords + `ride_type` mandatory), and a
+   new address-only quote mode that persists request details and maps
+   `scheduled_date` → `scheduled_for`. `Ride` fillable extended.
+   `RideTracking.tsx` renders "Quote pending — our team will confirm the price"
+   and hides `undefined` fare/distance for quote rides; shows description/vehicle.
+2. **D2/D3** `building-services/Index.tsx`: `book()` now sends
+   `worker_id: selected?.id`; "My bookings" rows are `Link`s (testid
+   `building-booking-{id}`) to `/building-services/bookings/{id}`. Test ids
+   added to the provider modal fields.
+3. **D4** `NeedsPageController::professionals()` → `/healthcare/doctors/{id}`.
+4. **D5** `agriculture/Workers.tsx` rewired to `GET /api/job-seekers?category=Agriculture`
+   (verified/availability badges, headline/rate/city), "View & Hire" → the
+   canonical `/job-seekers/{id}` profile (hire flow).
+5. **D6** `NeedCarousel` allowlist `'building'` → `'building-services'`.
+6. Tests: new `TransportCustomRequestTest` (5: quote persists / partial coords
+   rejected / coords-mode still needs `ride_type` / addresses required / guest
+   401) and `AgricultureWorkersDirectoryTest` (3: category filter, availability
+   filter, page renders). D2/D3/D5 covered by e2e instead of duplicating
+   backend assertions that `BuildingBookingJourneyTest` already pins on the
+   same controller method.
+7. New `e2e/needs-dead-ends.spec.ts` (3 chains × 3 viewports): transport quote
+   form → tracking page with quote-pending state + API row verification;
+   provider request → modal closes → linked row → detail page; agriculture
+   directory shows the seeded Farm Supervisor with `/job-seekers/{id}` link.
+   `CustomRequest.tsx` gained stable test ids.
+
+### Evidence
+- `php artisan migrate` on dev DB: 3 pending migrations applied (2 Needs + 1 rides).
+- New feature tests: **8 passed / 27 assertions** (5 rides + 3 agriculture).
+- Regression: Needs + Rides + BuildingServices + Transport suites →
+  **202 passed / 1057 assertions**; WaveF needs pages + agriculture console +
+  WaveN verticals + WaveP discovery → **28 passed / 322 assertions**.
+- `tsc --noEmit` clean; eslint clean on all touched TSX; `php -l` clean;
+  Vite build ok.
+- e2e `needs-dead-ends.spec.ts` (chromium + mobile + tablet): **9 passed**.
+
+### Re-audit
+- One e2e failure during development: the building chain collided with the
+  desktop run's booking (same worker + same slot → correct 422 clash, modal
+  correctly stays open). Fixed by deriving a unique future date per run and
+  waiting for the modal to close before clicking the row — test issue, not a
+  product defect.
+- D2 backend honour-path already had coverage in `BuildingBookingJourneyTest`
+  (`store honours an explicitly chosen worker`); my duplicate pair was removed
+  rather than padding the suite. Both route aliases (`/book`, `/bookings`) map
+  to the same controller method — confirmed.
+- Coordinate-mode ride bookings untouched: full `ScheduledRideTest` +
+  `RideFareEstimateTest` regression green.
+- D4 only affects a card URL; `NeedsPageController` is `\Throwable`-guarded so
+  no render risk. WaveF needs-pages tests green.
+
+### Next
+- Plan 006: Learn non-video lessons (`CourseController::validateLesson()`
+  require one of content/video_url/resources; `learn/Lesson.tsx` resources
+  panel; `AdminLessonManagementTest` additions).
+
+### Breadth audit addendum (five remaining verticals — NEEDS-006A completion)
+
+An automated route/endpoint/seed sweep over food, properties, jobs +
+job-seekers, household/professional (which has no dedicated routes — its
+surface is `/services` + the needs hub) and tasks found six dead ends after
+the D1–D6 fixes; all six were fixed and pinned this cycle:
+
+1. **HIGH** — every seeded deal card 500'd: `DemoDataSeeder` raw-inserted
+   `need_items` bypassing the `HasSlug` hook (slug NULL), and the legacy-UUID
+   branch of `GET /deals/{id}` called `route('deals.show', null)`.
+   Fixed: route serves null-slug rows directly (never builds a null-slug URL)
+   + seeder generates `slug` from the name; dev DB backfilled (6 rows).
+2. **HIGH** — `/api/deals` filters `status='published'` but raw inserts
+   defaulted to `'draft'` on fresh installs → deals grids permanently empty.
+   Fixed: seeder writes `status='published'` (dev DB already all-published).
+3. **MED** — jobs detail "View company →" could never render:
+   `JobsPageController::show` never loaded `companyProfile` (Inertia
+   serializes only loaded relations; the API controller did load it).
+   Fixed: `with('companyProfile:id,name,slug')`.
+4. **MED** — food's hardcoded cuisine dropdown offered 7 values that never
+   match seeded restaurants → guaranteed empty search. Fixed:
+   `FoodPageController` derives `cuisines` from real data; page falls back
+   to the static list only when the prop is absent.
+5. **LOW** — needs hub Construction rail never rendered (no `'%construct%'`
+   worker ever seeded). Fixed: `VerticalsDemoSeeder` idempotently seeds a
+   construction worker (also applied to dev DB).
+6. **LOW** — demo jobs had no `Company` row, so even a loaded relation was
+   null. Fixed: `JobsDemoSeeder` creates an `Accra Tech Hub` profile
+   (slug `accra-tech-hub`) and attaches it to the matching listing
+   (dev DB seeded); other listings honestly keep plain-text names.
+
+**Bonus fix discovered by the new tests:** `DemoDataSeeder::seedNeedCategories()`
+had a mixed-key multi-row insert (`form_schema` present on 2 of 6 rows) —
+on PostgreSQL this makes `php artisan db:seed` crash on a fresh install.
+Made all rows uniform (`form_schema` + `form_schema_version`).
+
+New `VerticalDeadEndsTest` (6 tests) pins: seeded deals slug+published,
+UUID→slug 301 + null-slug 200 fallback, `/api/deals` serves seeds, job
+detail exposes `company_profile.slug`, food `cuisines` prop == real data and
+every option returns rows, construction rail renders with a `/building-services`
+URL. Construction/company seeders applied to the dev DB.
+
+**Breadth-audit evidence:** Needs+Food+WaveG+Seed **235/1249**, WaveD+WaveF+
+AdminDeals **40/528**, Jobs+JobSeekers+SavedJobs+WaveA-dead-links **52/258**;
+e2e `needs-gigs` + `marketplace` (incl. `/food` visit) + `engagement`
+(`/jobs/{id}`) across chromium/mobile/tablet **54 passed / 12.9m**; tsc,
+eslint, php -l, build all clean. Properties and tasks audited CLEAN (all
+routes/endlinks resolve; no code changes needed).
+
 ## 2026-10-25 — Cycle 004 (Plan 004): four consultation modes verified
 
 ### Baseline observed

@@ -103,6 +103,7 @@ export interface NeedOffer {
     status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
     provider_is_available?: boolean | null;
     provider_profile_status?: string | null;
+    shortlisted_at?: string | null;
     created_at: string;
 }
 
@@ -142,6 +143,8 @@ export interface NeedRequestDetail {
     deadline?: string | null;
     attachments?: string[] | null;
     images?: string[] | null;
+    attachment_sources?: string[] | null;
+    image_sources?: string[] | null;
     service_requirements?: string | null;
     delivery_requirements?: string | null;
     notes?: string | null;

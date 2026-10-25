@@ -219,7 +219,9 @@ class NeedsPageController extends Controller
                     'title' => $d->full_name,
                     'subtitle' => $d->specialization,
                     'image' => $d->avatar_url,
-                    'url' => '/experts/'.$d->id,
+                    // Doctors resolve on the healthcare profile, not the
+                    // Experts module (a doctor UUID 404s there).
+                    'url' => '/healthcare/doctors/'.$d->id,
                     'badge' => $d->consultation_fee ? '$'.$d->consultation_fee : null,
                     'price' => $d->consultation_fee,
                     'rating' => $d->rating ?? null,

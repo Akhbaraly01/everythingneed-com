@@ -104,12 +104,22 @@ export async function webLogin(page: Page, creds: LoginCreds, landing = '/dashbo
     // leftover session so the real form flow always starts as a guest.
     await page.context().clearCookies();
 
-    await page.goto('/login');
-    await page.locator('#login-email').fill(creds.email);
-    await page.locator('#login-password').fill(passwordsFor(creds)[0]);
-    // The tab bar also has a "Sign In" button - target the form submit only.
-    await page.locator('form button[type="submit"]').click();
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+    const candidates = passwordsFor(creds);
+    for (const password of candidates) {
+        await page.goto('/login');
+        await page.locator('#login-email').fill(creds.email);
+        await page.locator('#login-password').fill(password);
+        // The tab bar also has a "Sign In" button - target the form submit only.
+        await page.locator('form button[type="submit"]').click();
+        try {
+            await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+            writeState(creds.email, await page.context().storageState());
+            return;
+        } catch {
+            // Wrong password for this account - try the next candidate.
+            await page.context().clearCookies();
+        }
+    }
 
-    writeState(creds.email, await page.context().storageState());
+    throw new Error(`Web login failed for ${creds.email}`);
 }

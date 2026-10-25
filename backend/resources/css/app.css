@@ -741,6 +741,20 @@ body::after {
   }
 }
 
+/* Mobile navigation drawer sliding in from the left edge */
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.drawer-in-left {
+  animation: drawer-in-left 220ms ease-out;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .icon-glass-3d,
   .search-capsule {

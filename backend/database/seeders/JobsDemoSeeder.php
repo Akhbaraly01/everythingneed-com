@@ -117,5 +117,30 @@ class JobsDemoSeeder extends Seeder
                 'updated_at' => $now,
             ]);
         }
+
+        // N-32 demo company profile: without any Company row, the "View
+        // company →" link on the job detail page can never render for demo
+        // data. Attach it to the matching Accra Tech Hub listing; other
+        // listings keep their plain text company name (honest: no profile).
+        $companyId = DB::table('companies')->where('slug', 'accra-tech-hub')->value('id');
+        if ($companyId === null) {
+            $companyId = (string) Str::uuid();
+            DB::table('companies')->insert([
+                'id' => $companyId,
+                'user_id' => $uid,
+                'name' => 'Accra Tech Hub',
+                'slug' => 'accra-tech-hub',
+                'description' => 'Product studio building marketplace platforms in Accra.',
+                'industry' => 'Technology',
+                'location' => 'Accra, Ghana',
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        DB::table('job_posts')
+            ->where('title', 'Senior Frontend Engineer')
+            ->update(['company_id' => $companyId]);
     }
 }

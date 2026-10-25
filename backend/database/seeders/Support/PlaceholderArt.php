@@ -52,7 +52,8 @@ final class PlaceholderArt
      * @param  string  $eyebrow Small accent label above the title.
      * @param  string  $glyph   box, bed, food, book, house, pill, bag, star, shirt,
      *                          pants, dress, shoe, phone, laptop, headphones, watch,
-     *                          tv, camera, sofa, pot, bottle, plant, ball, toy.
+     *                          tv, camera, sofa, pot, bottle, plant, ball, toy,
+     *                          wrench, heart, user.
      */
     public static function render(
         string $seed,
@@ -687,6 +688,31 @@ final class PlaceholderArt
                     $points[] = (int) round($cy + sin($ang) * $rad);
                 }
                 imagefilledpolygon($img, $points, $ink);
+                break;
+
+            case 'wrench':
+                // Open-end wrench on a diagonal: jaw arc + tapered handle.
+                $jr = (int) ($s * 0.18);
+                imagefilledellipse($img, $x1 + (int) ($s * 0.16), $y1 + (int) ($gh * 0.24), $jr * 2, $jr * 2, $ink);
+                imagefilledellipse($img, $x1 + (int) ($s * 0.16), $y1 + (int) ($gh * 0.24), $jr, $jr, $detail);
+                imagefilledpolygon($img, [
+                    $x1 + (int) ($s * 0.20), $y1 + (int) ($gh * 0.32),
+                    $x1 + (int) ($s * 0.30), $y1 + (int) ($gh * 0.42),
+                    $x2 - (int) ($s * 0.10), $y2 - (int) ($gh * 0.06),
+                    $x2 - (int) ($s * 0.20), $y2 - (int) ($gh * 0.16),
+                ], $ink);
+                break;
+
+            case 'heart':
+                // Two lobes + tapered point (community-aid campaigns).
+                $lr = (int) ($s * 0.16);
+                imagefilledellipse($img, $cx - (int) ($s * 0.14), $y1 + (int) ($gh * 0.28), $lr * 2, $lr * 2, $ink);
+                imagefilledellipse($img, $cx + (int) ($s * 0.14), $y1 + (int) ($gh * 0.28), $lr * 2, $lr * 2, $ink);
+                imagefilledpolygon($img, [
+                    $x1 + (int) ($s * 0.06), $y1 + (int) ($gh * 0.34),
+                    $x2 - (int) ($s * 0.06), $y1 + (int) ($gh * 0.34),
+                    $cx, $y2,
+                ], $ink);
                 break;
 
             default:

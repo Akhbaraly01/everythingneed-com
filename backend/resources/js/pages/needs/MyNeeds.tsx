@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { NEED_STATUS_LABELS, needStatusClasses } from '@/lib/needs';
 import { Button, buttonClasses } from '@/components/shared/Button';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Plus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { NeedRequestDetail, NeedStatus } from '@/types';
 
@@ -23,6 +23,7 @@ interface SavedRow {
     query?: Record<string, unknown> | null;
     created_at: string;
     listing?: { id: string; name: string; price?: number | string | null; status: string; is_available?: boolean | null } | null;
+    provider?: { user_id: string; display_name: string; bio?: string | null; is_available: boolean; status: string } | null;
 }
 
 /**
@@ -89,12 +90,20 @@ export default function MyNeeds() {
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Needs</h1>
                         <p className="text-sm text-gray-500">Track, negotiate and complete your requests.</p>
                     </div>
-                    <Link
-                        href="/needs/create"
-                        className={`${buttonClasses('primary', 'sm')} shrink-0 gap-2`}
-                    >
-                        <Plus className="h-4 w-4" /> New need
-                    </Link>
+                    <div className="flex shrink-0 gap-2">
+                        <Link
+                            href="/needs/providers"
+                            className={`${buttonClasses('outline', 'sm')} gap-2`}
+                        >
+                            <Users className="h-4 w-4" /> Providers
+                        </Link>
+                        <Link
+                            href="/needs/create"
+                            className={`${buttonClasses('primary', 'sm')} gap-2`}
+                        >
+                            <Plus className="h-4 w-4" /> New need
+                        </Link>
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter needs">
@@ -151,6 +160,15 @@ export default function MyNeeds() {
                                                 {s.listing.is_available === false ? ' · unavailable' : ''}
                                             </p>
                                         </>
+                                    ) : s.item_type === 'provider' && s.provider ? (
+                                        <>
+                                            <p className="truncate font-medium text-gray-900 dark:text-white">{s.provider.display_name}</p>
+                                            <p className="text-xs text-gray-500">
+                                                {s.provider.is_available ? 'Available for work' : 'Currently paused'}
+                                            </p>
+                                        </>
+                                    ) : s.item_type === 'provider' ? (
+                                        <p className="truncate font-medium text-gray-900 dark:text-white">Provider unavailable</p>
                                     ) : (
                                         <p className="truncate font-medium text-gray-900 dark:text-white">
                                             Saved search: {JSON.stringify(s.query ?? {})}
@@ -161,6 +179,11 @@ export default function MyNeeds() {
                                     {s.item_type === 'listing' && s.listing && (
                                         <Link href={`/deals/${s.listing.id}`} className="text-sm font-medium text-indigo-600 hover:underline">
                                             View
+                                        </Link>
+                                    )}
+                                    {s.item_type === 'provider' && s.provider && (
+                                        <Link href={`/needs/create?invite=${s.provider.user_id}`} className="text-sm font-medium text-indigo-600 hover:underline">
+                                            Invite
                                         </Link>
                                     )}
                                     <button onClick={() => unsave(s.id)} className="text-sm text-gray-500 hover:text-red-600">

@@ -167,8 +167,8 @@ export default function HomeIndex({
         [realProducts],
     );
 
-    // Slug → rail (title, items, See-all). Unknown slugs resolve to null and
-    // are skipped — custom sections never fabricate content. Titles render
+    // Slug to rail (title, items, See-all). Unknown slugs resolve to null and
+    // are skipped - custom sections never fabricate content. Titles render
     // through the global language so one selection translates every rail.
     const resolveSection = (slug: string): ReactNode | null => {
         const rail = (
@@ -177,6 +177,7 @@ export default function HomeIndex({
             seeAllHref: string,
         ): ReactNode => (
             <SectionRail
+                key={`rail-${slug}`}
                 testId={`home-section-${slug}`}
                 title={t(titleKey)}
                 items={items}
@@ -189,7 +190,7 @@ export default function HomeIndex({
             case 'daily-deals':
                 return rail('home.dailyDeals', sections.dailyDeals, '/products');
             case 'featured':
-                // No /featured page exists — See-all lands on the catalogue,
+                // No /featured page exists - See-all lands on the catalogue,
                 // matching the long-standing storefront behaviour.
                 return rail('home.featured', sections.featured, '/products');
             case 'deals':
@@ -314,7 +315,7 @@ export default function HomeIndex({
             <SeoMeta seo={seo} />
             <div className="min-h-screen pb-6 bg-background">
                 <div className="container mx-auto px-3 py-4 space-y-5">
-                    {/* Sliding banners first — immediately after the fixed header. */}
+                    {/* Sliding banners first - immediately after the fixed header. */}
                     <BannerSlider />
 
                     {/* Category icons: 4 + 4 with SeeMore for the rest. */}
@@ -326,7 +327,7 @@ export default function HomeIndex({
                         carousel / need banner). */}
                     {aboveFeed}
 
-                    {/* Discovery tabs (pills only — search lives in the fixed
+                    {/* Discovery tabs (pills only - search lives in the fixed
                         header). All/Products filter the cartable-product feed;
                         the other pills jump to their dedicated rails. */}
                     <SearchTabs
@@ -336,9 +337,9 @@ export default function HomeIndex({
                     />
 
                     {/* Products: batches interleaved between the admin-ordered
-                        category sections. Cartable products only — doctors,
+                        category sections. Cartable products only - doctors,
                         courses, needs and services render as their own rails
-                        (batch, section, batch, section…). */}
+                        (batch, section, batch, section...). */}
                     <InfiniteProductFeed
                         initial={realProducts}
                         initialPage={products?.current_page ?? 1}
@@ -354,7 +355,7 @@ export default function HomeIndex({
                         findDoctorsLabel={t('home.findDoctors')}
                     />
 
-                    {/* Recently Viewed — highly visible. */}
+                    {/* Recently Viewed - highly visible. */}
                     <RecentlyViewedSection />
 
                     {/* Rotating promo slot below the feed (trending banners /

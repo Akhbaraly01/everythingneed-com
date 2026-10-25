@@ -5,6 +5,7 @@ namespace Modules\Needs\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Modules\Needs\Entities\NeedProviderProfile;
 
 /**
@@ -30,6 +31,96 @@ class ProviderProfileController extends Controller
         }
 
         return response()->json(['data' => $this->present($profile, true)]);
+    }
+
+    /**
+     * GET /api/need-providers — searchable directory of bookable providers.
+     *
+     * Only approved, available profiles are advertised. The `ids` form is
+     * used by the invite picker to resolve already-selected providers: it
+     * still hides suspended accounts but keeps paused ones visible to the
+     * owner who explicitly chose them (shown with their live state).
+     * Reviewer-only fields (evidence) are never returned here.
+     */
+    public function directory(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'uuid'],
+            'ids' => ['nullable', 'string', 'max:2000'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        if (! empty($validated['ids'])) {
+            $ids = collect(explode(',', $validated['ids']))
+                ->map(fn ($id) => trim($id))
+                ->filter(fn ($id) => Str::isUuid($id))
+                ->unique()
+                ->take(50)
+                ->values()
+                ->all();
+
+            $profiles = NeedProviderProfile::query()
+                ->whereIn('user_id', $ids)
+                ->where('status', '!=', NeedProviderProfile::STATUS_SUSPENDED)
+                ->get();
+
+            return response()->json([
+                'data' => $profiles->map(fn (NeedProviderProfile $profile) => $this->directoryRow($profile))->values(),
+            ]);
+        }
+
+        $query = NeedProviderProfile::query()
+            ->where('status', NeedProviderProfile::STATUS_APPROVED)
+            ->where('is_available', true)
+            ->where('user_id', '!=', (string) $request->user()->id)
+            ->when($validated['q'] ?? null, function ($q, $term) {
+                $q->where(function ($w) use ($term) {
+                    $w->where('display_name', 'ilike', "%{$term}%")
+                        ->orWhere('bio', 'ilike', "%{$term}%");
+                });
+            })
+            ->when($validated['category_id'] ?? null, function ($q, $id) {
+                // Generalists (no declared categories) serve every category.
+                $q->where(function ($w) use ($id) {
+                    $w->whereJsonContains('category_ids', $id)
+                        ->orWhereNull('category_ids')
+                        ->orWhereJsonLength('category_ids', 0);
+                });
+            })
+            ->orderBy('display_name');
+
+        $paginated = $query->paginate($validated['per_page'] ?? 12);
+
+        return response()->json([
+            'data' => collect($paginated->items())
+                ->map(fn (NeedProviderProfile $profile) => $this->directoryRow($profile))
+                ->values(),
+            'meta' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Public-safe provider shape: no evidence, qualifications or KYC data.
+     *
+     * @return array<string,mixed>
+     */
+    private function directoryRow(NeedProviderProfile $profile): array
+    {
+        return [
+            'user_id' => (string) $profile->user_id,
+            'display_name' => (string) $profile->display_name,
+            'bio' => $profile->bio,
+            'category_ids' => $profile->category_ids ?? [],
+            'service_areas' => $profile->service_areas ?? [],
+            'is_available' => (bool) $profile->is_available,
+            'status' => $profile->status,
+        ];
     }
 
     /**

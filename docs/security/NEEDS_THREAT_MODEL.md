@@ -17,7 +17,10 @@ live in the security suites; only needs-specific findings below.
   overlap checks, partial unique index (one live booking), unique
   (owner, client_key), unique (offer, revision), unique (review, reporter).
 - Uploads: 10 MB cap, allowlisted mimes (no SVG/HTML), user-scoped paths,
-  traversal-guarded deletes, finfo MIME, image downscale pipeline.
+  traversal-guarded deletes, finfo MIME, image downscale pipeline. Request
+  images/documents and workroom files live on the **private** disk and are
+  read through expiring signed URLs; store/update reject foreign, missing,
+  or traversing paths before persistence.
 - Search/discovery: unified search returns published+public rows only;
   invite-only and drafts never leak; per-endpoint permission gates.
 - Exports: PII-free columns, formula neutralization, audit-logged.
@@ -28,19 +31,21 @@ live in the security suites; only needs-specific findings below.
 
 1. No malware scanning on uploads (no scanner in this environment).
    Mitigations in place: mime allowlist + size cap + no-execute storage.
-2. Attachments live on the public disk behind unguessable paths — obscurity,
-   not authorization. Private-by-link today; signed-URL migration is the
-   queued follow-up (also covers dispute evidence + KYC-adjacent files).
+2. Legacy `/api/upload` still stores non-request media on the public disk
+   behind unguessable paths (obscurity, not authorization). Needs request
+   attachments and workroom files are private + signed. Remaining follow-up:
+   move any other sensitive uploads (some dispute/KYC-adjacent evidence)
+   onto the same signed-storage path.
 3. mp4/webm served from public disk: browsers sniff; keep allowlist tight,
    serve with stored content types.
-4. DB session timezone is not pinned to UTC (server default observed:
-   America/Los_Angeles). All needs datetime logic normalizes to naive UTC
-   in PHP, immune to the session setting; a global `SET TIME ZONE 'UTC'`
-   is recommended follow-up for other domains' timestamptz columns.
+4. DB session timezone is pinned to UTC through `config/database.php`
+   (`DB_TIMEZONE`, default UTC); Needs datetime logic additionally normalizes
+   to naive UTC, so both controls agree.
 5. Fraud flags are heuristic signals for human review, never auto-punish;
    thresholds are constants awaiting operational tuning data.
-6. Matching v1 uses profile + engagement signals only (no review-rating
-   signal yet); weights are documented constants.
+6. Matching v1 uses profile, availability, verification, and verified
+   review-rating signals; weights are documented constants and every
+   recommendation carries human-readable reasons.
 7. Hourly billing, milestone escrow ledger, and arbitration are built
    (2026-10-21) with the money-path controls that matter: every leg
    carries a stable idempotency key, a milestone plan can never exceed the
@@ -57,5 +62,7 @@ live in the security suites; only needs-specific findings below.
 - Bulk preloads replace per-row KYC/history queries in matching and the
   providers queue (3 queries total regardless of page size).
 - Paginated lists cap per_page ≤ 100; exports stream chunked (500/chunk).
-- ILIKE %term% scans are unindexed by nature (pg_trgm not provisioned);
-  acceptable at current scale, flagged for revisit with volume.
+- ILIKE %term% scans are backed by pg_trgm GIN indexes on
+  `need_requests.title/description`, `need_items.name/description`, and
+  `need_provider_profiles.display_name` (PostgreSQL; migration no-ops on
+  other drivers).

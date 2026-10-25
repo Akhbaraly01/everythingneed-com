@@ -147,6 +147,11 @@ class DemoDataSeeder extends Seeder
                 'description' => $description,
                 'price' => $price,
                 'is_available' => true,
+                // Raw inserts bypass the model's saving hook, so generate the
+                // slug here: /deals/{id} 301s to it, and /api/deals filters on
+                // published status (the column default is 'draft').
+                'slug' => Str::slug($name),
+                'status' => 'published',
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
@@ -257,12 +262,12 @@ class DemoDataSeeder extends Seeder
         ]);
 
         DB::table('need_categories')->insert([
-            ['id'=>Str::uuid(),'name'=>'Transportation','slug'=>'transportation','description'=>'Moving goods and people','icon'=>'truck','color'=>'#3B82F6','sort_order'=>1,'created_at'=>now()],
-            ['id'=>Str::uuid(),'name'=>'Building Services','slug'=>'building-services','description'=>'Construction and maintenance','icon'=>'hammer','color'=>'#F59E0B','sort_order'=>2,'created_at'=>now()],
+            ['id'=>Str::uuid(),'name'=>'Transportation','slug'=>'transportation','description'=>'Moving goods and people','icon'=>'truck','color'=>'#3B82F6','sort_order'=>1,'created_at'=>now(),'form_schema'=>null,'form_schema_version'=>1],
+            ['id'=>Str::uuid(),'name'=>'Building Services','slug'=>'building-services','description'=>'Construction and maintenance','icon'=>'hammer','color'=>'#F59E0B','sort_order'=>2,'created_at'=>now(),'form_schema'=>null,'form_schema_version'=>1],
             ['id'=>Str::uuid(),'name'=>'Home Cleaning','slug'=>'home-cleaning','description'=>'Cleaning and maintenance','icon'=>'sparkles','color'=>'#10B981','sort_order'=>3,'created_at'=>now(),'form_schema'=>$cleaningSchema,'form_schema_version'=>1],
             ['id'=>Str::uuid(),'name'=>'Tutoring','slug'=>'tutoring','description'=>'Education and training','icon'=>'book-open','color'=>'#8B5CF6','sort_order'=>4,'created_at'=>now(),'form_schema'=>$tutoringSchema,'form_schema_version'=>1],
-            ['id'=>Str::uuid(),'name'=>'Event Planning','slug'=>'event-planning','description'=>'Events and celebrations','icon'=>'calendar','color'=>'#EC4899','sort_order'=>5,'created_at'=>now()],
-            ['id'=>Str::uuid(),'name'=>'Tech Support','slug'=>'tech-support','description'=>'Technology assistance','icon'=>'monitor','color'=>'#6366F1','sort_order'=>6,'created_at'=>now()],
+            ['id'=>Str::uuid(),'name'=>'Event Planning','slug'=>'event-planning','description'=>'Events and celebrations','icon'=>'calendar','color'=>'#EC4899','sort_order'=>5,'created_at'=>now(),'form_schema'=>null,'form_schema_version'=>1],
+            ['id'=>Str::uuid(),'name'=>'Tech Support','slug'=>'tech-support','description'=>'Technology assistance','icon'=>'monitor','color'=>'#6366F1','sort_order'=>6,'created_at'=>now(),'form_schema'=>null,'form_schema_version'=>1],
         ]);
     }
 

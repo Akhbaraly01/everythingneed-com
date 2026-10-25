@@ -3,6 +3,64 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 005 — vertical dead ends `NEEDS-006A`)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan migrate --force` (dev DB `everythingneed`) | 2 pending Needs migrations + new rides quote-fields migration | 3 applied |
+| `$env:DB_DATABASE="everythingneed_test_eng"; php artisan test tests/Feature/Rides/TransportCustomRequestTest.php` | New address-only quote-mode tests | **5 passed / 21 assertions** |
+| `php artisan test tests/Feature/Rides` | Full rides regression (fare estimate, scheduled rides, quote mode) | **26 passed / 98 assertions** |
+| `php artisan test tests/Feature/BuildingServices` | Booking journey incl. `worker_id` honour paths | **8 passed / 46 assertions** |
+| `php artisan test tests/Feature/Needs/AgricultureWorkersDirectoryTest.php` | New farm-worker directory tests | **3 passed / 6 assertions** |
+| `php artisan test tests/Feature/Needs tests/Feature/Rides tests/Feature/BuildingServices tests/Feature/Transport` | Cross-module regression after D1–D6 | **202 passed / 1057 assertions** |
+| `php artisan test tests/Feature/WaveF/WaveFNeedsPagesTest.php tests/Feature/Admin/AdminAgricultureConsoleTest.php tests/Feature/WaveN/WaveNVerticalsTest.php tests/Feature/WaveP/SearchDiscoveryCoverageTest.php` | Needs pages + agriculture console + verticals + discovery (touched `NeedsPageController`) | **28 passed / 322 assertions** |
+| `npx tsc --noEmit` / `npx eslint` (4 touched TSX) / `php -l` (4 touched PHP) | Static checks | All clean |
+| `npm run build` | Vite production build (after test-id additions) | Success (31.9s) |
+| `npx playwright test e2e/needs-dead-ends.spec.ts --workers=1` (first run) | 3 chains × 3 viewports | **7 passed / 2 failed** — building chain: desktop run had already booked the same provider+slot, correct clash 422 kept modal open; fixed with a unique future date per run + wait-for-modal-close |
+| `npx playwright test e2e/needs-dead-ends.spec.ts --workers=1` (after fix) | 3 chains × 3 viewports (chromium, mobile, tablet) | **9 passed / 1.7m** |
+| `php artisan test tests/Feature/Needs/VerticalDeadEndsTest.php` | Breadth-audit pins: seeded deals slug+published, UUID→slug 301 + null-slug 200, `/api/deals` seeds, job `company_profile.slug`, food `cuisines` prop + all options return rows, construction rail | **6 passed / 23 assertions** |
+| `php artisan test tests/Feature/Needs tests/Feature/Seed tests/Feature/WaveG` | Needs + seeders (need_categories insert fix, demo company/construction seed) + home verticals after breadth fixes | **235 passed / 1249 assertions** |
+| `php artisan test tests/Feature/WaveD/WaveDHomeSectionsTest.php tests/Feature/WaveF/WaveFNeedsPagesTest.php tests/Feature/Admin/AdminDealsTest.php` | Home sections + needs pages + deals console after slug/status fixes | **40 passed / 528 assertions** |
+| `php artisan test tests/Feature/Engagement/SavedJobsTest.php tests/Feature/Jobs tests/Feature/JobSeekers tests/Feature/Needs/NeedsJobsHardeningTest.php tests/Feature/WaveA/WaveADeadLinksTest.php` | Jobs/company relation + job-seekers + engagement + dead-link sweep after D5/company seed | **52 passed / 258 assertions** |
+| psql backfill (`slug`, `status`) + `php artisan db:seed --class=VerticalsDemoSeeder/JobsDemoSeeder` (dev DB) | 6 null-slug need_items → slug+published (no collisions); construction worker + `accra-tech-hub` company seeded | Applied (counts verified in psql) |
+| `npx tsc --noEmit` / `npx eslint` (touched TSX) / `php -l` (touched PHP) / `npm run build` | Static checks after breadth fixes | All clean |
+| `npx playwright test e2e/needs-gigs.spec.ts e2e/marketplace.spec.ts e2e/engagement.spec.ts --workers=1` | Regression: needs/gigs chains + `/food` visit + language switch + `/jobs/{id}` engagement, 3 viewports | **54 passed / 12.9m** |
+
+### What cycle 005 demonstrated
+
+- **D1 transport quote**: address-only form on `/transportation/custom-request`
+  submits (201), lands on the tracking page with "Quote pending — our team
+  will confirm the price" + description, and the API row has null coordinates,
+  persisted `vehicle_type`/`description`, and `scheduled_date` mapped to
+  `scheduled_for`. Partial-coordinate and no-`ride_type` payloads still 422.
+- **D2/D3 building**: requesting a specific provider through the modal closes
+  it and creates a booking; the "My bookings" row is a link → detail page
+  renders the address. Backend honour/clash/unavailable paths already pinned
+  by `BuildingBookingJourneyTest` (both route aliases share `store()`).
+- **D5 agriculture**: `/agriculture/workers` renders the seeded Farm Supervisor
+  (WorkerProfile category Agriculture) and "View & Hire" routes to
+  `/job-seekers/{id}`; availability filter works for the badges.
+- **Breadth audit (food/properties/jobs/household-professional/tasks)**: no
+  seeded deal card 500s anymore (slug + null-slug route fallback pinned:
+  UUID → slug 301, legacy row → 200); `/api/deals` returns the seeded rows
+  on fresh installs; job detail shows "View company →" for the `Accra Tech
+  Hub` listing (`company_profile.slug`); food's cuisine search runs against
+  data-derived options (every option returns rows); the needs hub
+  Construction rail renders with `/building-services` URLs. Properties and
+  tasks swept clean — no dead ends found, no code changes.
+- **Fresh-install seed integrity**: `php artisan db:seed` no longer crashes
+  in `seedNeedCategories` (uniform column counts — was a mixed-key multi-row
+  insert that PostgreSQL rejects).
+
+### Limitations
+
+- e2e runs against the seeded dev DB (`everythingneed`) — never migrated or
+  reseeded by Playwright; bookings/quote rows created by chains persist
+  across runs (chains are written to tolerate existing rows).
+- D4 (doctor rail link) and D6 (carousel slug) are code-reviewed + covered by
+  unit/page render tests indirectly (WaveF/WaveP suites); no dedicated e2e —
+  they are one-line href/slug fixes inside `\Throwable`-guarded render paths.
+
 ## 2026-10-25 (cycle 004 — four consultation modes)
 
 | Command | Scope | Result |

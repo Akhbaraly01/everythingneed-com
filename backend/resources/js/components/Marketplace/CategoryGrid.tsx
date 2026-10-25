@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { useLanguage } from '@/lib/use-language';
-import { iconForSlug, verticalFor, VERTICALS } from '@/lib/verticals';
+import { iconForSlug, iconFromName, verticalFor, VERTICALS } from '@/lib/verticals';
 import type { SiteNav } from '@/types';
 import {
     MoreHorizontal,
@@ -94,15 +94,16 @@ export default function CategoryGrid({ categories = [] }: { categories?: Categor
         };
     }, [showAll]);
 
-    // Database categories: the icon comes from the vertical catalogue and
-    // the link points at the vertical page when there is one (healthcare
-    // -> /healthcare), otherwise at the filtered catalogue.
+    // Database categories: the icon prefers the admin-entered Lucide name
+    // (categories.icon), then the vertical catalogue; the link points at
+    // the vertical page when there is one (healthcare -> /healthcare),
+    // otherwise at the filtered catalogue.
     const real: Category[] = categories.slice(0, 15).map((c, i) => {
         const vertical = verticalFor(c.slug);
 
         return {
             name: c.name,
-            icon: iconForSlug(c.slug, c.name),
+            icon: iconFromName(c.icon) ?? iconForSlug(c.slug, c.name),
             link: vertical?.href ?? (c.slug ? `/products?category=${encodeURIComponent(c.slug)}` : '/products'),
             gradient: vertical?.gradient ?? GRADIENTS[i % GRADIENTS.length],
             blurb: vertical?.blurb,

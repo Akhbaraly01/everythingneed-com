@@ -9,10 +9,12 @@ interface Ride {
     pickup_address: string;
     dropoff_address: string;
     status: string;
-    fare: number;
-    driver: { full_name: string; phone: string };
-    distance_km: number;
-    duration_minutes: number;
+    fare: number | null;
+    description?: string | null;
+    vehicle_type?: string | null;
+    driver: { full_name: string; phone: string } | null;
+    distance_km: number | null;
+    duration_minutes: number | null;
     started_at: string;
     completed_at: string;
 }
@@ -65,6 +67,12 @@ export default function RideTracking({ ride_id }: { ride_id?: string }) {
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-3">
                     <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-green-500" /><span>{ride.pickup_address}</span></div>
                     <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-red-500" /><span>{ride.dropoff_address}</span></div>
+                    {ride.description && (
+                        <p className="border-t pt-3 text-sm text-gray-500 dark:border-gray-700">{ride.description}</p>
+                    )}
+                    {ride.vehicle_type && (
+                        <p className="text-sm text-gray-500">Vehicle: {ride.vehicle_type}</p>
+                    )}
                     {ride.driver && (
                         <div className="border-t pt-3 dark:border-gray-700">
                             <p className="font-medium text-gray-900 dark:text-white">{ride.driver.full_name}</p>
@@ -72,8 +80,14 @@ export default function RideTracking({ ride_id }: { ride_id?: string }) {
                         </div>
                     )}
                     <div className="border-t pt-3 dark:border-gray-700 flex justify-between">
-                        <span className="text-gray-500">{ride.distance_km}km • {ride.duration_minutes}min</span>
-                        <span className="font-bold text-gray-900 dark:text-white">${ride.fare}</span>
+                        <span className="text-gray-500">
+                            {ride.distance_km != null && ride.duration_minutes != null
+                                ? `${ride.distance_km}km • ${ride.duration_minutes}min`
+                                : 'Quote pending — our team will confirm the price'}
+                        </span>
+                        <span className="font-bold text-gray-900 dark:text-white">
+                            {ride.fare != null ? `$${ride.fare}` : ''}
+                        </span>
                     </div>
                 </div>
             </div>

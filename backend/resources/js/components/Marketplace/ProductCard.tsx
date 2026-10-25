@@ -6,6 +6,7 @@ import { api, ApiError, errorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useLanguage } from '@/lib/use-language';
+import Image from '@/components/shared/Image';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -145,18 +146,16 @@ export default function ProductCard({ product }: { product: MarketplaceProduct }
         <Link href={product.link ?? `/products/${product.slug ?? product.id}`}>
             <div className="glass-1 overflow-hidden hover:shadow-lg transition-all duration-300 group h-full rounded-xl border border-border bg-card flex flex-col">
                 <div className="relative h-[110px] w-full overflow-hidden bg-muted md:h-[150px]">
-                    {product.image || product.image_url || product.images?.[0] ? (
-                        <img
-                            src={product.image || product.image_url || product.images?.[0]}
-                            alt={product.name}
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                            loading="lazy"
-                        />
-                    ) : (
-                        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                            {isProduct ? <ShoppingCart className="h-6 w-6" /> : typeFallbackIcon(product.type)}
-                        </div>
-                    )}
+                    <Image
+                        src={product.image || product.image_url || product.images?.[0] || null}
+                        alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        fallbackNode={
+                            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                {typeFallbackIcon(product.type)}
+                            </div>
+                        }
+                    />
                     {isProduct && (
                         <button
                             type="button"

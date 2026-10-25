@@ -1,6 +1,11 @@
 # PHASE 02 — NEEDS + verticals
 
-Status: audit complete; regression gate running below.
+Status: **CLOSED**. NEEDS-01..14 are implemented and the 2026-10-22
+hardening closes the register's deferred items (provider directory/saves,
+private signed attachments, shortlisting, pg_trgm, UTC TZ pin). Authoritative
+detail: `NEEDS_TODO_REGISTER.md` and `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
+Latest Needs slice on the isolated `everythingneed_test_needs` DB:
+**163 passed / 884 assertions** (see verification report for split).
 
 ## NEEDS-01 Audit (2026-10-13)
 

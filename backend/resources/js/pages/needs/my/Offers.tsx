@@ -4,7 +4,7 @@ import { api, errorMessage } from '@/lib/api';
 import { NEED_STATUS_LABELS, needStatusClasses } from '@/lib/needs';
 import { Button } from '@/components/shared/Button';
 import { useConfirm } from '@/lib/confirm';
-import { ArrowLeft, Check, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { NeedOffer, NeedRequestDetail } from '@/types';
 
@@ -24,6 +24,7 @@ interface OfferWithQuote extends NeedOffer {
     terms?: string | null;
     expires_at?: string | null;
     revision_no?: number | null;
+    shortlisted_at?: string | null;
 }
 
 /**
@@ -70,6 +71,18 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
         setBusy(false);
     };
 
+    const toggleShortlist = async (offerId: string) => {
+        setBusy(true);
+        setError(null);
+        try {
+            await api.post(`/api/need-requests/${need_id}/offers/${offerId}/shortlist`);
+            load();
+        } catch (e) {
+            setError(errorMessage(e, 'Could not update the shortlist'));
+        }
+        setBusy(false);
+    };
+
     const withdraw = async (offerId: string) => {
         if (!(await ask({ title: 'Withdraw your offer?', description: 'This cannot be undone.', danger: true }))) return;
         setBusy(true);
@@ -84,6 +97,9 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
     };
 
     const isProvider = !!need && auth?.user?.id && auth.user.id !== need.user_id;
+    const offers: OfferWithQuote[] = [...((need?.offers ?? []) as OfferWithQuote[])].sort(
+        (a, b) => Number(Boolean(b.shortlisted_at)) - Number(Boolean(a.shortlisted_at)),
+    );
 
     return (
         <AppLayout title="Offers">
@@ -125,16 +141,16 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
                     </div>
                 )}
 
-                {need && (need.offers ?? []).length === 0 && (
+                {need && offers.length === 0 && (
                     <div className="rounded-lg border border-gray-200 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
                         <p className="font-medium text-gray-800 dark:text-gray-200">No offers yet</p>
                         <p className="mt-1 text-sm text-gray-500">Providers will start offering once the request is published.</p>
                     </div>
                 )}
 
-                {need && (need.offers ?? []).length > 0 && (
+                {need && offers.length > 0 && (
                     <ul className="space-y-3">
-                        {(need.offers as OfferWithQuote[] ?? []).map((offer: OfferWithQuote) => (
+                        {offers.map((offer: OfferWithQuote) => (
                             <li key={offer.id} className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div>
@@ -151,6 +167,11 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
                                         {offer.estimated_duration && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300"><span className="font-medium">Duration:</span> {offer.estimated_duration}</p>}
                                         {offer.expires_at && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300"><span className="font-medium">Valid until:</span> {new Date(offer.expires_at).toLocaleDateString()}</p>}
                                         {offer.terms && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300"><span className="font-medium">Terms:</span> {offer.terms}</p>}
+                                        {offer.shortlisted_at && (
+                                            <span className="mt-2 mr-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                                <Bookmark className="h-3 w-3" /> Shortlisted
+                                            </span>
+                                        )}
                                         <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
                                             offer.status === 'accepted' ? 'bg-green-100 text-green-700'
                                                 : offer.status === 'rejected' ? 'bg-red-100 text-red-700'
@@ -161,7 +182,18 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
                                         </span>
                                     </div>
                                     {canDecide && offer.status === 'pending' && (
-                                        <div className="flex gap-2">
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                disabled={busy}
+                                                data-testid={`offer-shortlist-${offer.id}`}
+                                                onClick={() => void toggleShortlist(offer.id)}
+                                                variant="outline"
+                                                size="sm"
+                                                iconLeft={<Bookmark className="h-4 w-4" />}
+                                            >
+                                                {offer.shortlisted_at ? 'Unshortlist' : 'Shortlist'}
+                                            </Button>
                                             <Button
                                                 type="button"
                                                 disabled={busy}

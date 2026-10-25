@@ -6,15 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Needs\Entities\NeedProviderProfile;
 
 /**
- * TODO 18 saved items (§6.6): listings and searches. Provider saves arrive
- * with the public provider directory (TODO 19) — the shape already allows
- * them (item_type is open, rows resolve per type).
+ * TODO 18 saved items (§6.6): listings, searches and providers.
  */
 class SavedItemController extends Controller
 {
-    public const TYPES = ['listing', 'search'];
+    public const TYPES = ['listing', 'search', 'provider'];
 
     /**
      * GET /api/needs/saved — the caller's collection with resolved titles.
@@ -34,14 +33,42 @@ class SavedItemController extends Controller
                 ->get(['id', 'name', 'price', 'status', 'is_available'])
                 ->keyBy('id');
 
-        $data = $rows->map(fn ($row) => [
-            'id' => $row->id,
-            'item_type' => $row->item_type,
-            'item_id' => $row->item_id,
-            'query' => $row->query ? json_decode($row->query, true) : null,
-            'created_at' => $row->created_at,
-            'listing' => $row->item_type === 'listing' ? ($listings->get($row->item_id) ?? null) : null,
-        ])->all();
+        $providerIds = $rows->where('item_type', 'provider')->pluck('item_id')->all();
+        $providers = $providerIds === []
+            ? collect()
+            : NeedProviderProfile::whereIn('user_id', $providerIds)
+                ->get(['user_id', 'display_name', 'bio', 'category_ids', 'service_areas', 'status', 'is_available'])
+                ->keyBy(fn ($p) => (string) $p->user_id);
+
+        $data = $rows->map(function ($row) use ($listings, $providers) {
+            $provider = $row->item_type === 'provider'
+                ? ($providers->get($row->item_id) ?? null)
+                : null;
+
+            // Suspended providers are never advertised, even to someone who
+            // saved them earlier; the row remains so it can be removed.
+            if ($provider && $provider->status === NeedProviderProfile::STATUS_SUSPENDED) {
+                $provider = null;
+            }
+
+            return [
+                'id' => $row->id,
+                'item_type' => $row->item_type,
+                'item_id' => $row->item_id,
+                'query' => $row->query ? json_decode($row->query, true) : null,
+                'created_at' => $row->created_at,
+                'listing' => $row->item_type === 'listing' ? ($listings->get($row->item_id) ?? null) : null,
+                'provider' => $provider ? [
+                    'user_id' => (string) $provider->user_id,
+                    'display_name' => (string) $provider->display_name,
+                    'bio' => $provider->bio,
+                    'category_ids' => $provider->category_ids ?? [],
+                    'service_areas' => $provider->service_areas ?? [],
+                    'is_available' => (bool) $provider->is_available,
+                    'status' => $provider->status,
+                ] : null,
+            ];
+        })->all();
 
         return response()->json(['data' => $data]);
     }
@@ -69,6 +96,20 @@ class SavedItemController extends Controller
 
         if ($validated['item_type'] === 'search' && empty($validated['query'])) {
             return response()->json(['message' => 'A search query is required'], 422);
+        }
+
+        if ($validated['item_type'] === 'provider') {
+            if (empty($validated['item_id'])) {
+                return response()->json(['message' => 'A provider id is required'], 422);
+            }
+            if ((string) $validated['item_id'] === (string) $request->user()->id) {
+                return response()->json(['message' => 'You cannot save your own provider profile'], 422);
+            }
+
+            $profile = NeedProviderProfile::where('user_id', $validated['item_id'])->first();
+            if (! $profile || ! $profile->isApproved()) {
+                return response()->json(['message' => 'Provider not found'], 404);
+            }
         }
 
         $row = DB::table('need_saved_items')

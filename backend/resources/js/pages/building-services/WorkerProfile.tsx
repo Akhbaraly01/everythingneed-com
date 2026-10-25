@@ -3,13 +3,14 @@ import { Head, Link } from '@inertiajs/react';
 import { api } from '@/lib/api';
 import { useEffect, useState } from 'react';
 import {User, Star, Clock, Briefcase} from 'lucide-react';
+import Image from '@/components/shared/Image';
 
 interface Worker {
     id: string;
     full_name: string;
     worker_type: string;
     bio: string;
-    avatar_url: string;
+    avatar_url?: string | null;
     hourly_rate: number;
     experience_years: number;
     completed_jobs: number;
@@ -41,8 +42,13 @@ export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-6">
-                        <div className="h-20 w-20 rounded-full bg-blue-100 flex items-center justify-center">
-                            <User className="h-10 w-10 text-blue-600" />
+                        <div className="h-20 w-20 overflow-hidden rounded-full bg-blue-100 flex items-center justify-center">
+                            <Image
+                                src={worker.avatar_url ?? null}
+                                alt={worker.full_name}
+                                className="h-20 w-20 rounded-full object-cover"
+                                fallbackNode={<User className="h-10 w-10 text-blue-600" />}
+                            />
                         </div>
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{worker.full_name}</h1>

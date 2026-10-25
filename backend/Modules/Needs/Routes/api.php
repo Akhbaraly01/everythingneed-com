@@ -3,6 +3,7 @@
 namespace Modules\Needs\Routes;
 
 use Illuminate\Support\Facades\Route;
+use Modules\Needs\Http\Controllers\NeedAttachmentController;
 use Modules\Needs\Http\Controllers\NeedBookingController;
 use Modules\Needs\Http\Controllers\NeedController;
 use Modules\Needs\Http\Controllers\NeedCostGuideController;
@@ -59,6 +60,7 @@ Route::prefix('api')->group(function () {
         Route::put('/need-requests/{id}', [NeedRequestController::class, 'update']);
         Route::get('/need-requests/{id}/offers', [NeedRequestController::class, 'offers']);
         Route::post('/need-requests/{id}/offers', [NeedRequestController::class, 'submitOffer']);
+        Route::post('/need-requests/{id}/offers/{offerId}/shortlist', [NeedRequestController::class, 'shortlistOffer']);
         Route::post('/need-requests/{id}/offers/{offerId}/accept', [NeedRequestController::class, 'acceptOffer']);
         Route::post('/need-requests/{id}/offers/{offerId}/reject', [NeedRequestController::class, 'rejectOffer']);
         Route::post('/need-requests/{id}/offers/{offerId}/withdraw', [NeedRequestController::class, 'withdrawOffer']);
@@ -102,14 +104,17 @@ Route::prefix('api')->group(function () {
         Route::post('/task-applications/{applicationId}/{action}', [TaskController::class, 'applicationAction'])
             ->whereIn('action', ['approve', 'reject', 'submit', 'verify', 'mark-paid']);
 
-// TODO 08 provider onboarding (own profile only).
-Route::get('/provider-profile', [ProviderProfileController::class, 'show']);
-Route::post('/provider-profile', [ProviderProfileController::class, 'store']);
-Route::post('/provider-profile/availability', [ProviderProfileController::class, 'availability']);
+        // Provider directory (invite picker) + own onboarding.
+        Route::get('/need-providers', [ProviderProfileController::class, 'directory']);
+        Route::get('/provider-profile', [ProviderProfileController::class, 'show']);
+        Route::post('/provider-profile', [ProviderProfileController::class, 'store']);
+        Route::post('/provider-profile/availability', [ProviderProfileController::class, 'availability']);
 
         // TODO 18 workspace: duplicate, visibility, saved items.
         Route::post('/need-requests/{id}/duplicate', [NeedRequestController::class, 'duplicate']);
         Route::post('/need-requests/{id}/visibility', [NeedRequestController::class, 'visibility']);
+        // Private request attachments (pre-request upload; signed read URLs).
+        Route::post('/needs/attachments', [NeedAttachmentController::class, 'store']);
         Route::get('/needs/saved', [SavedItemController::class, 'index']);
         Route::post('/needs/saved', [SavedItemController::class, 'store']);
         Route::delete('/needs/saved/{id}', [SavedItemController::class, 'destroy']);

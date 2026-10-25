@@ -23,6 +23,10 @@ class Ride extends Model
         'scheduled_for',
         'started_at',
         'completed_at',
+        // Address-only quote requests (no coordinates): the details the
+        // dispatch team needs to find a provider and quote a price.
+        'description',
+        'vehicle_type',
     ];
 
     protected $casts = [

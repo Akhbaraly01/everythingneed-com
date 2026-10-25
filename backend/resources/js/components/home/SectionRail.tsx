@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { formatPrice } from '@/lib/currency';
 import { pageSeed, rotate } from '@/lib/session-rotation';
 import SectionHeader from '@/components/home/SectionHeader';
+import Image from '@/components/shared/Image';
 import type { HomeSectionItem } from '@/types';
 
 interface SectionRailProps {
@@ -22,18 +23,16 @@ function RailCard({ item }: { item: HomeSectionItem }) {
             className="glass-1 group w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
         >
             <div className="relative h-24 bg-muted">
-                {item.image ? (
-                    <img
-                        src={item.image}
-                        alt={item.title}
-                        loading="lazy"
-                        className="h-24 w-full object-cover"
-                    />
-                ) : (
-                    <div className="flex h-24 w-full items-center justify-center text-muted-foreground">
-                        <Package className="h-7 w-7" aria-hidden="true" />
-                    </div>
-                )}
+                <Image
+                    src={item.image}
+                    alt={item.title}
+                    className="h-24 w-full object-cover"
+                    fallbackNode={
+                        <div className="flex h-24 w-full items-center justify-center text-muted-foreground">
+                            <Package className="h-7 w-7" aria-hidden="true" />
+                        </div>
+                    }
+                />
                 {item.badge && (
                     <span className="absolute left-1.5 top-1.5 rounded bg-primary/90 px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         {item.badge}

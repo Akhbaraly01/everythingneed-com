@@ -34,6 +34,15 @@ class FoodPageController extends Controller
         return Inertia::render('food/Index', [
             'restaurants' => $restaurants,
             'filters' => $request->only(['city', 'cuisine', 'q']),
+            // Options come from real data: a hardcoded list offers cuisines
+            // that can never match and lands on an empty result page.
+            'cuisines' => Restaurant::where('is_active', true)
+                ->whereNotNull('cuisine_type')
+                ->where('cuisine_type', '!=', '')
+                ->distinct()
+                ->orderBy('cuisine_type')
+                ->pluck('cuisine_type')
+                ->all(),
         ]);
     }
 

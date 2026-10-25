@@ -162,4 +162,36 @@ class NeedOfferLifecycleTest extends TestCase
         $this->assertEquals(1, NeedOffer::where('need_request_id', $requestId)->where('status', 'accepted')->count());
         $this->assertEquals('rejected', NeedOffer::find($offerB)->status);
     }
+
+    public function test_owner_shortlists_pending_offers_only(): void
+    {
+        $category = $this->category();
+        $owner = $this->actingAsUser();
+        $requestId = $this->openRequest($owner, $category);
+
+        $provider = $this->actingAsUser();
+        $offerId = $this->postJson("/api/need-requests/{$requestId}/offers", [
+            'price' => 120,
+            'message' => 'Worth a closer look.',
+        ])->assertStatus(201)->json('data.id');
+
+        // Only the requester shortlists; bidding providers cannot self-mark.
+        $this->postJson("/api/need-requests/{$requestId}/offers/{$offerId}/shortlist")->assertStatus(404);
+
+        $this->actingAs($owner, 'sanctum');
+        $this->postJson("/api/need-requests/{$requestId}/offers/{$offerId}/shortlist")
+            ->assertOk()
+            ->assertJsonPath('data.shortlisted_at', fn ($v) => $v !== null);
+        $this->assertNotNull(NeedOffer::find($offerId)->shortlisted_at);
+
+        // Toggling removes it without touching the offer decision.
+        $this->postJson("/api/need-requests/{$requestId}/offers/{$offerId}/shortlist")
+            ->assertOk()
+            ->assertJsonPath('data.shortlisted_at', null);
+        $this->assertEquals('pending', NeedOffer::find($offerId)->status);
+
+        // Once accepted, an offer is no longer shortlistable.
+        $this->postJson("/api/need-requests/{$requestId}/offers/{$offerId}/accept")->assertOk();
+        $this->postJson("/api/need-requests/{$requestId}/offers/{$offerId}/shortlist")->assertStatus(422);
+    }
 }

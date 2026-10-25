@@ -126,6 +126,73 @@ export function iconForSlug(slug: string | null | undefined, name?: string | nul
 }
 
 /**
+ * Admin-entered Lucide icon names (categories.icon — "Icon (lucide name)"
+ * in the console). Resolves the kebab/snake/space forms of the icon names
+ * the platform already ships; unknown names fall back to slug matching.
+ */
+const ICON_NAME_MAP: Record<string, LucideIcon> = {
+    accessibility: Accessibility,
+    armchair: Armchair,
+    baby: Baby,
+    book: BookOpen,
+    'book-open': BookOpen,
+    bug: Bug,
+    building: Building2,
+    'building-2': Building2,
+    bus: Bus,
+    calculator: Calculator,
+    camera: Camera,
+    car: Car,
+    'check-square': CheckSquare,
+    cpu: Cpu,
+    dumbbell: Dumbbell,
+    'graduation-cap': GraduationCap,
+    hammer: Hammer,
+    'hard-hat': HardHat,
+    'heart-pulse': HeartPulse,
+    heart: HeartPulse,
+    hotel: Hotel,
+    home: Home,
+    'key-round': KeyRound,
+    megaphone: Megaphone,
+    monitor: Monitor,
+    package: Package,
+    'paint-roller': PaintRoller,
+    palette: Palette,
+    'party-popper': PartyPopper,
+    'paw-print': PawPrint,
+    pill: Pill,
+    plane: Plane,
+    scale: Scale,
+    scissors: Scissors,
+    settings: Settings,
+    shirt: Shirt,
+    'shopping-bag': ShoppingBag,
+    smartphone: Smartphone,
+    sparkles: Sparkles,
+    sprout: Sprout,
+    stethoscope: Stethoscope,
+    tractor: Tractor,
+    truck: Truck,
+    'utensils-crossed': UtensilsCrossed,
+    users: Users,
+    wallet: Wallet,
+    wrench: Wrench,
+    zap: Zap,
+};
+
+const normalizeIconKey = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Resolve an admin-entered Lucide icon name; null when unknown. */
+export function iconFromName(name: string | null | undefined): LucideIcon | null {
+    if (!name) {
+        return null;
+    }
+
+    return ICON_NAME_MAP[normalizeIconKey(name)] ?? null;
+}
+
+/**
  * Service categories (the "Submit your need" catalogue): plumbing,
  * cleaning, tutoring, catering... They have no storefront page, so they
  * are matched by keyword to a fitting icon instead of a generic bag.

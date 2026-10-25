@@ -43,22 +43,53 @@ class RideController extends Controller
 
     public function requestRide(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'pickup_address' => 'required|string|max:500',
-            'pickup_lat' => 'required|numeric|between:-90,90',
-            'pickup_lng' => 'required|numeric|between:-180,180',
-            'dropoff_address' => 'required|string|max:500',
-            'dropoff_lat' => 'required|numeric|between:-90,90',
-            'dropoff_lng' => 'required|numeric|between:-180,180',
-            'ride_type' => 'required|string|in:economy,comfort,premium',
-            // N-37 scheduled rides: optional future timestamp, max 30 days out.
-            'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
-        ]);
+        $hasCoordinates = collect(['pickup_lat', 'pickup_lng', 'dropoff_lat', 'dropoff_lng'])
+            ->contains(fn (string $key) => $request->filled($key));
 
-        $ride = Ride::create(array_merge($validated, [
-            'user_id' => $request->user()->id,
-            'status' => 'requested',
-        ]));
+        if ($hasCoordinates) {
+            // Geocoded ride booking (RideBooking page): coordinates and a
+            // class are mandatory so fares and matching can be computed.
+            $validated = $request->validate([
+                'pickup_address' => 'required|string|max:500',
+                'pickup_lat' => 'required|numeric|between:-90,90',
+                'pickup_lng' => 'required|numeric|between:-180,180',
+                'dropoff_address' => 'required|string|max:500',
+                'dropoff_lat' => 'required|numeric|between:-90,90',
+                'dropoff_lng' => 'required|numeric|between:-180,180',
+                'ride_type' => 'required|string|in:economy,comfort,premium',
+                // N-37 scheduled rides: optional future timestamp, max 30 days out.
+                'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
+            ]);
+
+            $ride = Ride::create(array_merge($validated, [
+                'user_id' => $request->user()->id,
+                'status' => 'requested',
+            ]));
+        } else {
+            // Address-only quote request (Custom Transport Request page): no
+            // coordinates because our team finds the provider and quotes the
+            // price. The request details must persist rather than being
+            // silently discarded.
+            $validated = $request->validate([
+                'pickup_address' => 'required|string|max:500',
+                'dropoff_address' => 'required|string|max:500',
+                'vehicle_type' => 'nullable|string|max:50',
+                'description' => 'nullable|string|max:2000',
+                'scheduled_date' => 'nullable|date|after_or_equal:today',
+                'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
+            ]);
+
+            $ride = Ride::create([
+                'user_id' => $request->user()->id,
+                'pickup_address' => $validated['pickup_address'],
+                'dropoff_address' => $validated['dropoff_address'],
+                'description' => $validated['description'] ?? null,
+                'vehicle_type' => $validated['vehicle_type'] ?? null,
+                'scheduled_for' => $validated['scheduled_for']
+                    ?? ($validated['scheduled_date'] ?? null),
+                'status' => 'requested',
+            ]);
+        }
 
         return response()->json([
             'message' => 'Ride requested successfully',

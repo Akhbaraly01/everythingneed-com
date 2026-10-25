@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { NEED_STATUS_LABELS, acceptedOffer, needDetailUrl, needStatusClasses } from '@/lib/needs';
 import { Button } from '@/components/shared/Button';
+import { ProviderPicker } from '@/components/needs/ProviderPicker';
 import { useConfirm } from '@/lib/confirm';
 import {
     ArrowLeft, ArrowRight, CreditCard, Eye, MapPin, MessageSquare,
@@ -22,6 +23,9 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
     const [need, setNeed] = useState<NeedRequestDetail | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [inviteIds, setInviteIds] = useState<string[]>([]);
+    const [managingInvites, setManagingInvites] = useState(false);
+    const [savingInvites, setSavingInvites] = useState(false);
 
     const load = useCallback(() => {
         api.get<{ data: NeedRequestDetail }>(`/api/need-requests/${need_id}`)
@@ -32,6 +36,10 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
     useEffect(() => {
         load();
     }, [load]);
+
+    useEffect(() => {
+        setInviteIds(need?.invited_provider_ids ?? []);
+    }, [need?.invited_provider_ids]);
 
     const act = async (action: string) => {
         setBusy(true);
@@ -66,11 +74,32 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
         setError(null);
         try {
             await api.post(`/api/need-requests/${need_id}/visibility`, { visibility: 'public' });
+            setManagingInvites(false);
             load();
         } catch (e) {
             setError(errorMessage(e, 'Could not change visibility'));
         }
         setBusy(false);
+    };
+
+    const saveInvites = async () => {
+        if (inviteIds.length === 0) {
+            setError('Choose at least one provider to invite.');
+            return;
+        }
+        setSavingInvites(true);
+        setError(null);
+        try {
+            await api.post(`/api/need-requests/${need_id}/visibility`, {
+                visibility: 'invite_only',
+                invited_provider_ids: inviteIds,
+            });
+            setManagingInvites(false);
+            load();
+        } catch (e) {
+            setError(errorMessage(e, 'Could not update invited providers'));
+        }
+        setSavingInvites(false);
     };
 
     if (!need && !error) {
@@ -128,6 +157,8 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
         if (['paid', 'in_progress', 'fulfilled'].includes(s)) providerActions.push({ action: 'dispute', label: 'Raise dispute' });
     }
 
+    const canManageVisibility = isOwner
+        && ['draft', 'pending', 'published', 'reviewing', 'offered', 'negotiating'].includes(s);
     const allActions = [...ownerActions, ...providerActions];
 
     return (
@@ -201,18 +232,70 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
                             )}
                         </div>
                     )}
-                    {isOwner && need.visibility === 'invite_only' && (
+                    {canManageVisibility && (
                         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-900/20">
-                            <p className="font-medium text-amber-800 dark:text-amber-200">
-                                Invitation-only — visible to {need.invited_provider_ids?.length ?? 0} invited provider(s).
-                            </p>
-                            <button
-                                onClick={makePublic}
-                                disabled={busy}
-                                className="mt-2 rounded border border-amber-300 px-3 py-1 text-xs font-medium hover:bg-amber-100 dark:border-amber-700"
-                            >
-                                Make public
-                            </button>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-medium text-amber-800 dark:text-amber-200">
+                                    {need.visibility === 'invite_only'
+                                        ? `Invitation-only — visible to ${need.invited_provider_ids?.length ?? 0} invited provider(s).`
+                                        : 'Public marketplace — any eligible provider can find and bid on this request.'}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    {need.visibility === 'invite_only' && (
+                                        <button
+                                            onClick={makePublic}
+                                            disabled={busy || savingInvites}
+                                            className="rounded border border-amber-300 px-3 py-1 text-xs font-medium hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700"
+                                        >
+                                            Make public
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={() => setManagingInvites((open) => !open)}
+                                        disabled={busy || savingInvites}
+                                        className="rounded border border-amber-300 px-3 py-1 text-xs font-medium hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700"
+                                    >
+                                        {managingInvites
+                                            ? 'Close'
+                                            : need.visibility === 'invite_only'
+                                                ? 'Manage invitees'
+                                                : 'Make invitation-only'}
+                                    </button>
+                                </div>
+                            </div>
+                            {managingInvites && (
+                                <div className="mt-3 rounded-lg bg-white/70 p-3 dark:bg-gray-900/40">
+                                    <ProviderPicker
+                                        selected={inviteIds}
+                                        onChange={setInviteIds}
+                                        categoryId={need.category_id ?? undefined}
+                                        disabled={savingInvites}
+                                    />
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={saveInvites}
+                                            loading={savingInvites}
+                                            disabled={savingInvites || inviteIds.length === 0}
+                                        >
+                                            Save invitations
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setManagingInvites(false);
+                                                setInviteIds(need.invited_provider_ids ?? []);
+                                            }}
+                                            disabled={savingInvites}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

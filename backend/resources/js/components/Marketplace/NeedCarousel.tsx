@@ -15,7 +15,7 @@ interface RequestType {
 
 /** The request types every shopper can start from. */
 const fallbackTypes: RequestType[] = VERTICALS.filter((vertical) =>
-    ['product', 'worker', 'building', 'agriculture', 'general', 'services'].includes(vertical.slug),
+    ['product', 'worker', 'building-services', 'agriculture', 'general', 'services'].includes(vertical.slug),
 ).map((vertical) => ({
     id: vertical.slug,
     title: vertical.name,

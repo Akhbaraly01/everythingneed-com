@@ -472,6 +472,11 @@ Route::middleware('auth')->group(function () {
         return inertia('needs/Request');
     })->name('needs.create');
 
+    // Provider directory (saved providers + invite deep-links).
+    Route::get('/needs/providers', function () {
+        return inertia('needs/Providers');
+    })->name('needs.providers');
+
     // Spec S14 - my needs pages (registered before needs/{slug}).
     Route::get('/needs/my-needs', function () {
         return inertia('needs/MyNeeds');
@@ -698,9 +703,7 @@ Route::get('/healthcare/doctors/{id}', [HealthcarePageController::class, 'doctor
 
 Route::get('/healthcare/doctors/{id}/profile', [HealthcarePageController::class, 'doctorProfile'])->name('healthcare.doctor-profile');
 
-Route::get('/healthcare/doctors/{id}/availability', function (string $id) {
-    return inertia('healthcare/DoctorAvailability', ['doctor_id' => $id]);
-})->name('healthcare.doctor-availability');
+Route::get('/healthcare/doctors/{id}/availability', [HealthcarePageController::class, 'availabilityPage'])->name('healthcare.doctor-availability');
 
 Route::get('/healthcare/doctors/{id}/reviews', function (string $id) {
     return inertia('healthcare/DoctorReviews', ['doctor_id' => $id]);
@@ -809,7 +812,13 @@ Route::get('/deals/{id}', function ($id) {
     if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $id)) {
         $legacy = \Modules\Needs\Entities\NeedItem::find($id);
         if ($legacy) {
-            return redirect()->route('deals.show', $legacy->slug, 301);
+            // Raw-inserted rows (historical seeds) can have a null slug;
+            // never generate a canonical URL from it (500) — serve directly.
+            if ($legacy->slug) {
+                return redirect()->route('deals.show', $legacy->slug, 301);
+            }
+
+            return inertia('deals/Show', ['deal_id' => $legacy->id]);
         }
     }
 

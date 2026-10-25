@@ -28,6 +28,8 @@ class VerticalsDemoSeeder extends Seeder
         $plumberUser = User::where('email', 'daniel.worker@everythingneed.com')->first();
         $electricUser = User::where('email', 'grace.worker@everythingneed.com')->first();
 
+        $this->seedConstructionWorker();
+
         if ($customer && $plumberUser && $electricUser) {
             $this->seedBuildingWorkers($plumberUser, $electricUser);
             $this->seedBuildingBooking($customer, $plumberUser);
@@ -39,6 +41,33 @@ class VerticalsDemoSeeder extends Seeder
         }
 
         $this->seedFarmer();
+    }
+
+    /**
+     * The needs hub builds a Construction rail from workers matching
+     * worker_type '%construct%' — without one seeded, that rail can never
+     * render on a fresh install.
+     */
+    private function seedConstructionWorker(): void
+    {
+        $user = User::firstOrCreate(
+            ['email' => 'kwesi.builder@everythingneed.com'],
+            ['name' => 'Kwesi Builder', 'password' => Hash::make('password')]
+        );
+
+        UserRole::firstOrCreate(
+            ['user_id' => $user->id, 'role' => 'worker']
+        );
+
+        ServiceWorker::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'full_name' => 'Kwesi Builder',
+                'phone' => '0244000003',
+                'worker_type' => 'construction',
+                'is_available' => true,
+            ]
+        );
     }
 
     private function seedBuildingWorkers(User $plumberUser, User $electricUser): void

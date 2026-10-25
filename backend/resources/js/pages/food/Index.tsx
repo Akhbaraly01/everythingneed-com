@@ -8,11 +8,15 @@ import { useEffect, useState } from 'react';
 interface RestaurantsProps {
     restaurants: { data: Restaurant[]; meta: { current_page: number; last_page: number; per_page: number; total: number } };
     filters?: { city?: string; cuisine?: string; q?: string };
+    cuisines?: string[];
 }
 
 const CUISINES = ['Italian', 'Chinese', 'Indian', 'Mexican', 'Japanese', 'Nigerian', 'American', 'Thai', 'Mediterranean', 'Local'];
 
-export default function Restaurants({ restaurants, filters = {} }: RestaurantsProps) {
+export default function Restaurants({ restaurants, filters = {}, cuisines }: RestaurantsProps) {
+    // Server-derived options so every choice actually returns restaurants;
+    // the static list stays as a fallback only if the prop is absent.
+    const options = cuisines && cuisines.length > 0 ? cuisines : CUISINES;
     const [q, setQ] = useState(filters.q ?? '');
     const [city, setCity] = useState(filters.city ?? '');
     const [cuisine, setCuisine] = useState(filters.cuisine ?? '');
@@ -66,7 +70,7 @@ export default function Restaurants({ restaurants, filters = {} }: RestaurantsPr
                         className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700"
                     >
                         <option value="">Any cuisine</option>
-                        {CUISINES.map((c) => <option key={c} value={c}>{c}</option>)}
+                        {options.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                     <button
                         type="submit"

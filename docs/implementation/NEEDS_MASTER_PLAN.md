@@ -1,5 +1,15 @@
 # NEEDS — MASTER PLAN (custom requests, services, tasks & vertical bookings)
 
+> **Status update (2026-10-22):** this document is the historical research
+> and feature matrix, not the live TODO tracker. The authoritative execution
+> state is `NEEDS_TODO_REGISTER.md` (TODOs 01–26 complete) and
+> `docs/testing/NEEDS_VERIFICATION_REPORT.md`. Many items marked ⬜ below
+> (gig packages, milestones/escrow, arbitration, trial vetting, workrooms,
+> timesheets, matching/availability, cost guides, job alerts, provider
+> directory/saves, private signed attachments, shortlisting, pg_trgm) have
+> since shipped and are test-pinned. Treat unmarked rows here as candidates
+> for a new scoped TODO, not as verified gaps.
+>
 > Status legend: ✅ IMPLEMENTED AND VERIFIED · 🔶 PARTIALLY IMPLEMENTED ·
 > ⬜ NOT IMPLEMENTED. Every ⬜ item below becomes a TODO with tests before
 > it may claim completeness. No fabricated data, transactions, or reviews —

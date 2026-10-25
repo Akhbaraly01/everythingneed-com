@@ -3,11 +3,13 @@
 namespace Modules\Needs\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Core\Services\Contracts\SignedStorageServiceInterface;
 use Core\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Needs\Entities\NeedCategory;
 use Modules\Needs\Entities\NeedOffer;
@@ -157,7 +159,8 @@ class NeedRequestController extends Controller
             'location' => 'nullable|string|max:255',
             'preferred_date' => 'nullable|date',
             'deadline' => 'nullable|date|after_or_equal:today',
-            'attachments' => 'nullable|array',
+            'attachments' => 'nullable|array|max:10',
+            'attachments.*' => 'nullable|string|max:500',
             'images' => 'nullable|array|max:10',
             'images.*' => 'nullable|string|max:500',
             'service_requirements' => 'nullable|string|max:5000',
@@ -186,6 +189,14 @@ class NeedRequestController extends Controller
             'selected_add_on_indexes' => 'nullable|array|max:10',
             'selected_add_on_indexes.*' => 'integer|min:0|max:9',
         ]);
+
+        if ($attachmentError = $this->attachmentSourceError(
+            (array) ($validated['images'] ?? []),
+            (array) ($validated['attachments'] ?? []),
+            (string) $request->user()->id,
+        )) {
+            return response()->json(['message' => $attachmentError], 422);
+        }
 
         // TODO 07 idempotent submission: a retried POST with the same key
         // returns the original row (no duplicate, no extra audit event).
@@ -406,6 +417,8 @@ class NeedRequestController extends Controller
             'preferred_time_window' => 'sometimes|nullable|string|max:120',
             'images' => 'sometimes|nullable|array|max:10',
             'images.*' => 'nullable|string|max:500',
+            'attachments' => 'sometimes|nullable|array|max:10',
+            'attachments.*' => 'nullable|string|max:500',
             'service_requirements' => 'sometimes|nullable|string|max:5000',
             'delivery_requirements' => 'sometimes|nullable|string|max:5000',
             'notes' => 'sometimes|nullable|string|max:5000',
@@ -414,6 +427,14 @@ class NeedRequestController extends Controller
             'invited_provider_ids' => 'sometimes|nullable|array|max:50',
             'invited_provider_ids.*' => 'uuid|exists:users,id',
         ]);
+
+        if ($attachmentError = $this->attachmentSourceError(
+            (array) ($validated['images'] ?? []),
+            (array) ($validated['attachments'] ?? []),
+            (string) $request->user()->id,
+        )) {
+            return response()->json(['message' => $attachmentError], 422);
+        }
 
         $categoryId = array_key_exists('category_id', $validated) ? $validated['category_id'] : $needRequest->category_id;
         $schema = [];
@@ -897,6 +918,15 @@ class NeedRequestController extends Controller
 
         $data = $needRequest->toArray();
 
+        // Private attachments stay path-addressed on write; every read mints
+        // fresh signed URLs. Owners also receive the raw sources so the edit
+        // form round-trips paths instead of persisting an expiring URL.
+        if ($isOwner || $isAdmin) {
+            $data['image_sources'] = $data['images'] ?? [];
+            $data['attachment_sources'] = $data['attachments'] ?? [];
+        }
+        $data = $this->resolveAttachmentUrls($data);
+
         // Spec S12 timeline (transition history) for everyone who can view.
         $data['timeline'] = ($data['events'] ?? []) ?? [];
 
@@ -1161,6 +1191,64 @@ class NeedRequestController extends Controller
                 'request' => $needRequest->fresh(),
                 'accepted_offer' => $offer->fresh(),
             ],
+        ]);
+    }
+
+    /**
+     * TODO 12 shortlisting: the requester flags competing pending offers for
+     * closer comparison. Purely a bookmark — it never accepts, rejects or
+     * notifies as a decision; the provider only learns they were shortlisted.
+     */
+    public function shortlistOffer(Request $request, string $id, string $offerId): JsonResponse
+    {
+        $needRequest = NeedRequest::where('id', $id)
+            ->where(fn ($q) => $q->where('user_id', $request->user()->id))
+            ->first();
+
+        if (! $needRequest && $this->isAdmin($request)) {
+            $needRequest = NeedRequest::find($id);
+        }
+
+        if (! $needRequest) {
+            return response()->json(['message' => 'Request not found'], 404);
+        }
+
+        $offer = NeedOffer::where('id', $offerId)
+            ->where('need_request_id', $id)
+            ->first();
+
+        if (! $offer) {
+            return response()->json(['message' => 'Offer not found'], 404);
+        }
+
+        if ($offer->status !== NeedOffer::STATUS_PENDING) {
+            return response()->json(['message' => "Only pending offers can be shortlisted ('{$offer->status}')"], 422);
+        }
+
+        $shortlisted = $offer->shortlisted_at === null;
+        $offer->update(['shortlisted_at' => $shortlisted ? now() : null]);
+
+        $this->record(
+            $needRequest,
+            $needRequest->status,
+            $needRequest->status,
+            $shortlisted ? 'shortlist_offer' : 'unshortlist_offer',
+            "Offer {$offer->id} " . ($shortlisted ? 'shortlisted' : 'removed from shortlist')
+        );
+
+        if ($shortlisted) {
+            $this->notifications->notify(
+                (string) $offer->provider_id,
+                'You were shortlisted',
+                "Your offer on '{$needRequest->title}' is on the shortlist.",
+                'need_offer_shortlisted',
+                $needRequest->id
+            );
+        }
+
+        return response()->json([
+            'message' => $shortlisted ? 'Offer shortlisted' : 'Offer removed from shortlist',
+            'data' => $offer->fresh(),
         ]);
     }
 
@@ -1600,6 +1688,71 @@ class NeedRequestController extends Controller
             'message' => $message,
             'data' => $needRequest->fresh(),
         ]);
+    }
+
+    /**
+     * Accept either a legacy public URL (already-uploaded requests) or a
+     * private path inside the caller's own needs/ scope. Anything else is a
+     * forged reference and is refused before persistence.
+     */
+    private function attachmentSourceError(array $images, array $attachments, string $userId): ?string
+    {
+        foreach (array_merge($images, $attachments) as $value) {
+            if (! is_string($value) || $value === '') {
+                return 'One attachment reference is invalid';
+            }
+
+            if (preg_match('#^(https?://|/)#i', $value)) {
+                continue;
+            }
+
+            if (str_contains($value, '..')
+                || ! str_starts_with($value, 'needs/'.$userId.'/')
+                || ! preg_match('#^needs/'.preg_quote($userId, '#').'/[A-Za-z0-9._-]+$#', $value)) {
+                return 'One attachment does not belong to you';
+            }
+
+            if (! Storage::disk('local')->exists($value)) {
+                return 'One attachment is missing';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Convert stored private paths into short-lived signed URLs for display.
+     * Public URLs from the legacy uploader pass through untouched.
+     */
+    private function resolveAttachmentUrls(array $data): array
+    {
+        foreach (['images', 'attachments'] as $key) {
+            $values = $data[$key] ?? null;
+            if (! is_array($values) || $values === []) {
+                continue;
+            }
+
+            $data[$key] = array_map(function ($value) {
+                if (! is_string($value)
+                    || ! str_starts_with($value, 'needs/')
+                    || str_contains($value, '..')
+                    || ! Storage::disk('local')->exists($value)) {
+                    return $value;
+                }
+
+                return app(SignedStorageServiceInterface::class)->generateSignedUrl(
+                    $value,
+                    'local',
+                    30,
+                    [
+                        'entity_type' => 'need_attachment',
+                        'performed_by' => auth('sanctum')->id(),
+                    ],
+                );
+            }, $values);
+        }
+
+        return $data;
     }
 
     private function record(NeedRequest $needRequest, ?string $from, string $to, string $action, ?string $note = null): void

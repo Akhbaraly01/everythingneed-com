@@ -167,4 +167,36 @@ class NeedRequestLifecycleTest extends TestCase
         $this->putJson("/api/need-requests/{$id}", ['title' => 'Too late'])
             ->assertStatus(422);
     }
+
+    public function test_edit_can_clear_optional_fields_and_attachments(): void
+    {
+        $category = $this->category();
+        $this->actingAsUser();
+
+        $id = $this->postJson('/api/need-requests', $this->payload($category, [
+            'save_as_draft' => true,
+            'notes' => 'Temporary note',
+            'budget_min' => 100,
+            'budget_max' => 200,
+            'images' => ['https://example.com/before.jpg'],
+            'attachments' => ['https://example.com/brief.pdf'],
+        ]))->assertStatus(201)->json('data.id');
+
+        // The edit form sends null/[] for emptied fields; the server must
+        // persist the clear instead of silently keeping old values.
+        $this->putJson("/api/need-requests/{$id}", [
+            'notes' => null,
+            'budget_min' => null,
+            'budget_max' => null,
+            'images' => [],
+            'attachments' => [],
+        ])->assertOk();
+
+        $row = NeedRequest::findOrFail($id);
+        $this->assertNull($row->notes);
+        $this->assertNull($row->budget_min);
+        $this->assertNull($row->budget_max);
+        $this->assertEquals([], $row->images);
+        $this->assertEquals([], $row->attachments);
+    }
 }

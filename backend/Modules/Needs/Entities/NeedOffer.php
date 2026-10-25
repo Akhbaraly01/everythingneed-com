@@ -25,12 +25,14 @@ class NeedOffer extends Model
         'terms',
         'expires_at',
         'revision_no',
+        'shortlisted_at',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'expires_at' => 'datetime',
         'revision_no' => 'integer',
+        'shortlisted_at' => 'datetime',
     ];
 
     public function request()

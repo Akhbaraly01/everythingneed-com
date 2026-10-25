@@ -5,6 +5,7 @@ import { Button } from '@/components/shared/Button';
 import { formatPrice } from '@/lib/currency';
 import { ArrowLeft, Upload, X, FileText, Package } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ProviderPicker } from '@/components/needs/ProviderPicker';
 import { useLanguage } from '@/lib/use-language';
 import type { NeedCategory, NeedCategoryFormField } from '@/types';
 
@@ -28,6 +29,7 @@ interface PackageNudge {
 
 interface UploadedFile {
     url: string;
+    path?: string;
     name: string;
 }
 
@@ -76,7 +78,9 @@ export default function NeedsRequest() {
         service_requirements: '',
         delivery_requirements: '',
         notes: '',
+        visibility: 'public',
     });
+    const [invitedProviderIds, setInvitedProviderIds] = useState<string[]>([]);
     const [images, setImages] = useState<UploadedFile[]>([]);
     const [documents, setDocuments] = useState<UploadedFile[]>([]);
     const [uploading, setUploading] = useState(false);
@@ -141,6 +145,17 @@ export default function NeedsRequest() {
             })
             .catch(() => setError('Could not load the listing package you chose — pick it again from the deal.'));
     }, []);
+
+    // Provider directory "Invite to a need": preselect an invite-only need.
+    const inviteBoot = useRef(false);
+    useEffect(() => {
+        if (editId || inviteBoot.current) return;
+        const invite = new URLSearchParams(window.location.search).get('invite');
+        if (!invite) return;
+        inviteBoot.current = true;
+        setForm((f) => ({ ...f, visibility: 'invite_only' }));
+        setInvitedProviderIds([invite]);
+    }, [editId]);
 
     useEffect(() => {
         api.get<{ data: NeedCategory[] }>('/api/need-categories')
@@ -265,7 +280,28 @@ export default function NeedsRequest() {
                     service_requirements: str(n.service_requirements),
                     delivery_requirements: str(n.delivery_requirements),
                     notes: str(n.notes),
+                    visibility: str(n.visibility) === 'invite_only' ? 'invite_only' : 'public',
                 }));
+                setInvitedProviderIds(
+                    Array.isArray(n.invited_provider_ids)
+                        ? (n.invited_provider_ids as unknown[]).map(String)
+                        : [],
+                );
+                const uploads = (sources: unknown, resolved: unknown): UploadedFile[] => {
+                    const raw = Array.isArray(sources) ? sources : Array.isArray(resolved) ? resolved : [];
+                    const urls = Array.isArray(resolved) ? resolved : [];
+                    return raw.map((value, index) => {
+                        const path = typeof value === 'string' ? value : '';
+                        const url = typeof urls[index] === 'string' ? String(urls[index]) : path;
+                        return {
+                            path,
+                            url,
+                            name: path.split('/').pop() ?? 'Attachment',
+                        };
+                    });
+                };
+                setImages(uploads(n.image_sources, n.images));
+                setDocuments(uploads(n.attachment_sources, n.attachments));
                 const a = n.answers as Record<string, unknown> | null;
                 if (a && typeof a === 'object') {
                     editBoot.current = true;
@@ -299,8 +335,8 @@ export default function NeedsRequest() {
             for (const file of Array.from(files)) {
                 const fd = new FormData();
                 fd.append('file', file);
-                fd.append('folder', bucket === 'image' ? 'need-images' : 'need-documents');
-                const res = await api.post<{ data: { url: string; name: string } }>('/api/upload', fd);
+                fd.append('kind', bucket);
+                const res = await api.post<{ data: UploadedFile }>('/api/needs/attachments', fd);
                 const entry = res.data;
                 if (bucket === 'image') setImages((prev) => [...prev, entry]);
                 else setDocuments((prev) => [...prev, entry]);
@@ -321,36 +357,49 @@ export default function NeedsRequest() {
             setError('A title is required.');
             return;
         }
+        if (form.visibility === 'invite_only' && invitedProviderIds.length === 0) {
+            setError('Choose at least one provider to invite, or make the request public.');
+            return;
+        }
         setSubmitting(true);
         setError(null);
         try {
             const num = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
+            // Editing must be able to CLEAR a field. On create an empty value
+            // is omitted (DB default wins); on edit it is sent as null/[] so
+            // the server does not silently keep the previous value.
+            const clearing = Boolean(editId);
+            const optional = (v: string) => (v.trim() !== '' ? v : clearing ? null : undefined);
+            const optionalNumber = (v: string) => num(v) ?? (clearing ? null : undefined);
             const payload = {
                 title: form.title,
                 description: form.description || form.title,
-                category_id: form.category_id || undefined,
-                subcategory: form.subcategory || undefined,
-                quantity: num(form.quantity),
-                budget_min: num(form.budget_min),
-                budget_max: num(form.budget_max),
+                category_id: optional(form.category_id),
+                subcategory: optional(form.subcategory),
+                quantity: optionalNumber(form.quantity),
+                budget_min: optionalNumber(form.budget_min),
+                budget_max: optionalNumber(form.budget_max),
                 currency: form.currency,
                 pricing_basis: form.pricing_basis,
-                country: form.country || undefined,
-                state: form.state || undefined,
-                lga: form.lga || undefined,
-                city: form.city || undefined,
-                location: form.location || undefined,
-                is_remote: form.is_remote || undefined,
-                preferred_date: form.preferred_date || undefined,
-                deadline: form.deadline || undefined,
-                is_asap: form.is_asap || undefined,
-                preferred_time_window: form.preferred_time_window || undefined,
-                service_requirements: form.service_requirements || undefined,
-                delivery_requirements: form.delivery_requirements || undefined,
-                notes: form.notes || undefined,
-                images: images.length > 0 ? images.map((i) => i.url) : undefined,
-                answers: Object.keys(answers).length > 0 ? answers : undefined,
-                attachments: documents.length > 0 ? documents.map((d) => d.url) : undefined,
+                country: optional(form.country),
+                state: optional(form.state),
+                lga: optional(form.lga),
+                city: optional(form.city),
+                location: optional(form.location),
+                is_remote: form.is_remote || clearing ? form.is_remote : undefined,
+                preferred_date: optional(form.preferred_date),
+                deadline: optional(form.deadline),
+                is_asap: form.is_asap || clearing ? form.is_asap : undefined,
+                preferred_time_window: optional(form.preferred_time_window),
+                service_requirements: optional(form.service_requirements),
+                delivery_requirements: optional(form.delivery_requirements),
+                notes: optional(form.notes),
+                visibility: form.visibility,
+                invited_provider_ids:
+                    form.visibility === 'invite_only' ? invitedProviderIds : clearing ? [] : undefined,
+                images: images.length > 0 ? images.map((i) => i.path ?? i.url) : clearing ? [] : undefined,
+                answers: Object.keys(answers).length > 0 ? answers : clearing ? {} : undefined,
+                attachments: documents.length > 0 ? documents.map((d) => d.path ?? d.url) : clearing ? [] : undefined,
                 selected_listing_id: linkedListing?.id,
                 selected_package_index: linkedListing?.package_index ?? undefined,
                 selected_add_on_indexes:
@@ -705,14 +754,51 @@ export default function NeedsRequest() {
                         </div>
                     </div>
 
-                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-700 dark:bg-gray-700/40">
-                        <h2 className="font-semibold text-gray-900 dark:text-white">{t('needs.visibility', { defaultValue: 'Who can see this request?' })}</h2>
+                    <fieldset className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-700 dark:bg-gray-700/40">
+                        <legend className="font-semibold text-gray-900 dark:text-white">
+                            {t('needs.visibility', { defaultValue: 'Who can see this request?' })}
+                        </legend>
                         <p className="mt-1 text-xs text-gray-500">
-                            Published requests are visible to eligible providers, who may then
-                            see the description, location area, budget and schedule. Your exact
-                            home address and contact details are never shown publicly.
+                            Your exact home address and contact details are never shown publicly.
                         </p>
-                    </div>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                            <label className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${form.visibility === 'public' ? 'border-indigo-400 bg-white dark:border-indigo-600 dark:bg-gray-800' : 'border-gray-200 bg-white/60 dark:border-gray-700 dark:bg-gray-800/60'}`}>
+                                <input
+                                    type="radio"
+                                    name="need-visibility"
+                                    value="public"
+                                    checked={form.visibility === 'public'}
+                                    onChange={() => setForm((f) => ({ ...f, visibility: 'public' }))}
+                                    className="mt-0.5 h-4 w-4"
+                                />
+                                <span>
+                                    <span className="block font-medium text-gray-900 dark:text-white">Public marketplace</span>
+                                    <span className="block text-xs text-gray-500">Any eligible provider can find and bid on it.</span>
+                                </span>
+                            </label>
+                            <label className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${form.visibility === 'invite_only' ? 'border-indigo-400 bg-white dark:border-indigo-600 dark:bg-gray-800' : 'border-gray-200 bg-white/60 dark:border-gray-700 dark:bg-gray-800/60'}`}>
+                                <input
+                                    type="radio"
+                                    name="need-visibility"
+                                    value="invite_only"
+                                    checked={form.visibility === 'invite_only'}
+                                    onChange={() => setForm((f) => ({ ...f, visibility: 'invite_only' }))}
+                                    className="mt-0.5 h-4 w-4"
+                                />
+                                <span>
+                                    <span className="block font-medium text-gray-900 dark:text-white">Invitation only</span>
+                                    <span className="block text-xs text-gray-500">Only providers you choose can see and bid.</span>
+                                </span>
+                            </label>
+                        </div>
+                        {form.visibility === 'invite_only' && (
+                            <ProviderPicker
+                                selected={invitedProviderIds}
+                                onChange={setInvitedProviderIds}
+                                categoryId={form.category_id || undefined}
+                            />
+                        )}
+                    </fieldset>
 
                     {reviewing && (
                         <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-900/20" role="region" aria-label="Review your request">
@@ -726,6 +812,7 @@ export default function NeedsRequest() {
                                 {Object.keys(answers).length > 0 && (
                                     <div><dt className="inline font-medium">Answers: </dt><dd className="inline">{schema.filter((f) => answers[f.key]).map((f) => `${f.label}: ${answers[f.key]}`).join(' · ')}</dd></div>
                                 )}
+                                <div><dt className="inline font-medium">Visibility: </dt><dd className="inline">{form.visibility === 'invite_only' ? `Invitation only (${invitedProviderIds.length} invited)` : 'Public marketplace'}</dd></div>
                                 <div><dt className="inline font-medium">Attachments: </dt><dd className="inline">{images.length} image(s), {documents.length} document(s)</dd></div>
                             </dl>
                         </div>
@@ -773,6 +860,10 @@ export default function NeedsRequest() {
                                 onClick={() => {
                                     if (!form.title.trim()) {
                                         setError('A title is required.');
+                                        return;
+                                    }
+                                    if (form.visibility === 'invite_only' && invitedProviderIds.length === 0) {
+                                        setError('Choose at least one provider to invite, or make the request public.');
                                         return;
                                     }
                                     setError(null);

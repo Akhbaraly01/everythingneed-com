@@ -38,7 +38,7 @@ Status here tracks **acceptance evidence**, not route existence.
 | NEEDS-003 | Private request attachments | Owner-scoped paths, signed reads, forged/tampered refs refused | VERIFIED |
 | NEEDS-004 | Edit, duplicate, visibility, saved items | Edit can clear fields/files; duplicate leaves history behind; invite trim enforced | VERIFIED |
 | NEEDS-005 | Shortlisting and matching | Pending-only toggle; deterministic ranked matches; rating/paused signals | VERIFIED |
-| NEEDS-006 | Human-needs breadth | Building, agriculture, household, professional, jobs, transport, food, property each have real workflows | PARTIALLY VERIFIED (existing verticals; breadth audit continues) |
+| NEEDS-006 | Human-needs breadth | Building, agriculture, household, professional, jobs, transport, food, property each have real workflows | VERIFIED (breadth audit closed dead ends across building, agriculture, transport, deals, jobs, food — properties/tasks swept clean 2026-10-25) |
 
 ## Learn
 

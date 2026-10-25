@@ -102,6 +102,8 @@ class HomePageController extends Controller
             'healthcareCards' => $this->healthcareCards(),
             'topExperts' => $this->topExperts(),
             'cartCount' => $this->cartCount(),
+            // Complete per-vertical payload: a rail is hidden when its real
+            // row set is empty; nothing is fabricated.
             'sections' => $this->sections(),
             // Spec 88/17: crawlable head data (honest vertical list only).
             'seo' => [
@@ -126,7 +128,7 @@ class HomePageController extends Controller
                     ->value('value');
             });
 
-            $size = (int) ($value ?? 12);
+            $size = (int) ($value ?? 20);
 
             return max(4, min(48, $size));
         } catch (\Throwable) {
@@ -517,7 +519,8 @@ class HomePageController extends Controller
     private function learningCards(): array
     {
         try {
-            return Course::orderByDesc('created_at')
+            return Course::published()
+                ->orderByDesc('created_at')
                 ->limit(4)
                 ->get()
                 ->map(fn (Course $course) => [
@@ -538,11 +541,6 @@ class HomePageController extends Controller
         }
     }
 
-    /**
-     * Top available doctors mapped to marketplace card shape.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     /**
      * Healthcare spotlight: available doctors plus live community aid
      * requests (spec H-C) so the health vertical surfaces the Aid surface
@@ -588,13 +586,14 @@ class HomePageController extends Controller
             foreach ($aids as $aid) {
                 $raised = (float) $aid->raised_amount;
                 $goal = (float) $aid->goal_amount;
+                $images = is_array($aid->images) ? $aid->images : [];
                 $cards[] = [
                     'id' => $aid->id,
                     'name' => $aid->title,
                     'price' => $goal,
                     'originalPrice' => null,
                     'rating' => null,
-                    'image' => null,
+                    'image' => is_string($images[0] ?? null) && $images[0] !== '' ? $images[0] : null,
                     'category' => 'Community Aid',
                     'vendor' => null,
                     'type' => 'healthcare',
