@@ -67,4 +67,50 @@ class AuditMiddlewareTest extends TestCase
 
         $this->assertEquals(0, DB::table('audit_logs')->count());
     }
+
+    /**
+     * ADMIN-001A: a real API client (Authorization: Bearer — not actingAs,
+     * which pre-seeds the guard) must still be audited. The audit middleware
+     * runs globally but resolves the user only after the route pipeline has
+     * authenticated it, so this pins that timing contract end-to-end for the
+     * can:-gated admin bucket (CMS write).
+     */
+    public function test_bearer_token_admin_write_is_audited(): void
+    {
+        $admin = $this->createAdmin();
+        $token = $admin->createToken('admin-audit-probe')->plainTextToken;
+
+        $this->withToken($token)
+            ->postJson('/api/admin/cms/pages', ['title' => 'Bearer audit probe '.uniqid()])
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'entity_type' => 'api_request',
+            'entity_id' => 'api/admin/cms/pages',
+            'performed_by' => $admin->id,
+            'action' => 'POST api/admin/cms/pages',
+        ]);
+    }
+
+    /** ADMIN-001A: same contract on the user plane (authenticated learn post). */
+    public function test_bearer_token_user_write_is_audited(): void
+    {
+        $user = $this->createUser();
+        $token = $user->createToken('user-audit-probe')->plainTextToken;
+
+        $this->withToken($token)
+            ->postJson('/api/learn/posts', [
+                'title' => 'Composting basics',
+                'content' => 'Turn kitchen waste into garden gold in 30 days.',
+                'category' => 'agriculture',
+            ])
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'entity_type' => 'api_request',
+            'entity_id' => 'api/learn/posts',
+            'performed_by' => $user->id,
+            'action' => 'POST api/learn/posts',
+        ]);
+    }
 }

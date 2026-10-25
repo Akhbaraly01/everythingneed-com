@@ -47,7 +47,6 @@ class ModuleDependencyTest extends TestCase
         'Modules/Healthcare/Actions/CompleteConsultation.php' => ['Modules\Pharmacy\Entities'],
         'Modules/Healthcare/Http/Controllers/AidController.php' => ['Modules\Payments\Services'],
         'Modules/Healthcare/Http/Controllers/AppointmentController.php' => ['Modules\Payments\Services'],
-        'Modules/Healthcare/Http/Controllers/DoctorController.php' => ['Modules\Experts\Entities'],
         'Modules/Healthcare/Http/Controllers/LabController.php' => ['Modules\Payments\Services'],
         'Modules/Hotels/Http/Controllers/HotelController.php' => ['Modules\Payments\Services'],
         'Modules/Inventory/Http/Controllers/StockController.php' => ['Modules\Products\Entities', 'Modules\Vendors\Entities'],

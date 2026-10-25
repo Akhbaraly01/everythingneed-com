@@ -3,6 +3,17 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-25 (cycle 007 — admin/RBAC sweep `ADMIN-001A` + `SEC-003` + `PAY-004`)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test tests/Feature/Products tests/Feature/Security/TableGatewayWritePolicyTest.php tests/Feature/Journeys/DomainJourneysTest.php tests/Feature/Architecture/ModuleDependencyTest.php` | Adopted waiting batch incl. restored `HomeFeedTest` (2 tests of a live endpoint the 10-22 tree had deleted), media contract test, health-ticket booking-field strip, availability-publish fix, dependency-allowance cleanup | **61 passed / 292 assertions** |
+| `npx playwright test e2e/admin.spec.ts e2e/marketplace-header.spec.ts --workers=1` | Device image/video upload e2e (crafted MP4 + canvas JPEG → `/api/upload` → persistence → GET 200), returns+fulfilment logins (kojo added), gallery, console pages; mobile-nav drawer suite ×3 viewports | **31 passed / 14 skipped (admin desktop-only by design) / 6.9m** |
+| `php artisan test tests/Feature/Security/AuthorizationCoverageTest.php tests/Feature/Admin/AuditMiddlewareTest.php tests/Feature/Security/ObjectLevelAuthzProbeTest.php` | ADMIN-001A: 4 new sweeps (admin read gates, web /admin gates, route tokens ⊆ CATALOG, can:-abilities → policy → CATALOG) + 2 real-bearer audit probes; SEC-003: 5 object-level probe groups (home admin, doctor availability, provider onboarding + guests, directory PII) | **18 passed / 109 assertions** (first ObjectLevel run 2 failed: actingAs-persistence made "guest" probes run as the user — moved to own method; raw rules count included soft-deleted rows — scoped with `whereNull('deleted_at')`) |
+| `php artisan test tests/Feature/Payments tests/Feature/Orders tests/Feature/WaveH/WaveHPaymentsTest.php tests/Feature/Api/ApiHardeningTest.php tests/Feature/Journeys/AdminOrderRefundJourneyTest.php tests/Feature/Admin/AdminOrderStateMachineTest.php` | PAY-004 part 1: charge/deposit/withdraw/transfer idempotency, refund request + double-review guard, order idempotency keys, webhook signature + replay-window, refund journey, state-machine terminality | **129 passed / 472 assertions** |
+| `php artisan test tests/Feature/Wallet tests/Feature/Journeys/WalletJourneyTest.php tests/Feature/WaveI/WaveIWalletKycTest.php` | PAY-004 part 2: wallet ops + holds idempotency + capture-twice guard, reconcile, KYC-gated withdraw/transfer, ledger-scoped reads | **71 passed / 230 assertions** |
+| Temp PHP source scan (CATALOG tokens vs app/Core/Modules/routes/resources/js) | `PermissionSeeder::CATALOG` referenced-ness inventory | **216 tokens; 149 referenced; 67 referenced nowhere** (→ backlog `ADMIN-001B`) |
+
 ## 2026-10-25 (cycle 006 — non-video lessons `LEARN-003A`)
 
 | Command | Scope | Result |

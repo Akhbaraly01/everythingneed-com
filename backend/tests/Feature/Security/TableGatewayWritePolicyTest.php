@@ -187,7 +187,7 @@ class TableGatewayWritePolicyTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_gateway_strips_status_on_health_ticket_insert(): void
+    public function test_gateway_strips_status_and_booking_fields_on_health_ticket_insert(): void
     {
         $patient = $this->actingAsUser();
 
@@ -195,14 +195,33 @@ class TableGatewayWritePolicyTest extends TestCase
             ->postJson('/api/db/health_tickets', [
                 'ticket_number' => 'HT-GW-INSERT-1',
                 'symptoms' => 'headache',
-                'status' => 'completed',           // must be stripped
-                'doctor_id' => (string) Str::uuid(), // legitimate booking field
+                'status' => 'completed',                    // must be stripped
+                'doctor_id' => (string) Str::uuid(),        // booking fields must be stripped
+                'appointment_date' => now()->addDay()->toDateString(),
+                'appointment_time' => '09:00',
+                'consultation_type' => 'video',
+                'consultation_fee' => 0,
+                'is_random_assignment' => true,
+                'slot_capacity' => 2,
+                'appointment_start_at' => now()->addDay()->setTime(9, 0),
+                'appointment_end_at' => now()->addDay()->setTime(9, 30),
+                'appointment_timezone' => 'UTC',
             ]);
 
         $res->assertCreated();
         $row = DB::table('health_tickets')->where('id', $res->json('data.id'))->first();
         $this->assertSame('pending', $row->status, 'DB default applies — client cannot pick insert status');
         $this->assertSame($patient->id, $row->patient_id, 'ownership forced server-side');
+        $this->assertNull($row->doctor_id, 'booking doctor is chosen only by BookAppointment');
+        $this->assertNull($row->appointment_date, 'booking slot is written only by BookAppointment');
+        $this->assertNull($row->appointment_time, 'booking slot is written only by BookAppointment');
+        $this->assertNull($row->consultation_type, 'consultation type is set only through booking');
+        $this->assertNull($row->consultation_fee, 'fee is derived server-side by BookAppointment');
+        $this->assertFalse((bool) $row->is_random_assignment, 'assignment mode is not client-writable');
+        $this->assertSame(1, (int) $row->slot_capacity, 'capacity defaults to 1 and is never client-writable');
+        $this->assertNull($row->appointment_start_at, 'interval start is written only by BookAppointment');
+        $this->assertNull($row->appointment_end_at, 'interval end is written only by BookAppointment');
+        $this->assertNull($row->appointment_timezone, 'timezone is written only by BookAppointment');
     }
 
     // ── Learn posts: counters / featured / status ───────────────────

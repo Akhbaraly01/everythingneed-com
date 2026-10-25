@@ -12,11 +12,13 @@ const SUPER = { email: 'super@everythingneed.com', passwords: ['password', 'Pass
 const CUSTOMER = { email: 'user@everythingneed.com', passwords: ['Password1', 'password'] };
 // Seeded vendors: admin@ owns TechStore (electronics), cs@ owns FashionHub
 // (clothing, factory password 'password' - cs@ is outside TestUsersSeeder),
-// vendor@ owns the placeholder store. The purchased product's vendor decides
-// which one can fulfil - try all three (matrix-style password fallbacks).
+// kojo.farmer@ owns Kojo Organic Farms (agriculture, 'password'), vendor@
+// owns the placeholder store. The purchased product's vendor decides which
+// one can fulfil - try all four (matrix-style password fallbacks).
 const FULFILMENT_LOGINS = [
     { email: 'admin@everythingneed.com', passwords: ['Password1', 'password'] },
     { email: 'cs@everythingneed.com', passwords: ['password', 'Password1'] },
+    { email: 'kojo.farmer@everythingneed.com', passwords: ['password', 'Password1'] },
     { email: 'vendor@everythingneed.com', passwords: ['Password1', 'password'] },
 ];
 
@@ -302,6 +304,117 @@ test('super admin manages the product gallery: append, reorder, promote, remove'
     expect(created, 'created product is on the first page').toBeTruthy();
     expect(created!.image_url).toBe(g2);
     expect(created!.images ?? []).toEqual([g3]);
+
+    // Cleanup: archive the fixture product.
+    const token = await apiLogin(request, SUPER);
+    await request.delete(`/api/products/${created!.id}`, { headers: bearer(token) });
+});
+
+/** Structurally valid ISO-BMFF header (sniffs as video/mp4 server-side). */
+function craftMp4Fixture(): Buffer {
+    const ftyp = Buffer.alloc(24);
+    ftyp.writeUInt32BE(24, 0);
+    ftyp.write('ftypisom', 4, 'ascii');
+    ftyp.writeUInt32BE(512, 12);
+    ftyp.write('isomiso2', 16, 'ascii');
+
+    const free = Buffer.alloc(16);
+    free.writeUInt32BE(16, 0);
+    free.write('free', 4, 'ascii');
+
+    const mdat = Buffer.alloc(72);
+    mdat.writeUInt32BE(72, 0);
+    mdat.write('mdat', 4, 'ascii');
+
+    return Buffer.concat([ftyp, free, mdat]);
+}
+
+/** Random-noise JPEG (defeats compression -> multi-KB source photo). */
+async function generateBigJpeg(page: import('@playwright/test').Page): Promise<Buffer> {
+    const base64 = await page.evaluate(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 2600;
+        canvas.height = 1900;
+        const ctx = canvas.getContext('2d')!;
+        const image = ctx.createImageData(canvas.width, canvas.height);
+        for (let i = 0; i < image.data.length; i += 4) {
+            image.data[i] = Math.floor(Math.random() * 256);
+            image.data[i + 1] = Math.floor(Math.random() * 256);
+            image.data[i + 2] = Math.floor(Math.random() * 256);
+            image.data[i + 3] = 255;
+        }
+        ctx.putImageData(image, 0, 0);
+        return canvas.toDataURL('image/jpeg', 0.98).split(',')[1];
+    });
+    return Buffer.from(base64, 'base64');
+}
+
+test('super admin adds a product uploading image and video files from the device', async ({
+    page,
+    request,
+}) => {
+    const name = `E2E Media Product ${Date.now()}`;
+
+    await webLogin(page, SUPER, '/admin/dashboard');
+    await page.goto('/admin/products', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Manage Products' }).first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add Product' }).click();
+    await page.locator('#product-name').fill(name);
+    const vendorValue = await page.locator('#product-vendor option').nth(1).getAttribute('value');
+    expect(vendorValue, 'at least one vendor is seeded').toBeTruthy();
+    await page.locator('#product-vendor').selectOption(vendorValue!);
+    await page.locator('#product-category').fill('electronics');
+    await page.locator('#product-price').fill('34.99');
+    await page.locator('#product-stock').fill('4');
+
+    // Main image: device file -> client-side compression -> POST /api/upload.
+    const imageUploaded = page.waitForResponse(
+        (response) => response.url().includes('/api/upload') && response.request().method() === 'POST',
+        { timeout: 60_000 },
+    );
+    await page.getByTestId('admin-product-image-input').setInputFiles({
+        name: 'e2e-admin-product.jpg',
+        mimeType: 'image/jpeg',
+        buffer: await generateBigJpeg(page),
+    });
+    const imageResponse = await imageUploaded;
+    expect(imageResponse.status()).toBe(201);
+    const imageUrl = (await imageResponse.json()).data.url as string;
+    expect(imageUrl).toMatch(/\/storage\/uploads\/.*\.(jpg|jpeg|webp)$/);
+    await expect(page.getByTestId('admin-product-image-replace')).toBeVisible({ timeout: 30_000 });
+
+    // Product video: device file (small clip passes through compression).
+    const videoUploaded = page.waitForResponse(
+        (response) => response.url().includes('/api/upload') && response.request().method() === 'POST',
+        { timeout: 60_000 },
+    );
+    await page.getByTestId('admin-product-video-input').setInputFiles({
+        name: 'e2e-admin-product.mp4',
+        mimeType: 'video/mp4',
+        buffer: craftMp4Fixture(),
+    });
+    const videoResponse = await videoUploaded;
+    expect(videoResponse.status()).toBe(201);
+    const videoUrl = (await videoResponse.json()).data.url as string;
+    expect(videoUrl).toMatch(/\/storage\/uploads\/.*\.mp4$/);
+    await expect(page.getByTestId('admin-product-video-replace')).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('button', { name: 'Create Product' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 20_000 });
+
+    // API ground truth: both uploaded URLs persisted on the fresh row.
+    const list = await (await request.get('/api/products?per_page=5')).json();
+    const created = (
+        list.data as Array<{ id: string; name: string; image_url: string | null; video_url: string | null }>
+    ).find((p) => p.name === name);
+    expect(created, 'created product is on the first page').toBeTruthy();
+    expect(created!.image_url).toBe(imageUrl);
+    expect(created!.video_url).toBe(videoUrl);
+
+    // Both stored files actually serve from the public disk.
+    expect((await request.get(imageUrl)).status()).toBe(200);
+    expect((await request.get(videoUrl)).status()).toBe(200);
 
     // Cleanup: archive the fixture product.
     const token = await apiLogin(request, SUPER);

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Security;
 
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Route;
+use Modules\Admin\Policies\AdminPolicy;
 use Tests\TestCase;
 
 /**
@@ -15,6 +17,16 @@ use Tests\TestCase;
  *     allowlist of intentionally public endpoints (auth flows, payment
  *     webhooks, newsletter, throttled AI assistant).
  *  3. Guest hits on a role-gated admin route answer 401 (no silent pass).
+ *  4. (ADMIN-001A) Every admin READ route — api/admin GET/HEAD and the
+ *     server-rendered /admin console pages — carries an authorization
+ *     gate too (the console shell's admin.access counts as one).
+ *  5. (ADMIN-001A) Every permission token referenced by any route gate
+ *     exists in PermissionSeeder::CATALOG — a typo'd or retired token
+ *     would silently never be grantable.
+ *  6. (ADMIN-001A) Every `can:` ability used on an admin route resolves
+ *     to an AdminPolicy method, and that method (bar the documented
+ *     viewDashboard exemption) delegates to catalog permissions only —
+ *     so the can:-gated bucket is permission-enforced, not a bypass.
  */
 class AuthorizationCoverageTest extends TestCase
 {
@@ -61,7 +73,7 @@ class AuthorizationCoverageTest extends TestCase
 
     private function isAuthorized(string $middleware): bool
     {
-        return preg_match('/role:|permission:|can:|EnsureUserHasRole|EnsureUserHasPermission|Authorize/i', $middleware) === 1;
+        return preg_match('/role:|permission:|can:|admin\.access|EnsureUserHasRole|EnsureUserHasPermission|EnsureAdminConsoleAccess|Authorize/i', $middleware) === 1;
     }
 
     private function isPublic(string $uri): bool
@@ -127,5 +139,150 @@ class AuthorizationCoverageTest extends TestCase
 
         $this->putJson('/api/admin/jobs/some-id', [])
             ->assertStatus(401);
+    }
+
+    /** ADMIN-001A rule 4a: every admin READ route (api/admin GET/HEAD) is gated. */
+    public function test_admin_read_routes_all_have_authorization_gates(): void
+    {
+        $offenders = [];
+        foreach (Route::getRoutes() as $route) {
+            if (array_intersect(['GET', 'HEAD'], $route->methods()) === []) {
+                continue;
+            }
+            $uri = $route->uri();
+            if (! str_starts_with($uri, 'api/admin/') && $uri !== 'api/admin') {
+                continue;
+            }
+            if (! $this->isAuthorized($this->middlewareOf($route))) {
+                $offenders[] = 'GET '.$uri;
+            }
+        }
+
+        $this->assertSame([], $offenders, 'Admin read routes without authorization gate: '.implode(', ', $offenders));
+    }
+
+    /** ADMIN-001A rule 4b: every server-rendered /admin console page is gated. */
+    public function test_web_admin_pages_all_have_authorization_gates(): void
+    {
+        $offenders = [];
+        foreach (Route::getRoutes() as $route) {
+            if (array_intersect(['GET', 'HEAD'], $route->methods()) === []) {
+                continue;
+            }
+            $uri = $route->uri();
+            if ($uri !== 'admin' && ! str_starts_with($uri, 'admin/')) {
+                continue;
+            }
+            if (! $this->isAuthorized($this->middlewareOf($route))) {
+                $offenders[] = 'GET '.$uri;
+            }
+        }
+
+        $this->assertSame([], $offenders, 'Web admin pages without authorization gate: '.implode(', ', $offenders));
+    }
+
+    /**
+     * ADMIN-001A rule 5: every permission token a route gate references
+     * exists in PermissionSeeder::CATALOG. A typo'd or retired token
+     * fails closed (ungrantable) yet reads as "gated" to every sweep —
+     * so it must be pinned in the opposite direction of
+     * ConsoleNavPermissionTest (nav → catalog): routes → catalog.
+     */
+    public function test_route_permission_tokens_exist_in_the_catalog(): void
+    {
+        $catalog = PermissionSeeder::CATALOG;
+        $offenders = [];
+
+        foreach (Route::getRoutes() as $route) {
+            $uri = $route->uri();
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (! is_string($middleware) || ! str_contains($middleware, 'permission:')) {
+                    continue;
+                }
+                $params = substr($middleware, strpos($middleware, 'permission:') + strlen('permission:'));
+                foreach (explode(',', $params) as $requirement) {
+                    foreach (explode('&', $requirement) as $token) {
+                        $token = trim($token);
+                        if ($token === '') {
+                            continue; // Empty tokens fail closed in the middleware itself.
+                        }
+                        if (str_ends_with($token, '.*')) {
+                            $prefix = substr($token, 0, -2);
+                            if (! collect($catalog)->contains(fn (string $c): bool => str_starts_with($c, $prefix))) {
+                                $offenders[] = $token.' ('.$route->methods()[0].' '.$uri.')';
+                            }
+
+                            continue;
+                        }
+                        if (! in_array($token, $catalog, true)) {
+                            $offenders[] = $token.' ('.$route->methods()[0].' '.$uri.')';
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertNotEmpty($catalog, 'Catalog must not be empty for this sweep to mean anything.');
+        $this->assertSame([], $offenders, 'Route gates referencing unknown permission tokens: '.implode(', ', $offenders));
+    }
+
+    /**
+     * ADMIN-001A rule 6: the can:-gated admin bucket (CMS, settings,
+     * analytics, audit, support, users/roles reads) is not a bypass —
+     * every ability resolves to an AdminPolicy method whose body
+     * delegates to catalog permissions (viewDashboard keeps its
+     * documented role-list exemption: no quoted permission tokens).
+     */
+    public function test_admin_gate_abilities_resolve_to_catalog_permissions(): void
+    {
+        $abilities = [];
+        foreach (Route::getRoutes() as $route) {
+            $uri = $route->uri();
+            if (! str_starts_with($uri, 'api/admin/') && $uri !== 'api/admin'
+                && $uri !== 'admin' && ! str_starts_with($uri, 'admin/')) {
+                continue;
+            }
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (! is_string($middleware)) {
+                    continue;
+                }
+                if (str_starts_with($middleware, 'can:')) {
+                    $abilities[] = substr($middleware, strlen('can:'));
+                } elseif (preg_match('/Authorize:([A-Za-z0-9_]+)$/', $middleware, $hit) === 1) {
+                    $abilities[] = $hit[1];
+                }
+            }
+        }
+        $abilities = array_values(array_unique($abilities));
+
+        $this->assertNotEmpty($abilities, 'Expected at least one can: ability on the admin surface.');
+
+        $source = file_get_contents((new \ReflectionClass(AdminPolicy::class))->getFileName());
+
+        foreach ($abilities as $ability) {
+            $this->assertTrue(
+                method_exists(AdminPolicy::class, $ability),
+                "Route ability {$ability} has no AdminPolicy method — the Gate would fail closed and the route would be unreachable.",
+            );
+
+            if ($ability === 'viewDashboard') {
+                continue; // Documented exemption: console role list, mirrored by config.
+            }
+
+            $matched = preg_match('/function\s+'.preg_quote($ability, '/').'\b(.*?)\n    \}/s', (string) $source, $body);
+            $this->assertSame(1, $matched, "Could not extract AdminPolicy::{$ability} body for token validation.");
+            $bodyText = $body[1];
+
+            preg_match_all("/'([^']+)'/", $bodyText, $tokens);
+            $this->assertNotEmpty($tokens[1], "AdminPolicy::{$ability} delegates to no permission — gate would be a blanket allow.");
+
+            foreach ($tokens[1] as $token) {
+                $this->assertContains(
+                    $token,
+                    PermissionSeeder::CATALOG,
+                    "AdminPolicy::{$ability} references token {$token} that is not in the catalog — stored-but-unenforced gate.",
+                );
+            }
+        }
     }
 }

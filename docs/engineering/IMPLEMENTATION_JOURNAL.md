@@ -3,6 +3,95 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-25 — Cycle 007 (Plan 007): Admin/RBAC sweep — `ADMIN-001A` + `SEC-003` + `PAY-004`
+
+### Baseline observed
+- Three backlog rows (all DISCOVERED): admin routes with stored-but-unenforced
+  permissions + missing audit on writes; object-level authz probes across the
+  recently added endpoints (Home admin, healthcare availability, provider
+  directory); payment/refund idempotency re-verify.
+- A waiting, uncommitted work set from the 2026-10-22 session:
+  `TableGatewayController` health-booking-field hardening (+ its test),
+  `DomainJourneysTest` availability-publish fix, `ModuleDependencyTest`
+  allowance cleanup, `AdminProductManagementTest` media contract test,
+  `admin.spec.ts` device-upload e2e + kojo fulfilment login, untracked
+  `marketplace-header.spec.ts`, and the `RBAC_ROLES_ACCESS_UI_PLAN.md` doc.
+- That set also **deleted `HomeFeedTest`**, which turned out to be unjustified:
+  `/api/home/feed` is alive (`Modules/Products/Routes/api.php:10`) and
+  `InfiniteProductFeed.tsx` still calls it — the deletion would have dropped
+  card-shape/pagination/clamp coverage of a live endpoint.
+
+### Change
+1. **Adopt the waiting set (verified first)**: restored `HomeFeedTest.php`
+   from HEAD instead of adopting the deletion; ran Products + TableGateway +
+   DomainJourneys + ModuleDependency in one process (**61/61**) and
+   `admin.spec.ts` + `marketplace-header.spec.ts` e2e (**31 passed,
+   14 desktop-only skips**).
+2. **ADMIN-001A** — extended `AuthorizationCoverageTest` (3 → 7 tests) with
+   four sweeps: admin READ routes gated (api/admin GET/HEAD), web `/admin`
+   pages gated (permission/role/can/admin.access), **every route gate token
+   must exist in `PermissionSeeder::CATALOG`** (routes→catalog — the
+   direction `ConsoleNavPermissionTest` does not cover), and every `can:`
+   ability on admin routes must resolve to an `AdminPolicy` method whose
+   body delegates to catalog tokens only (`viewDashboard` keeps its
+   documented role-list exemption; a token-less body = blanket allow → red).
+   Extended `AuditMiddlewareTest` with two **real-bearer** probes
+   (`Authorization: Bearer`, no `actingAs`): an admin CMS write and a user
+   learn-post write must both land `audit_logs` rows — pinning that the
+   global audit middleware resolves the user *after* the route pipeline
+   authenticates it.
+3. **SEC-003** — new `tests/Feature/Security/ObjectLevelAuthzProbeTest.php`
+   (5 probes): home-section writes refuse guest(401)/plain-user(403) on
+   list/create/update/delete/reorder; doctor availability + raw schedule are
+   object-scoped (guest 401, unprivileged 403, sibling doctor 403, owner 201
+   with the old week soft-deleted and exactly the posted slot left, unknown
+   id 404, computed calendar stays guest-readable); provider onboarding
+   ignores payload-stuffed `user_id`/`id`/`status` (attacker gets their own
+   draft row, victim untouched, availability flip reaches only the caller);
+   guest 401 on all four provider surfaces (guest probes in a **separate
+   test method** — see re-audit); directory rows (needs providers + doctors)
+   carry no reviewer fields (evidence/qualifications/kyc_state) and no
+   contact PII.
+4. **PAY-004** — re-ran the idempotency matrix in two sequential batches:
+   Payments + Orders + WaveH + ApiHardening + refund journey + order state
+   machine (**129/472**), Wallet + wallet journey + WaveI KYC (**71/230**).
+
+### Evidence
+- Waiting batch **61 passed / 292 assertions**; e2e `admin` +
+  `marketplace-header` **31 passed / 14 skipped (desktop-only by design) / 6.9m**.
+- New/extended gates+audit: `AuthorizationCoverageTest` **7/7 (50 assertions)**,
+  `AuditMiddlewareTest` **6/6**, `ObjectLevelAuthzProbeTest` **5/5**
+  (combined **18/109**).
+- PAY-004 **129 + 71 = 200 passed / 702 assertions**.
+- Catalog recon independently re-verified with a source scan: **216 tokens,
+  149 referenced, 67 referenced nowhere** outside the seeder.
+- Existing availability authz already pinned (`ProviderAvailabilityEngineTest`
+  `test_only_owner_or_admin_can_replace_schedule` / `..._read_the_raw_schedule`).
+
+### Re-audit / discoveries
+- **Test methodology gotchas** (cost 2 rounds): `actingAs()` persists for
+  every later request in the same test — a "guest" assertion after `actingAs`
+  silently runs as that user (moved guest probes to their own method);
+  `doctor_availability_rules` uses **soft deletes**, so a raw
+  `DB::table(...)` count includes replaced weeks (scope counts with
+  `whereNull('deleted_at')` or use the relation).
+- **Doc drift**: `AUDIT_MATRIX.md`/`FINAL_VALIDATION_CHECKLIST.md` describe a
+  `VALID_ACTIONS` audit whitelist that no longer exists in code (the audit
+  service accepts any action string; coverage comes from the global
+  middleware + explicit domain calls) — recorded, not chased this cycle.
+- **67 of 216 catalog tokens are referenced nowhere** (routes, policies,
+  nav, config) — mostly legacy short tokens (`cms.manage`, `wallet.view`) +
+  some granular ones (`learn.lessons.manage`, `hotels.rooms.manage`). New
+  backlog row `ADMIN-001B`: wire or prune, needs a product decision.
+- `TableGatewayController` health-ticket gateway create allowlist now strips
+  every booking field (doctor/slot/fee/assignment/capacity/interval/tz) —
+  an authenticated gateway insert can only file an unassigned content
+  request; pinned by `TableGatewayWritePolicyTest` 9/9.
+
+### Next
+- Phase 6: full regression across the whole Feature tree + final docs pass
+  (journal/evidence/backlog reconciliation), then commit Plan 007.
+
 ## 2026-10-25 — Cycle 006 (Plan 006): `LEARN-003A` non-video lessons verified
 
 ### Baseline observed

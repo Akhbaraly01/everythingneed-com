@@ -219,4 +219,37 @@ class AdminProductManagementTest extends TestCase
         $this->assertCount(1, $variants);
         $this->assertSame('Only One', $variants->first()->name);
     }
+
+    /**
+     * The admin "Add product" dialog offers device-file upload for the main
+     * image and the product video (MediaUploadInput -> /api/upload -> URL);
+     * the API contract it feeds must keep accepting and returning every
+     * media field: image_url, gallery images, video_url and the factory
+     * production_video_url.
+     */
+    public function test_admin_create_persists_image_and_video_media_fields(): void
+    {
+        $vendor = $this->vendor();
+        $payload = $this->fullPayload($vendor->id);
+        $payload['video_url'] = 'https://cdn.example.com/product-clip.mp4';
+        $payload['production_video_url'] = 'https://cdn.example.com/factory-clip.mp4';
+
+        $this->asAdmin()
+            ->postJson('/api/products', $payload)
+            ->assertStatus(201)
+            ->assertJsonPath('data.image_url', 'https://cdn.example.com/laptop.jpg')
+            ->assertJsonPath('data.video_url', 'https://cdn.example.com/product-clip.mp4')
+            ->assertJsonPath('data.production_video_url', 'https://cdn.example.com/factory-clip.mp4');
+
+        $product = Product::query()->where('slug', 'admin-laptop-pro')->firstOrFail();
+        $this->assertSame('https://cdn.example.com/laptop.jpg', $product->image_url);
+        $this->assertSame(['https://cdn.example.com/laptop-1.jpg', 'https://cdn.example.com/laptop-2.jpg'], $product->images);
+        $this->assertSame('https://cdn.example.com/product-clip.mp4', $product->video_url);
+        $this->assertSame('https://cdn.example.com/factory-clip.mp4', $product->production_video_url);
+
+        $this->asAdmin()
+            ->putJson("/api/products/{$product->id}", ['video_url' => 'https://cdn.example.com/replacement.mp4'])
+            ->assertOk()
+            ->assertJsonPath('data.video_url', 'https://cdn.example.com/replacement.mp4');
+    }
 }

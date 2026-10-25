@@ -117,13 +117,15 @@ class TableGatewayController extends Controller
         // status flips (assigned/completed/…) and doctor reassignment
         // belong to Modules/Healthcare; patients may cancel their own
         // ticket (update_values) but never set status at insert — the
-        // DB default ('pending') applies. Consultation fee is settable
-        // only at booking (SPA quote) — BookAppointment overwrites it
-        // from the doctor's published fee on assignment.
+        // DB default ('pending') applies. Booking fields (doctor, slot,
+        // fee, interval) remain writable only by BookAppointment/
+        // AssignDoctor, which enforce published availability and derive
+        // the fee server-side; a gateway insert can only file an
+        // unassigned content request.
         'prescriptions' => ['scope' => 'patient_id'],
         'health_tickets' => [
             'scope' => 'patient_id',
-            'create' => ['ticket_number', 'symptoms', 'description', 'consultation_type', 'consultation_fee', 'appointment_date', 'appointment_time', 'is_random_assignment', 'doctor_id'],
+            'create' => ['ticket_number', 'symptoms', 'description'],
             'update' => ['symptoms', 'description', 'status'],
             'update_values' => ['status' => ['cancelled']],
         ],

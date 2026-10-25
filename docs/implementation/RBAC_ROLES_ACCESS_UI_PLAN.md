@@ -221,3 +221,159 @@ live (self-toggle disabled).
   `/admin/rbac` + RBAC writes remain `role:super_admin`).
 - Per-role audit history UI (audit entries already written).
 - Role slug renames; importing/exporting role definitions.
+
+## 11. Permission-authority sweep (2026-10-22)
+
+Every admin route is now gated by the **permission** it actually needs; role
+middleware was removed wherever it shadowed a working permission, so a custom
+role holding a domain permission can use that domain''s console.
+
+- Hotels, Reviews, Subscriptions, Real Estate create, Learn course/moderation
+  routes: `role:` lists dropped in favour of `permission:` gates.
+- Page gates aligned with their data APIs: `/admin/finance`
+  (`finance.transactions.view`), `/admin/jobs` (`jobs.applications.view`),
+  `/admin/job-seekers` (`job_seekers.requests.manage`), `/admin/transport`
+  (`rides.overview.view`), `/admin/learning/courses` (`learn.courses.manage`).
+- `/admin/rbac` + the per-user permission editor now use
+  `permission:users.permissions.manage` (previously super-admin only, so
+  `administrator` held a permission it could never use).
+- Support lifecycle, needs moderation, building-service transitions, doctor
+  availability and the inventory scope now honour their permission instead of
+  a hard-coded role list.
+- Module admin routes (`/api/admin/hotels`, `plans`, `reviews`, `services`,
+  `transport`, `work-requests`) run through `auth:sanctum` + the
+  account-active middleware, so bearer clients work and suspended accounts are
+  blocked.
+- A vendor now gets the vendor workspace by **ownership** of a `vendors` row
+  (not by role), so a registered vendor lands in `/vendor`.
+
+## 12. Customer-flow completeness (2026-10-22)
+
+Fixed the flows that could not complete at all: ticket creation (the API wants
+`message`, the form sent `description`), ride booking (required coordinates
+were hidden), checkout (cart variants were dropped, so the wrong variant was
+priced and stocked), privacy settings (read an admin-only endpoint and silently
+showed "all on"), profile editing (wrote `profiles.*` but read `users.*`),
+return requests (the order id never reached the form), prescription upload
+(created no `prescriptions` row, so the Rx gate stayed closed), and product
+reviews (written to `reviews`, read from `product_reviews`).
+Lists that discarded `meta` (orders, tickets, wallet, payments,
+notifications, experts) now paginate, and filters the API supports
+(notifications, experts) are wired.
+
+## 13. Mobile navigation (2026-10-22)
+
+The marketplace header no longer shows the brand badge on small screens: the
+slot carries the `Open menu` button, which opens a drawer with the signed-in
+account''s **role-aware sidebar** (`AppSidebarNav`, driven by the
+server-shared workspace list) plus the site navigation. The customer shell
+(`AppLayout`) exposes the same sidebar in its drawer, and the admin console
+keeps its own permission-filtered console nav. Covered by
+`e2e/marketplace-header.spec.ts` (customer, super admin and vendor accounts).
+
+## 14. Frontend contract audit
+
+`scripts/audit-frontend-contracts.mjs` cross-checks every internal link, every
+`api.*` call and every `inertia(...)` page against `php artisan route:list`:
+0 broken links, 0 dead API calls, 0 missing pages.
+
+## 15. Home experience pass (2026-10-22)
+
+Re-audited the whole Home surface (page, sections, eight-tile category row,
+search, admin builder, seed data) and closed the defects found:
+
+- **Card imagery**: `ProductCard` and `SectionRail` render through the shared
+  `Image` component (dead URLs fall back to `/placeholder.svg` instead of a
+  broken-image icon), and a missing product image shows the neutral `Package`
+  glyph — never the shopping-cart icon.
+- **Category tiles honor the database**: the admin-entered Lucide icon
+  (`categories.icon`) resolves first via `lib/verticals.ts::iconFromName`,
+  then the slug catalogue.
+- **Seed coverage**: `PlaceholderImageSeeder` also fills
+  `service_definitions.image_url` and `aid_requests.images`; `PlaceholderArt`
+  gained `wrench` and `heart` glyphs. Aid cards on Home read `images[0]`.
+- **Building-services**: worker cards and profile render the seeded
+  `avatar_url` through `Image` with the HardHat/User fallback.
+- **Mobile drawer**: the modal moved out of `<header>` (the header's
+  `backdrop-filter` was the containing block, so the backdrop only covered
+  the 60 px header strip), anchored to the `left-0` edge to match
+  `AppLayout`/`ConsoleLayout`, with the `drawer-in-left` slide animation and
+  body scroll lock. `aria-haspopup` is `dialog`; Escape, backdrop, close
+  button and navigation all close it.
+- Home-section create/delete stays `role:super_admin` + `cms.home.manage` by
+  explicit contract (`HomeSectionManagementTest`); list/update/reorder remain
+  on the permission.
+
+Verification: backend 58 tests (Home/seed/WaveD batches) green, vitest 118,
+typecheck + eslint clean, build OK, e2e `marketplace-header` + `marketplace`
+60/60, contract audit 0/0/0. Limitation at the time: no licensed product
+photographs existed locally, so product cards showed the type-aware generated
+art pipeline. **Resolved in §16** — 92 real photographs now live in
+`database/seeders/assets/` and win over generated art.
+
+## 16. Real demo photographs + test-artifact cleanup (2026-10-22)
+
+Replaced the generated-art-only demo imagery with genuinely real,
+freely-licensed photographs, removed the synthetic test junk that crowded
+Home, and locked the admin product upload contract with tests.
+
+### Photo pipeline
+
+- `scripts/fetch-demo-photos.mjs` downloads Creative-Commons / public-domain
+  JPEGs from the Wikimedia Commons API into `database/seeders/assets/<folder>/`,
+  keyed by the Laravel `Str::slug()` of each row title (dots are stripped to
+  match `Str::slug`, e.g. `Soundbar 2.1 Channel` → `soundbar-21-channel`).
+  A custom User-Agent is required — Commons rejects the default PHP/cURL one.
+- Candidate ranking: hard-rejects maps/charts/paintings/murals, penalises
+  archive plates, engravings, museum scans and any 18xx/19xx/20xx title, and
+  drops contextually-wrong subjects (a leather jacket for "Denim Jacket", a
+  yoga shot for "Laravel Advanced") unless the hint asks for them. A curated
+  `OVERRIDES` map pins the four rows whose search results never converged
+  (slip-on shoes, pleated skirt, wool overcoat, digital marketing).
+- Credits for all 92 files (file, source page, author, license) are written to
+  `database/seeders/assets/credits.json` + `CREDITS.md`; re-running is
+  idempotent and only fills gaps.
+- `ProductImageSeeder` (products) and `PlaceholderImageSeeder` (hotels,
+  restaurants, medicines, needs, services, banners, aid, courses) copy the
+  asset into `storage/app/public/seed/...`, record real mime/dimensions in the
+  media library with `meta.source = "photo"`, and drop the superseded
+  generated PNG. A real photo always wins; custom/external URLs are never
+  replaced. Verifications: 40/40 active demo products + 5 courses + the
+  hotels/restaurants/medicines/services/aid/needs rows carry photo URLs; the
+  Home payload ships 49 `/storage/seed/...` images (39 product JPEGs + the
+  remaining generated art), every checked URL serves `image/jpeg` 200.
+
+### Test-artifact cleanup
+
+- `TestDataArtifactSeeder` (runs after `DemoCatalogRefreshSeeder` in
+  `DatabaseSeeder`) hides every synthetic row left by e2e/faker runs:
+  64 `E2E`/`Playwright` products (→ inactive), 128 junk courses (→ draft),
+  74 junk aid requests, 70 junk need items, 184 junk need requests (→ soft
+  delete), 1 junk service definition (→ draft). Idempotent with per-table
+  visibility guards; genuine records — including the user-created
+  `my first try` product and the `DEMO:`-prefixed demo titles — are untouched.
+- Home now shows the real catalogue instead of six screens of test products.
+
+### Admin product media lock-in
+
+- The admin product modal already uploads device image/gallery/video through
+  `MediaUploadInput` (client compress, ≤12 MB videos pass through untouched);
+  this is now pinned by `AdminProductManagementTest::test_admin_create_persists_image_and_video_media_fields`
+  (create + update with `image_url`/`video_url`/`production_video_url`) and
+  `e2e/admin.spec.ts::super admin adds a product uploading image and video
+  files from the device` (real file-input upload of a crafted MP4 + big JPEG,
+  previews, API persistence, GET 200).
+
+### Test fixes found by the re-seed
+
+- `e2e/admin.spec.ts` fulfilment list gained `kojo.farmer@everythingneed.com`
+  (Kojo Organic Farms owns the agriculture products; hiding the E2E junk made
+  one of those the first buyable product).
+
+Verification: seeder PHPUnit batch 13/13, `AdminProductManagementTest` 9/9,
+e2e `admin` + `media-upload` + `vendor-products` 11/11, marketplace regression
+58/60 then 6/6 on retry (two navigation timeouts under concurrent load, no
+assertion failures), vitest 118, eslint clean, Home 200. Known limitation:
+photo choice is sample-verified by eye (Wikimedia search cannot guarantee
+subject fidelity); products with no asset keep the type-aware generated art
+(`my first try` intentionally included).
