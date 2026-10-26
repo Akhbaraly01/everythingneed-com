@@ -120,8 +120,9 @@ export default function RideBooking() {
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <h1 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Car className="h-6 w-6" /> Book a Ride</h1>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pickup Location</label>
+                        <label htmlFor="ride-pickup-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pickup Location</label>
                         <input
+                            id="ride-pickup-address"
                             required
                             value={form.pickup_address}
                             onChange={(e) => setForm({ ...form, pickup_address: e.target.value })}
@@ -130,8 +131,9 @@ export default function RideBooking() {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Drop-off Location</label>
+                        <label htmlFor="ride-dropoff-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Drop-off Location</label>
                         <input
+                            id="ride-dropoff-address"
                             required
                             value={form.dropoff_address}
                             onChange={(e) => setForm({ ...form, dropoff_address: e.target.value })}
@@ -140,8 +142,9 @@ export default function RideBooking() {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ride type</label>
+                        <label htmlFor="ride-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ride type</label>
                         <select
+                            id="ride-type"
                             value={form.ride_type}
                             onChange={(e) => setForm({ ...form, ride_type: e.target.value })}
                             className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"

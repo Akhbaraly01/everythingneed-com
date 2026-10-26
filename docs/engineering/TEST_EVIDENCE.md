@@ -3,6 +3,19 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 011 — uncovered-journey e2e audit)
+
+| Command | Scope | Result |
+|---|---|---|
+| `npx playwright test e2e/uncovered-journeys.spec.ts --workers=1` (first run) | 5 previously uncovered journeys × chromium/mobile/tablet = **15 entries** (job apply, hotel reserve/cancel, KYC masking, ride estimate+vehicle, property inquiry) | **9 passed / 6 failed** — KYC submit confirmation never rendered (success banner lived inside the form that unmounts on reload) and `viewing_date` returned as a timestamp instead of a date |
+| `php artisan test tests/Feature/Rides/RideVehicleSelectionTest.php` | New: chosen vehicle bound to the ride (`driver_id` + server-derived `vehicle_type`), unavailable/unknown vehicle refused with 422 and no row created, only the requested driver may accept (409), unbound rides stay open | **5 passed / 24 assertions** |
+| `php artisan test tests/Feature/Rides tests/Feature/WaveN/WaveNVerticalsTest.php tests/Feature/Transport` | Ride regression after the controller change (estimate, schedule bounds, quote mode, driver lifecycle, admin transport console) | **47 passed / 249 assertions** |
+| `php artisan test tests/Feature/Hotels tests/Feature/Jobs tests/Feature/RealEstate tests/Feature/Rides tests/Feature/Bookings tests/Feature/WaveI` | Domain regression for the touched verticals (incl. KYC/wallet gating in WaveI) | **112 passed / 524 assertions** |
+| `php artisan test tests/Feature/Admin tests/Feature/Users tests/Feature/Architecture tests/Feature/Security tests/Feature/Web tests/Feature/Engagement` | Admin/user creation path used by the KYC probe, route/permission architecture, page renders, engagement | **623 passed / 5840 assertions** |
+| `npx playwright test e2e/uncovered-journeys.spec.ts --workers=1` (after fixes) | Re-run of the 5 journeys on all three projects | **15 passed (3.5m)** — every journey asserts the UI *and* the server-side result |
+| `npx playwright test e2e/needs-dead-ends.spec.ts e2e/engagement.spec.ts e2e/customer.spec.ts e2e/marketplace.spec.ts e2e/scan.spec.ts e2e/console.spec.ts --workers=1` | Targeted e2e regression around the touched surfaces (transport quote path, jobs, customer pages, hotels listing, scan, admin console) | **75 passed / 6 skipped (desktop-only by design) / 9.2m** |
+| `npm run typecheck`, `npm run lint`, `npm run build` | Frontend verification after the label/a11y edits | typecheck clean; lint clean (1 pre-existing warning in `i18n.tsx`); build green (25.7s) |
+
 ## 2026-10-25 (cycle 010 — full e2e sweep + mobile picture-search fix)
 
 | Command | Scope | Result |

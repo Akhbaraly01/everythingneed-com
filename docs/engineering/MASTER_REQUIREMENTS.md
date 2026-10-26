@@ -19,6 +19,7 @@ Status here tracks **acceptance evidence**, not route existence.
 | SEC-002 | Secrets and private media | No secrets in source/reports; private files only via signed URLs | VERIFIED (Needs/KYC/workroom suites) |
 | DATA-001 | Financial/booking integrity | Transactions, row locks, idempotency, immutable ledger where money moves | VERIFIED (existing suites) |
 | DOC-001 | Honest status reporting | Claims map to cited commands/runtime evidence; limitations disclosed | VERIFIED |
+| TEST-001 | Customer journeys are browser-verified | Every customer-facing journey has an e2e probe that drives the real UI and asserts the server-side result, on chromium/mobile/tablet | PARTIALLY VERIFIED (cycle 011 added job apply, hotel reserve/cancel, identity verification, ride booking and property inquiry — 15/15; remaining journeys queued) |
 
 ## Home
 
@@ -59,6 +60,16 @@ Status here tracks **acceptance evidence**, not route existence.
 | HEALTH-004 | Home healthcare services | Care type, service area, qualified provider, acceptance, status, completion | PARTIALLY VERIFIED (booking chain green; **service-area validation absent** — HEALTH-001B deferred) |
 | HEALTH-005 | Clinical privacy and authorization | Patient/provider/center scoping, appointment-gated rooms, secure media, audit | VERIFIED (existing hardening suites; continue audit) |
 | HEALTH-006 | Scheduling integrity | No double booking under concurrency; timezone-aware; leave/blocked periods respected | VERIFIED (availability engine 15/60; Healthcare 118/477) |
+
+## Vertical services
+
+| ID | Requirement | Acceptance | Status |
+|---|---|---|---|
+| JOBS-001 | A job seeker can apply and track the application | Apply from the posting page, confirmation, listed on "My applications", server row owned by the applicant (no duplicate/own-post) | VERIFIED (cycle 011 e2e 3/3; `JobApplicationJourneyTest` green) |
+| HOTELS-001 | A guest can reserve a room and cancel the reservation | Room/date/guest selection, pending reservation with reference, cancellation confirmed, server status changes to cancelled | VERIFIED (cycle 011 e2e 3/3; Hotels suite 112-test domain batch green) |
+| IDENT-001 | Identity verification is honest about the applicant's data | Only the masked document number is exposed (UI + API), submission confirmation visible, resubmission under review refused | VERIFIED (cycle 011 e2e 3/3; `WaveIWalletKycTest` green) |
+| RIDES-001 | A rider can price a ride and book it without losing their choices | Fare band before booking, the chosen vehicle stays bound to the request, only that driver may accept, tracking page shows the vehicle | VERIFIED (cycle 011 e2e 3/3; `RideVehicleSelectionTest` 5/5) |
+| ESTATE-001 | A renter can request a viewing of a property | Inquiry posts a real viewing request with a valid (not past) viewing date, the request is visible to the requester | VERIFIED (cycle 011 e2e 3/3; `ViewingTourSlotsTest` green) |
 
 ## Administration and RBAC
 

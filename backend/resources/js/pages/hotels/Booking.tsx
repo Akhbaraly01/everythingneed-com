@@ -100,7 +100,7 @@ export default function HotelBooking({ hotel, rooms }: HotelBookingProps) {
                                         selectedRoom === room.id ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-gray-200 dark:border-gray-700'
                                     }`}>
                                         <div className="flex items-center gap-3">
-                                            <input type="radio" name="room" value={room.id} checked={selectedRoom === room.id} onChange={() => setSelectedRoom(room.id)} className="text-indigo-600" />
+                                            <input type="radio" name="room" data-testid={`hotel-room-${room.id}`} value={room.id} checked={selectedRoom === room.id} onChange={() => setSelectedRoom(room.id)} className="text-indigo-600" />
                                             <div>
                                                 <p className="font-medium text-gray-900 dark:text-white">{room.room_type}</p>
                                                 <p className="text-xs text-gray-500">Up to {room.capacity} guests</p>
@@ -114,22 +114,22 @@ export default function HotelBooking({ hotel, rooms }: HotelBookingProps) {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Check-in *</label>
-                                <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)}
+                                <label htmlFor="hotel-check-in" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Check-in *</label>
+                                <input id="hotel-check-in" data-testid="hotel-check-in" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)}
                                     min={new Date().toISOString().split('T')[0]}
                                     className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Check-out *</label>
-                                <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)}
+                                <label htmlFor="hotel-check-out" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Check-out *</label>
+                                <input id="hotel-check-out" data-testid="hotel-check-out" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)}
                                     min={checkIn || new Date().toISOString().split('T')[0]}
                                     className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Guests</label>
-                            <input type="number" min={1} max={10} value={guests} onChange={(e) => setGuests(parseInt(e.target.value) || 1)}
+                            <label htmlFor="hotel-guests" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Guests</label>
+                            <input id="hotel-guests" data-testid="hotel-guests" type="number" min={1} max={10} value={guests} onChange={(e) => setGuests(parseInt(e.target.value) || 1)}
                                 className="mt-1 block w-32 rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                         </div>
 
@@ -148,7 +148,7 @@ export default function HotelBooking({ hotel, rooms }: HotelBookingProps) {
                         </div>
                     )}
 
-                    <button onClick={handleReserve} disabled={submitting || !selectedRoom || !checkIn || !checkOut || nights <= 0}
+                    <button onClick={handleReserve} data-testid="hotel-reserve" disabled={submitting || !selectedRoom || !checkIn || !checkOut || nights <= 0}
                         className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-lg font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
                         <Check className="h-5 w-5" /> {submitting ? 'Reserving...' : 'Confirm Reservation'}
                     </button>

@@ -3,6 +3,87 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 011 (Plan 011): uncovered-journey e2e audit — ride vehicle binding, KYC confirmation, form labels
+
+### Baseline observed
+- Plan 010 closed the whole-suite e2e sweep, but that sweep only re-verified
+  journeys that already had specs. Five customer journeys had **no browser
+  coverage at all**: job applications, hotel reserve/cancel, identity
+  verification, ride booking (fare estimate + vehicle choice) and property
+  viewing inquiries.
+- Recon of those pages against the live API found one silent data loss:
+  `POST /api/rides` dropped the `vehicle_id` the booking page had chosen, so
+  a booked ride was created with no driver and no vehicle class. The rider's
+  selection never reached the server and no driver could see the request.
+
+### Change
+1. **RIDE-001** — `Modules/Rides/Http/Controllers/RideController.php`: the
+   geocoded booking path now accepts the chosen `vehicle_id` (the driver id
+   `/api/rides/available` hands out), resolves it against an **available**
+   driver (422 "The selected vehicle is no longer available. Please choose
+   another vehicle."), binds `driver_id`, and stores the driver's
+   `vehicle_type` server-side (never a client value). `acceptRide` refuses a
+   ride booked for another driver (409); requests without a chosen vehicle
+   stay open to the first driver, as before.
+2. **KYC-001** — `kyc/Submit.tsx`: the submit confirmation was unreachable.
+   The success banner lived inside the form block, which unmounts the moment
+   the status reloads (`submitted` → form hidden), so the applicant watched
+   the form disappear with no confirmation. The success/error banners now
+   render next to the status card and survive the reload.
+3. **A11Y-002** — form controls whose labels were not associated with them:
+   jobs apply (`job-resume-url`, `job-cover-letter`), property inquiry
+   (`property-inquiry-name/-phone/-email/-message`, `property-viewing-time`),
+   ride booking (`ride-pickup-address`, `ride-dropoff-address`, `ride-type`),
+   hotel booking (check-in/check-out/guests) and the hotel reservation cancel
+   button (`aria-label` + `title`).
+4. **PROP-001** — `properties/Inquiry.tsx` viewing-date `min` was
+   `slice(0, 16)` (a datetime string a date input rejects, so the floor was
+   silently ignored); now `slice(0, 10)`.
+5. New `backend/e2e/uncovered-journeys.spec.ts` — 5 journeys × 3 viewports,
+   each driving the real UI and then confirming the server-side result
+   through the API (job applied and listed; reservation pending → cancelled;
+   KYC masked number only; fare band + bound vehicle; inquiry recorded).
+
+### Evidence
+- `npx playwright test e2e/uncovered-journeys.spec.ts --workers=1` (first run)
+  → **9 passed / 6 failed** — the KYC confirmation never rendered (defect 2
+  above) and the viewing date came back as a timestamp, not a date.
+- Same command after the fixes → **15/15 passed** (5 journeys ×
+  chromium/mobile/tablet, 3.5m).
+- `php artisan test tests/Feature/Rides/RideVehicleSelectionTest.php` → new
+  **5 passed / 24 assertions** (binding, unavailable/unknown vehicle 422,
+  only-the-chosen-driver accepts, unbound rides stay open).
+- `php artisan test tests/Feature/Rides tests/Feature/WaveN/WaveNVerticalsTest.php tests/Feature/Transport`
+  → **47 passed / 249 assertions** (no regression in the existing ride
+  lifecycle, fare estimate or quote-mode paths).
+- `php artisan test tests/Feature/Hotels tests/Feature/Jobs tests/Feature/RealEstate tests/Feature/Rides tests/Feature/Bookings tests/Feature/WaveI`
+  → **112 passed / 524 assertions**; `tests/Feature/Admin tests/Feature/Users tests/Feature/Architecture tests/Feature/Security tests/Feature/Web tests/Feature/Engagement`
+  → **623 passed / 5840 assertions**.
+- `npx playwright test e2e/needs-dead-ends.spec.ts e2e/engagement.spec.ts e2e/customer.spec.ts e2e/marketplace.spec.ts e2e/scan.spec.ts e2e/console.spec.ts --workers=1`
+  → **75 passed / 6 skipped (desktop-only by design) / 9.2m**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in
+  `i18n.tsx`); `npm run build` green.
+
+### Re-audit / discoveries
+- **KYC-002 (DISCOVERED)** — the server accepts a KYC submission with **no
+  document image at all** (`document_front_path`/`document_back_path` are
+  nullable), so the review queue can hold file-less submissions. Left as-is
+  (product decision), recorded in the backlog.
+- **RIDE-002 (DISCOVERED)** — with the driver bound at request time, a booked
+  ride only appears in that driver's own list (`GET /api/drivers/rides`);
+  there is still no open-request feed a driver can browse. Recorded in the
+  backlog.
+- **A11Y-003 (DISCOVERED)** — pages that pass an `AppLayout` title *and*
+  render their own `<h1>` show two level-1 headings (e.g. KYC). App-wide
+  pattern, left untouched in this cycle, recorded in the backlog.
+
+### Next
+- Continue the coverage audit with the remaining journeys (wallet top-up,
+  food ordering, flight booking, healthcare appointment, learning
+  enrollment, needs request → offer).
+- `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external
+  blockers (Turnstile keys first) unchanged.
+
 ## 2026-10-25 — Cycle 010 (Plan 009 exit): full e2e sweep — mobile picture-search fix
 
 ### Baseline observed

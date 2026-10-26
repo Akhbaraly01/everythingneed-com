@@ -57,14 +57,44 @@ class RideController extends Controller
                 'dropoff_lat' => 'required|numeric|between:-90,90',
                 'dropoff_lng' => 'required|numeric|between:-180,180',
                 'ride_type' => 'required|string|in:economy,comfort,premium',
+                // The vehicle the rider picked on the booking page.
+                // /api/rides/available hands out driver rows, so this id
+                // identifies the driver whose car was chosen - the request
+                // is bound to that driver instead of being dropped.
+                'vehicle_id' => 'nullable|string|max:64',
                 // N-37 scheduled rides: optional future timestamp, max 30 days out.
                 'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
             ]);
 
-            $ride = Ride::create(array_merge($validated, [
+            $driver = null;
+            if (($validated['vehicle_id'] ?? '') !== '') {
+                $driver = Driver::where('id', $validated['vehicle_id'])
+                    ->where('is_available', true)
+                    ->first();
+
+                if (!$driver) {
+                    return response()->json([
+                        'message' => 'The selected vehicle is no longer available. Please choose another vehicle.',
+                    ], 422);
+                }
+            }
+
+            $ride = Ride::create([
                 'user_id' => $request->user()->id,
+                'pickup_address' => $validated['pickup_address'],
+                'pickup_lat' => $validated['pickup_lat'],
+                'pickup_lng' => $validated['pickup_lng'],
+                'dropoff_address' => $validated['dropoff_address'],
+                'dropoff_lat' => $validated['dropoff_lat'],
+                'dropoff_lng' => $validated['dropoff_lng'],
+                'scheduled_for' => $validated['scheduled_for'] ?? null,
+                // The chosen driver and their vehicle class are recorded so
+                // the rider sees who the request went to and the driver sees
+                // the request in their own ride list.
+                'driver_id' => $driver?->id,
+                'vehicle_type' => $driver?->vehicle_type,
                 'status' => 'requested',
-            ]));
+            ]);
         } else {
             // Address-only quote request (Custom Transport Request page): no
             // coordinates because our team finds the provider and quotes the
@@ -118,6 +148,13 @@ class RideController extends Controller
 
             if ($ride->status !== 'requested') {
                 abort(response()->json(['message' => 'Ride is no longer available'], 409));
+            }
+
+            // A ride booked against a chosen vehicle belongs to that driver.
+            // Requests without a chosen vehicle stay open to the first
+            // driver who accepts them.
+            if ($ride->driver_id && (string) $ride->driver_id !== (string) $driver->id) {
+                abort(response()->json(['message' => 'This ride was requested for another driver'], 409));
             }
 
             $ride->update([

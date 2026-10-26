@@ -148,6 +148,17 @@ export default function KycSubmit() {
                             </div>
                         )}
 
+                        {error && (
+                            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-300">
+                                {error}
+                            </div>
+                        )}
+                        {success && (
+                            <div className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-300">
+                                {success}
+                            </div>
+                        )}
+
                         {showForm && (
                             <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -156,36 +167,36 @@ export default function KycSubmit() {
                                 <div className="mt-4 space-y-4">
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Full name</label>
-                                            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
+                                            <label htmlFor="kyc-full-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Full name</label>
+                                            <input id="kyc-full-name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Date of birth</label>
-                                            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)}
+                                            <label htmlFor="kyc-date-of-birth" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Date of birth</label>
+                                            <input id="kyc-date-of-birth" type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nationality (3-letter code)</label>
-                                            <input type="text" maxLength={3} value={nationality} onChange={(e) => setNationality(e.target.value.toUpperCase())}
+                                            <label htmlFor="kyc-nationality" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nationality (3-letter code)</label>
+                                            <input id="kyc-nationality" type="text" maxLength={3} value={nationality} onChange={(e) => setNationality(e.target.value.toUpperCase())}
                                                 placeholder="GHA"
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ID expiry date</label>
-                                            <input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)}
+                                            <label htmlFor="kyc-id-expiry" className="block text-sm font-medium text-gray-700 dark:text-gray-300">ID expiry date</label>
+                                            <input id="kyc-id-expiry" type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Address</label>
-                                        <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2}
+                                        <label htmlFor="kyc-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Address</label>
+                                        <textarea id="kyc-address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2}
                                             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                     </div>
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Document type *</label>
-                                            <select value={documentType} onChange={(e) => setDocumentType(e.target.value)}
+                                            <label htmlFor="kyc-document-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Document type *</label>
+                                            <select id="kyc-document-type" value={documentType} onChange={(e) => setDocumentType(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700">
                                                 {DOCUMENT_TYPES.map((t) => (
                                                     <option key={t} value={t}>{stateLabel(t)}</option>
@@ -193,8 +204,8 @@ export default function KycSubmit() {
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Document number *</label>
-                                            <input type="text" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)}
+                                            <label htmlFor="kyc-document-number" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Document number *</label>
+                                            <input id="kyc-document-number" type="text" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                     </div>
@@ -226,17 +237,6 @@ export default function KycSubmit() {
                                         </div>
                                     ))}
                                 </div>
-
-                                {error && (
-                                    <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-300">
-                                        {error}
-                                    </div>
-                                )}
-                                {success && (
-                                    <div className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-300">
-                                        {success}
-                                    </div>
-                                )}
 
                                 <button
                                     onClick={submit}

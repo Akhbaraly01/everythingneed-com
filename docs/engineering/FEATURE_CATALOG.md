@@ -68,6 +68,18 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Live gateway capture | BLOCKED (no credentials) |
 | Subscriptions, wallet, disputes | VERIFIED (existing suites) |
 
+## Vertical services (cycle 011 coverage audit)
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Job application from the posting page to "My applications" | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 (chromium/mobile/tablet) + `JobApplicationJourneyTest` |
+| Hotel reserve → pending → cancel with reference | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + Hotels domain suite |
+| Identity verification: masked number only, visible confirmation | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `WaveIWalletKycTest` |
+| Ride fare estimate, booking and the bound vehicle | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `RideVehicleSelectionTest` 5/5 |
+| Property viewing inquiry with a valid viewing date | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `ViewingTourSlotsTest` |
+| Form labels bound to their controls (jobs, hotels, KYC, rides, property) | VERIFIED | cycle 011 `htmlFor`/`id`/`aria-label` pass; typecheck/lint/build clean |
+| Remaining customer journeys (wallet top-up, food order, flight booking, healthcare appointment, learning enrollment, needs request→offer) | DISCOVERED (no browser coverage yet) | queued for the next coverage cycle |
+
 ## Admin and RBAC
 
 | Capability | Status |

@@ -97,7 +97,7 @@ export default function ReservationsPage() {
                 ) : (
                     <div className="space-y-4">
                         {reservations.map((r) => (
-                            <div key={r.id} className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                            <div key={r.id} data-testid={`hotel-reservation-${r.id}`} className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                                 <div className="flex items-start justify-between">
                                     <div>
                                         <div className="flex items-center gap-2">
@@ -153,7 +153,8 @@ export default function ReservationsPage() {
                                         )}
                                     </div>
                                     {['pending', 'confirmed'].includes(r.status) && (
-                                        <button onClick={() => setCancelFor(r.id)} className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20">
+                                        <button onClick={() => setCancelFor(r.id)} title="Cancel reservation" aria-label="Cancel reservation"
+                                            className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20">
                                             <X className="h-5 w-5" />
                                         </button>
                                     )}

@@ -43,13 +43,13 @@ export default function JobApply({ job }: JobApplyProps) {
 
                     <div className="mt-6 space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Resume URL (optional)</label>
-                            <input type="url" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://..."
+                            <label htmlFor="job-resume-url" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Resume URL (optional)</label>
+                            <input id="job-resume-url" type="url" value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} placeholder="https://..."
                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Cover Letter</label>
-                            <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={6}
+                            <label htmlFor="job-cover-letter" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Cover Letter</label>
+                            <textarea id="job-cover-letter" value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={6}
                                 placeholder="Tell the employer why you're a great fit..."
                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                         </div>
