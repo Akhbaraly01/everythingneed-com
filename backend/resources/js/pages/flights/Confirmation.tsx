@@ -37,7 +37,7 @@ export default function FlightConfirmation({ booking }: Props) {
                     <CheckCircle2 className="mx-auto mb-3 h-14 w-14 text-green-500" />
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Flight Confirmed!</h1>
                     <p className="text-sm text-gray-500">
-                        A confirmation has been sent to {d.contact_email || booking.user?.email || 'your account email'}.
+                        Booking details are saved to your account ({d.contact_email || booking.user?.email || 'account email'}).
                     </p>
                 </div>
 
@@ -66,11 +66,13 @@ export default function FlightConfirmation({ booking }: Props) {
                             <Info label="Airline / Flight">{d.airline} · {d.flight_number}</Info>
                             <Info label="Travel date"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{d.travel_date}</span></Info>
                             <Info label="Passengers"><span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{d.seat_count}</span></Info>
-                            <Info label="Total paid">{formatPrice(Number(d.total_price))}</Info>
+                            <Info label="Total fare">{formatPrice(Number(d.total_price))}</Info>
                             <Info label="Status">
                                 <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium capitalize text-green-800">{booking.status}</span>
                             </Info>
                         </div>
+
+                        <p className="mt-3 text-xs text-gray-500">No payment has been collected online for this booking.</p>
 
                         <div className="mt-5 border-t border-dashed border-gray-200 pt-4 dark:border-gray-600">
                             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Passenger manifest</p>

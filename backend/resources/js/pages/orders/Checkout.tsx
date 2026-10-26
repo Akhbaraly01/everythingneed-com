@@ -23,6 +23,8 @@ interface CartData {
     subtotal: string;
     discount: string;
     shipping?: string;
+    tax?: string;
+    tax_rate?: string;
     total: string;
     item_count: number;
 }
@@ -143,13 +145,25 @@ export default function CheckoutPage({ paymentMode = 'sandbox' }: CheckoutProps)
         setPaymentState('paying');
         setPaymentError(null);
         try {
-            await api.post('/api/payments/charge', {
+            const res = await api.post<{ data: { status?: string; reference?: string } }>('/api/payments/charge', {
                 order_id: placed.id,
                 // Server-computed order total (includes shipping) is authoritative.
                 amount: placed.total_amount,
                 method,
                 idempotency_key: `checkout-${placed.id}`,
             });
+            // The server replays the stored payment for a retry: a replayed
+            // payment may be failed, so only a confirmed success counts as paid.
+            const status = res.data?.status;
+            if (status !== 'succeeded') {
+                setPaymentState('failed');
+                setPaymentError(
+                    status
+                        ? `Payment was not completed (status: ${status}).`
+                        : 'Payment could not be confirmed by the server.',
+                );
+                return;
+            }
             setPaymentState('paid');
         } catch (e) {
             setPaymentState('failed');
@@ -214,31 +228,31 @@ export default function CheckoutPage({ paymentMode = 'sandbox' }: CheckoutProps)
                                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Delivery Details</h2>
                                     <div className="mt-4 space-y-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Address *</label>
-                                            <input type="text" value={address} onChange={(e) => setAddress(e.target.value)}
+                                            <label htmlFor="checkout-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Address *</label>
+                                            <input id="checkout-address" type="text" value={address} onChange={(e) => setAddress(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700"
                                                 placeholder="123 Main St" />
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">City</label>
-                                                <input type="text" value={city} onChange={(e) => setCity(e.target.value)}
+                                                <label htmlFor="checkout-city" className="block text-sm font-medium text-gray-700 dark:text-gray-300">City</label>
+                                                <input id="checkout-city" type="text" value={city} onChange={(e) => setCity(e.target.value)}
                                                     className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                                             </div>
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Country</label>
-                                                <input type="text" value={country} onChange={(e) => setCountry(e.target.value)}
+                                                <label htmlFor="checkout-country" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Country</label>
+                                                <input id="checkout-country" type="text" value={country} onChange={(e) => setCountry(e.target.value)}
                                                     className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone</label>
-                                            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)}
+                                            <label htmlFor="checkout-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone</label>
+                                            <input id="checkout-phone" type="text" value={phone} onChange={(e) => setPhone(e.target.value)}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label>
-                                            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+                                            <label htmlFor="checkout-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label>
+                                            <textarea id="checkout-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
                                                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
                                         </div>
                                     </div>
@@ -395,6 +409,12 @@ export default function CheckoutPage({ paymentMode = 'sandbox' }: CheckoutProps)
                                             <span className={parseFloat(cart.shipping ?? '0') === 0 ? 'text-green-600' : ''}>
                                                 {parseFloat(cart.shipping ?? '0') === 0 ? 'Free' : formatPrice(parseFloat(cart.shipping ?? '0'))}
                                             </span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-500">
+                                                Tax{cart.tax_rate ? ` (${cart.tax_rate})` : ''}
+                                            </span>
+                                            <span>{formatPrice(parseFloat(cart.tax ?? '0'))}</span>
                                         </div>
                                         <div className="flex justify-between text-lg font-bold">
                                             <span>Total</span>

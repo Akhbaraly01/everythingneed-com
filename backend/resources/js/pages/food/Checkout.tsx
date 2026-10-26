@@ -1,9 +1,10 @@
 import AppLayout from '@/layouts/AppLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import {ArrowRight} from 'lucide-react';
+import { formatPrice } from '@/lib/currency';
 
 interface CartItem {
     id: string;
@@ -15,7 +16,6 @@ interface CartItem {
 interface Restaurant {
     id: string;
     name: string;
-    delivery_fee: number;
 }
 
 interface StoredCartItem {
@@ -59,7 +59,7 @@ export default function FoodCheckout() {
                 }));
                 setCartItems(items);
                 if (cart.restaurant_id) {
-                    setRestaurant({ id: cart.restaurant_id, name: cart.restaurant_name ?? 'Restaurant', delivery_fee: 0 });
+                    setRestaurant({ id: cart.restaurant_id, name: cart.restaurant_name ?? 'Restaurant' });
                 }
             }
         } catch {
@@ -70,17 +70,22 @@ export default function FoodCheckout() {
     }, []);
 
     const subtotal = cartItems.reduce((sum, i) => sum + i.menu_item.price * i.quantity, 0);
-    const deliveryFee = restaurant?.delivery_fee || 0;
-    const total = subtotal + deliveryFee;
+    const total = subtotal;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!restaurant) {
+            toast.error('Your cart is missing the restaurant. Open the restaurant again and add your items.');
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await api.post<{ data: { id: string } }>('/api/food/orders', {
-                restaurant_id: restaurant?.id,
+                restaurant_id: restaurant.id,
                 items: cartItems.map((i) => ({ menu_item_id: i.menu_item.id || i.id, quantity: i.quantity, special_instructions: i.special_instructions })),
-                ...form,
+                delivery_address: form.delivery_address,
+                phone: form.phone,
+                notes: form.notes,
                 scheduled_for: form.scheduled_for ? new Date(form.scheduled_for).toISOString() : undefined,
             });
             localStorage.removeItem('food_cart');
@@ -92,7 +97,18 @@ export default function FoodCheckout() {
     };
 
     if (loading) return <AppLayout title="Food Checkout"><p className="p-12 text-center text-gray-500">Loading...</p></AppLayout>;
-    if (cartItems.length === 0) return <AppLayout title="Food Checkout"><p className="p-12 text-center text-gray-500">Your cart is empty</p></AppLayout>;
+    if (cartItems.length === 0) return (
+        <AppLayout title="Food Checkout">
+            <p className="p-12 text-center text-gray-500">Your cart is empty</p>
+            <p className="p-4 text-center"><Link href="/food" className="text-sm font-medium text-indigo-600">Browse Restaurants</Link></p>
+        </AppLayout>
+    );
+    if (!restaurant) return (
+        <AppLayout title="Food Checkout">
+            <p className="p-12 text-center text-gray-500">Your saved cart is missing the restaurant it belongs to.</p>
+            <p className="p-4 text-center"><Link href="/food" className="text-sm font-medium text-indigo-600">Browse Restaurants</Link></p>
+        </AppLayout>
+    );
 
     return (
         <AppLayout title="Food Checkout">
@@ -103,8 +119,9 @@ export default function FoodCheckout() {
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <h2 className="font-semibold text-gray-900 dark:text-white">Delivery Details</h2>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Delivery Address</label>
+                        <label htmlFor="food-delivery-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Delivery Address</label>
                         <input
+                            id="food-delivery-address"
                             required
                             value={form.delivery_address}
                             onChange={(e) => setForm({ ...form, delivery_address: e.target.value })}
@@ -113,8 +130,10 @@ export default function FoodCheckout() {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone</label>
+                        <label htmlFor="food-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Delivery Phone</label>
                         <input
+                            id="food-phone"
+                            type="tel"
                             required
                             value={form.phone}
                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -123,18 +142,21 @@ export default function FoodCheckout() {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Special Instructions</label>
+                        <label htmlFor="food-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Special Instructions</label>
                         <textarea
+                            id="food-notes"
                             value={form.notes}
                             onChange={(e) => setForm({ ...form, notes: e.target.value })}
                             rows={2}
                             className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
                             placeholder="Any special instructions for delivery..."
                         />
+                        <p className="mt-1 text-xs text-gray-500">Saved with your order and shown to the restaurant.</p>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Schedule delivery (optional)</label>
+                        <label htmlFor="food-scheduled-for" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Schedule delivery (optional)</label>
                         <input
+                            id="food-scheduled-for"
                             type="datetime-local"
                             value={form.scheduled_for}
                             min={new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16)}
@@ -143,6 +165,9 @@ export default function FoodCheckout() {
                         />
                         <p className="mt-1 text-xs text-gray-500">Leave empty for the earliest delivery. Scheduled slots must be at least 1 hour out (max 7 days).</p>
                     </div>
+                    <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+                        No online payment is taken for food orders.
+                    </p>
                 </div>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
@@ -153,23 +178,22 @@ export default function FoodCheckout() {
                                 <div>
                                     <p className="font-medium text-gray-900 dark:text-white">{item.menu_item.name}</p>
                                     <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                                    {item.special_instructions && (
+                                        <p className="text-xs text-gray-500">Note: {item.special_instructions}</p>
+                                    )}
                                 </div>
-                                <span className="font-semibold text-gray-900 dark:text-white">${(item.menu_item.price * item.quantity).toFixed(2)}</span>
+                                <span className="font-semibold text-gray-900 dark:text-white">{formatPrice(item.menu_item.price * item.quantity)}</span>
                             </div>
                         ))}
                     </div>
                     <div className="mt-4 space-y-2 border-t pt-4 dark:border-gray-700">
                         <div className="flex justify-between text-sm">
                             <span className="text-gray-500">Subtotal</span>
-                            <span className="text-gray-900 dark:text-white">${subtotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Delivery Fee</span>
-                            <span className="text-gray-900 dark:text-white">${deliveryFee.toFixed(2)}</span>
+                            <span className="text-gray-900 dark:text-white">{formatPrice(subtotal)}</span>
                         </div>
                         <div className="flex justify-between font-semibold">
                             <span className="text-gray-900 dark:text-white">Total</span>
-                            <span className="text-gray-900 dark:text-white">${total.toFixed(2)}</span>
+                            <span className="text-gray-900 dark:text-white">{formatPrice(total)}</span>
                         </div>
                     </div>
                 </div>

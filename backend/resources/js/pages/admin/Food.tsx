@@ -32,6 +32,8 @@ interface FoodOrderRow {
     status: string;
     total_amount: string | number;
     delivery_address?: string | null;
+    phone?: string | null;
+    notes?: string | null;
     created_at: string;
     restaurant?: { name?: string } | null;
     user?: { name?: string; email?: string } | null;
@@ -60,6 +62,7 @@ export default function AdminFood() {
     const { can } = useAuthPermissions();
     const canManageMenu = can('food.menu.manage');
     const canManageOrders = can('food.orders.manage');
+    const canViewOrders = can('food.orders.view');
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [meta, setMeta] = useState<Meta | null>(null);
     const [loading, setLoading] = useState(true);
@@ -72,6 +75,10 @@ export default function AdminFood() {
     const [transitioning, setTransitioning] = useState<string | null>(null);
 
     const loadOrders = () => {
+        if (!canViewOrders) {
+            setOrders([]);
+            return;
+        }
         setOrdersLoading(true);
         const qs = orderStatus === 'all' ? '' : `?status=${orderStatus}`;
         api.get<{ data: FoodOrderRow[] }>(`/api/admin/food/orders${qs}`)
@@ -83,7 +90,7 @@ export default function AdminFood() {
             .finally(() => setOrdersLoading(false));
     };
 
-    useEffect(loadOrders, [orderStatus]);
+    useEffect(loadOrders, [orderStatus, canViewOrders]);
 
     const transitionOrder = async (id: string, action: string) => {
         setTransitioning(id);
@@ -417,7 +424,9 @@ export default function AdminFood() {
                         </select>
                     </div>
                     <div className="px-6 py-4">
-                        {ordersLoading ? (
+                        {!canViewOrders ? (
+                            <p className="text-sm text-gray-500">You do not have permission to view food orders.</p>
+                        ) : ordersLoading ? (
                             <p className="text-sm text-gray-500">Loading orders...</p>
                         ) : orders.length === 0 ? (
                             <p className="text-sm text-gray-500">No orders match this filter.</p>
@@ -435,6 +444,8 @@ export default function AdminFood() {
                                                 {o.user?.email ? ` (${o.user.email})` : ''}
                                             </p>
                                             {o.delivery_address && <p className="text-xs text-gray-500">{o.delivery_address}</p>}
+                                            {o.phone && <p className="text-xs text-gray-500">Delivery phone: {o.phone}</p>}
+                                            {o.notes && <p className="text-xs text-gray-500">Notes: {o.notes}</p>}
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <span className="text-sm font-semibold text-gray-900 dark:text-white">${Number(o.total_amount).toFixed(2)}</span>

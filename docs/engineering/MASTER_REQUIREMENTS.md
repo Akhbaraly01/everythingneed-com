@@ -19,7 +19,7 @@ Status here tracks **acceptance evidence**, not route existence.
 | SEC-002 | Secrets and private media | No secrets in source/reports; private files only via signed URLs | VERIFIED (Needs/KYC/workroom suites) |
 | DATA-001 | Financial/booking integrity | Transactions, row locks, idempotency, immutable ledger where money moves | VERIFIED (existing suites) |
 | DOC-001 | Honest status reporting | Claims map to cited commands/runtime evidence; limitations disclosed | VERIFIED |
-| TEST-001 | Customer journeys are browser-verified | Every customer-facing journey has an e2e probe that drives the real UI and asserts the server-side result, on chromium/mobile/tablet | PARTIALLY VERIFIED (cycle 011 added job apply, hotel reserve/cancel, identity verification, ride booking and property inquiry — 15/15; remaining journeys queued) |
+| TEST-001 | Customer journeys are browser-verified | Every customer-facing journey has an e2e probe that drives the real UI and asserts the server-side result, on chromium/mobile/tablet | PARTIALLY VERIFIED (cycle 011 added job apply, hotel reserve/cancel, identity verification, ride booking and property inquiry — 15/15; cycle 012 added the marketplace cart→checkout→paid→tracked journey, the flight booking and the whole food ordering journey — 9/9; wallet top-up, healthcare appointment, learning enrollment and needs request→offer still queued) |
 
 ## Home
 
@@ -70,6 +70,9 @@ Status here tracks **acceptance evidence**, not route existence.
 | IDENT-001 | Identity verification is honest about the applicant's data | Only the masked document number is exposed (UI + API), submission confirmation visible, resubmission under review refused | VERIFIED (cycle 011 e2e 3/3; `WaveIWalletKycTest` green) |
 | RIDES-001 | A rider can price a ride and book it without losing their choices | Fare band before booking, the chosen vehicle stays bound to the request, only that driver may accept, tracking page shows the vehicle | VERIFIED (cycle 011 e2e 3/3; `RideVehicleSelectionTest` 5/5) |
 | ESTATE-001 | A renter can request a viewing of a property | Inquiry posts a real viewing request with a valid (not past) viewing date, the request is visible to the requester | VERIFIED (cycle 011 e2e 3/3; `ViewingTourSlotsTest` green) |
+| FLIGHT-001 | A traveller can book a flight on a day the flight operates | Operating days are enforced server-side (a non-operating day is refused with no seat sold), the booking form blocks that date, the confirmation states the fare honestly (no payment is claimed) | VERIFIED (cycle 012 e2e 3/3; `FlightBookingTest` incl. the refusal case) |
+| FOOD-001 | A customer can order food and follow the order | Restaurant → menu → cart (per-item notes) → checkout → tracker (order number, items, address, phone, notes, status) → history → cancel; the order persists the contact details | VERIFIED (cycle 012 e2e 3/3; `FoodOrderJourneyTest` 7/7) |
+| CART-001 | A shopper can move from cart to a paid order without a false confirmation | The drawer and cart page load without an error, the summary shows the tax the server charges, the success screen appears only when the server confirms `succeeded`, and a failed payment can be retried without a second charge | VERIFIED (cycle 012 e2e 3/3; `PaymentRetryAfterFailureTest` 4/4) |
 
 ## Administration and RBAC
 
@@ -84,8 +87,9 @@ Status here tracks **acceptance evidence**, not route existence.
 | ID | Requirement | Acceptance | Status |
 |---|---|---|---|
 | PAY-001 | Server-side totals and inventory | Client totals never trusted; stock validated | VERIFIED (existing suites) |
-| PAY-002 | Idempotent webhook/payment/refund handling | Replays do not double-charge or double-credit | VERIFIED |
+| PAY-002 | Idempotent webhook/payment/refund handling | Replays do not double-charge or double-credit | VERIFIED (cycle 012: a failed attempt that moved no money is re-attempted on the same payment row under the same key — no double debit, the amount is pinned to the original; `PaymentRetryAfterFailureTest` 4/4) |
 | PAY-003 | Honest gateway configuration | Missing credentials fail closed; no simulated production success | VERIFIED for mock/manual paths; live gateways BLOCKED |
+| PAY-004 | The UI never claims a payment that did not happen | The success screen appears only when the server confirms `status = succeeded`; a failed charge is reported as failed | VERIFIED (cycle 012: the checkout accepts only a confirmed success, e2e checkout journey 3/3) |
 
 ## External constraints
 

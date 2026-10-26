@@ -67,8 +67,10 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Payment webhook idempotency, refunds, ledger, payouts | VERIFIED (mock/manual) |
 | Live gateway capture | BLOCKED (no credentials) |
 | Subscriptions, wallet, disputes | VERIFIED (existing suites) |
+| Cart drawer, cart page and checkout UI (tax line, honest success, guest prompt) | VERIFIED (cycle 012 e2e 3/3 + `PaymentRetryAfterFailureTest` 4/4) |
+| Payment retry after a failed attempt (same row, no second debit, amount pinned) | VERIFIED (cycle 012 `PaymentRetryAfterFailureTest`) |
 
-## Vertical services (cycle 011 coverage audit)
+## Vertical services (cycle 011 + cycle 012 coverage audits)
 
 | Capability | Status | Evidence |
 |---|---|---|
@@ -78,7 +80,14 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Ride fare estimate, booking and the bound vehicle | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `RideVehicleSelectionTest` 5/5 |
 | Property viewing inquiry with a valid viewing date | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `ViewingTourSlotsTest` |
 | Form labels bound to their controls (jobs, hotels, KYC, rides, property) | VERIFIED | cycle 011 `htmlFor`/`id`/`aria-label` pass; typecheck/lint/build clean |
-| Remaining customer journeys (wallet top-up, food order, flight booking, healthcare appointment, learning enrollment, needs request→offer) | DISCOVERED (no browser coverage yet) | queued for the next coverage cycle |
+| Marketplace cart drawer → cart → checkout → paid order → track order | VERIFIED | `e2e/commerce-journeys.spec.ts` 3/3 (chromium/mobile/tablet) + `PaymentRetryAfterFailureTest` 4/4 |
+| Flight search → operating-day booking → ticket → my bookings → cancel | VERIFIED | `e2e/commerce-journeys.spec.ts` 3/3 + `FlightBookingTest` (incl. the non-operating-day refusal) |
+| Food browse → menu → cart with per-item notes → checkout → tracker → history → cancel | VERIFIED | `e2e/commerce-journeys.spec.ts` 3/3 + `FoodOrderJourneyTest` 7/7 |
+| Checkout honesty: tax line shown, success only on a confirmed `succeeded` payment, failed charge reported as failed | VERIFIED | cycle 012 checkout journey + `PaymentRetryAfterFailureTest` |
+| Form labels bound to their controls (checkout, flight search/booking, food checkout/cart) and named buttons (flight pagination, food cart steppers) | VERIFIED | cycle 012 `htmlFor`/`id`/`aria-label` pass; typecheck/lint/build clean |
+| Food order contact data (delivery phone, order notes) persisted and visible to the restaurant | VERIFIED | cycle 012 migration `2026_10_26_000001` + `FoodOrderJourneyTest` + admin food console |
+| Food settlement model (no online payment, no delivery fee) and device-local food cart | DISCOVERED | `FOOD-008`, `FOOD-009` — product decisions |
+| Remaining customer journeys (wallet top-up, healthcare appointment, learning enrollment, needs request→offer) | DISCOVERED (no browser coverage yet) | queued for the next coverage cycle |
 
 ## Admin and RBAC
 

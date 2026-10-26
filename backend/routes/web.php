@@ -393,8 +393,8 @@ Route::get('/jobs/search', function () {
 Route::get('/jobs/{id}', [JobsPageController::class, 'show'])->name('jobs.show');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/food/orders/{id}', function () {
-        return inertia('food/OrderTracking');
+    Route::get('/food/orders/{id}', function (string $id) {
+        return inertia('food/OrderTracking', ['orderId' => $id]);
     })->name('food.order-tracking');
 
     // Checkout is completed inline from the pharmacy cart.

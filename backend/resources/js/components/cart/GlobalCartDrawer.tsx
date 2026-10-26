@@ -22,6 +22,9 @@ interface CartPayload {
     cart: { id: string; items: CartItem[]; coupon_code?: string; discount_amount?: number };
     subtotal: string;
     discount: string;
+    shipping?: string;
+    tax?: string;
+    tax_rate?: string;
     total: string;
     item_count: number;
 }
@@ -37,8 +40,9 @@ export default function GlobalCartDrawer() {
     const fetchCart = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await api.get<CartPayload>('/api/cart');
-            setCart(res);
+            // The cart endpoint answers with a { data: ... } envelope.
+            const res = await api.get<{ data: CartPayload }>('/api/cart');
+            setCart(res.data);
         } catch (e) {
             setCart(null);
             if (!(e instanceof ApiError && e.status === 401)) {
@@ -192,6 +196,18 @@ export default function GlobalCartDrawer() {
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">{t('cart.subtotal', { defaultValue: 'Subtotal' })}</span>
                             <span className="font-semibold">{formatPrice(Number(cart?.subtotal ?? 0))}</span>
+                        </div>
+                        {Number(cart?.discount ?? 0) > 0 && (
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">{t('cart.discount', { defaultValue: 'Discount' })}</span>
+                                <span className="font-semibold text-green-600">-{formatPrice(Number(cart?.discount ?? 0))}</span>
+                            </div>
+                        )}
+                        <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">
+                                {t('cart.tax', { defaultValue: 'Tax' })}{cart?.tax_rate ? ` (${cart.tax_rate})` : ''}
+                            </span>
+                            <span className="font-semibold">{formatPrice(Number(cart?.tax ?? 0))}</span>
                         </div>
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">{t('cart.total', { defaultValue: 'Total' })}</span>

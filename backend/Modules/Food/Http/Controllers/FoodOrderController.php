@@ -29,12 +29,13 @@ class FoodOrderController extends Controller
     }
 
     /**
-     * A single food order (own records only).
+     * A single food order (own records only). The line items are loaded with
+     * their menu item, so the tracker can show what was actually ordered.
      */
     public function show(Request $request, string $id): JsonResponse
     {
         $order = FoodOrder::where('user_id', $request->user()->id)
-            ->with('restaurant:id,name')
+            ->with(['restaurant:id,name', 'items.menuItem:id,name,price'])
             ->find($id);
 
         if (!$order) {
@@ -83,8 +84,8 @@ class FoodOrderController extends Controller
             'delivery_address' => 'nullable|string|max:500',
             'phone' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:1000',
-            // N-42 scheduled orders: future slot, max 7 days out.
-            'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(7)->toIso8601String(),
+            // N-42 scheduled orders: at least an hour out, max 7 days out.
+            'scheduled_for' => 'nullable|date|after:' . now()->addHour()->toIso8601String() . '|before:' . now()->addDays(7)->toIso8601String(),
         ]);
 
         $order = app(\Modules\Food\Actions\PlaceFoodOrder::class)->execute(

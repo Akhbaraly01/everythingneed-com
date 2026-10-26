@@ -1,12 +1,13 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountActive;
 use Illuminate\Support\Facades\Route;
 use Modules\Food\Http\Controllers\FoodAdminOrderController;
 use Modules\Food\Http\Controllers\FoodOrderController;
 use Modules\Food\Http\Controllers\RestaurantController;
 
 Route::prefix('api')->group(function () {
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function () {
         Route::post('/restaurants/{id}/order', [RestaurantController::class, 'order']);
         Route::put('/menu-items/{id}/toggle', [RestaurantController::class, 'toggleMenuItem']);
     });
@@ -27,7 +28,7 @@ Route::prefix('api')->group(function () {
     Route::get('/restaurants/{id}/menu', [RestaurantController::class, 'menu']);
 
     // Compat for deep pages: food cart/history (maps to food_orders)
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function () {
         Route::get('/food/orders', [FoodOrderController::class, 'index']);
         Route::get('/food/orders/{id}', [FoodOrderController::class, 'show']);
         Route::post('/food/orders', [FoodOrderController::class, 'store']);

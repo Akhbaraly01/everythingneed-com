@@ -1,12 +1,14 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import type { Restaurant } from '@/types';
-import { MapPin, Star, Search, X } from 'lucide-react';
+import { MapPin, Star, Search, X, UtensilsCrossed } from 'lucide-react';
 import Image from '@/components/shared/Image';
 import { useEffect, useState } from 'react';
 
 interface RestaurantsProps {
-    restaurants: { data: Restaurant[]; meta: { current_page: number; last_page: number; per_page: number; total: number } };
+    // The page receives the Laravel paginator itself: total/current_page are
+    // top-level keys, there is no nested meta object.
+    restaurants: { data: Restaurant[]; current_page: number; last_page: number; per_page: number; total: number };
     filters?: { city?: string; cuisine?: string; q?: string };
     cuisines?: string[];
 }
@@ -81,7 +83,7 @@ export default function Restaurants({ restaurants, filters = {}, cuisines }: Res
                 </form>
                 {hasFilters && (
                     <div className="flex items-center gap-3 text-sm text-gray-500">
-                        <span>{restaurants.meta.total} restaurant{restaurants.meta.total === 1 ? '' : 's'} found</span>
+                        <span>{restaurants.total} restaurant{restaurants.total === 1 ? '' : 's'} found</span>
                         <button
                             onClick={() => { setQ(''); setCity(''); setCuisine(''); apply({}); }}
                             className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-500"
@@ -90,6 +92,14 @@ export default function Restaurants({ restaurants, filters = {}, cuisines }: Res
                         </button>
                     </div>
                 )}
+                <div className="flex justify-end">
+                    <Link
+                        href="/food/order-history"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                    >
+                        <UtensilsCrossed className="h-3.5 w-3.5" /> My food orders
+                    </Link>
+                </div>
             </div>
 
             {restaurants.data.length === 0 ? (

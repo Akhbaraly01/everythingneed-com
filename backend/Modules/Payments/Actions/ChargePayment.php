@@ -30,8 +30,12 @@ class ChargePayment
             if ($idempotencyKey) {
                 $replay = Payment::where('idempotency_key', $idempotencyKey)
                     ->where('user_id', $data['user_id'])
+                    ->lockForUpdate()
                     ->first();
-                if ($replay) {
+                // A settled payment is replayed untouched. A FAILED attempt
+                // never moved money, so the retry continues on that same
+                // payment row instead of dead-ending on the failure.
+                if ($replay && $replay->status !== Payment::STATUS_FAILED) {
                     return $replay;
                 }
             }

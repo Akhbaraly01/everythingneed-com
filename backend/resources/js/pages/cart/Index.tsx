@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/AppLayout';
 import {Head, Link} from '@inertiajs/react';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { toast } from '@/components/ui/sonner';
 import {ShoppingCart, Trash2, Plus, Minus, ArrowRight, Tag, AlertTriangle, RefreshCcw} from 'lucide-react';
@@ -38,6 +38,7 @@ export default function CartIndex() {
     const [cart, setCart] = useState<CartData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [guest, setGuest] = useState(false);
     const [couponCode, setCouponCode] = useState('');
     const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [pendingItemId, setPendingItemId] = useState<string | null>(null);
@@ -51,8 +52,16 @@ export default function CartIndex() {
         try {
             const res = await api.get<{ data: CartData }>('/api/cart');
             setCart(res.data);
+            setGuest(false);
         } catch (e) {
-            setError(errorMessage(e, 'Failed to load your cart'));
+            // A guest has no cart yet: ask them to sign in instead of
+            // showing the raw "Unauthenticated" error.
+            if (e instanceof ApiError && e.status === 401) {
+                setGuest(true);
+                setError(null);
+            } else {
+                setError(errorMessage(e, 'Failed to load your cart'));
+            }
             setCart(null);
         } finally {
             if (!silent) setLoading(false);
@@ -137,6 +146,15 @@ export default function CartIndex() {
                 {loading ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <p className="text-gray-500">Loading cart...</p>
+                    </div>
+                ) : guest ? (
+                    <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
+                        <ShoppingCart className="mx-auto h-12 w-12 text-gray-400" />
+                        <h3 className="mt-4 text-lg font-medium text-gray-900 dark:text-white">Sign in to see your cart</h3>
+                        <p className="mt-2 text-sm text-gray-500">Your cart belongs to your account, so please sign in first.</p>
+                        <Link href="/login" className={`mt-4 ${buttonClasses('primary', 'md')}`}>
+                            Sign in <ArrowRight className="h-4 w-4" />
+                        </Link>
                     </div>
                 ) : error ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">

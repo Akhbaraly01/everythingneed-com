@@ -47,6 +47,13 @@ export default function FoodCartPage() {
         localStorage.setItem('food_cart', JSON.stringify(updated));
     };
 
+    const updateInstructions = (itemId: string, text: string) => {
+        if (!cart) return;
+        const updated = { ...cart, items: cart.items.map((i) => i.id === itemId ? { ...i, special_instructions: text } : i) };
+        setCart(updated);
+        localStorage.setItem('food_cart', JSON.stringify(updated));
+    };
+
     const removeItem = (itemId: string) => {
         if (!cart) return;
         const updated = { ...cart, items: cart.items.filter((i) => i.id !== itemId) };
@@ -79,18 +86,50 @@ export default function FoodCartPage() {
                     <div className="max-w-2xl space-y-4">
                         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Order from {cart.restaurant_name}</h2>
                         {cart.items.map((item) => (
-                            <div key={item.id} className="flex items-center gap-4 rounded-lg bg-white p-4 shadow dark:bg-gray-800">
+                            <div key={item.id} className="flex flex-wrap items-center gap-4 rounded-lg bg-white p-4 shadow dark:bg-gray-800">
                                 <div className="flex-1">
                                     <p className="font-medium text-gray-900 dark:text-white">{item.menu_item?.name ?? 'Item'}</p>
-                                    {item.special_instructions && <p className="text-xs text-gray-500">{item.special_instructions}</p>}
+                                    <label htmlFor={`food-item-note-${item.id}`} className="sr-only">
+                                        Special instructions for {item.menu_item?.name ?? 'item'}
+                                    </label>
+                                    <input
+                                        id={`food-item-note-${item.id}`}
+                                        type="text"
+                                        value={item.special_instructions ?? ''}
+                                        onChange={(e) => updateInstructions(item.id, e.target.value)}
+                                        placeholder="Special instructions (optional)"
+                                        className="mt-1 w-full max-w-xs rounded border border-gray-300 px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-700"
+                                    />
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <button onClick={() => updateQty(item.id, item.quantity - 1)} className="rounded border p-1 hover:bg-gray-50 dark:border-gray-600"><Minus className="h-3 w-3" /></button>
+                                    <button
+                                        type="button"
+                                        onClick={() => updateQty(item.id, item.quantity - 1)}
+                                        disabled={item.quantity <= 1}
+                                        aria-label={`Decrease quantity of ${item.menu_item?.name ?? 'item'}`}
+                                        className="rounded border p-1 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600"
+                                    >
+                                        <Minus className="h-3 w-3" />
+                                    </button>
                                     <span className="w-6 text-center text-sm">{item.quantity}</span>
-                                    <button onClick={() => updateQty(item.id, item.quantity + 1)} className="rounded border p-1 hover:bg-gray-50 dark:border-gray-600"><Plus className="h-3 w-3" /></button>
+                                    <button
+                                        type="button"
+                                        onClick={() => updateQty(item.id, item.quantity + 1)}
+                                        aria-label={`Increase quantity of ${item.menu_item?.name ?? 'item'}`}
+                                        className="rounded border p-1 hover:bg-gray-50 dark:border-gray-600"
+                                    >
+                                        <Plus className="h-3 w-3" />
+                                    </button>
                                 </div>
                                 <p className="w-20 text-right font-semibold">{formatPrice(item.unit_price * item.quantity)}</p>
-                                <button onClick={() => removeItem(item.id)} className="text-red-500 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
+                                <button
+                                    type="button"
+                                    onClick={() => removeItem(item.id)}
+                                    aria-label={`Remove ${item.menu_item?.name ?? 'item'} from cart`}
+                                    className="text-red-500 hover:text-red-700"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </button>
                             </div>
                         ))}
                         <div className="rounded-lg bg-white p-4 shadow dark:bg-gray-800">

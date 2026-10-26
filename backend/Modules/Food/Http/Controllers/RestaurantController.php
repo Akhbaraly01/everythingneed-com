@@ -36,11 +36,17 @@ class RestaurantController extends Controller
         ]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $restaurant = Restaurant::with(['menuItems'])->find($id);
 
         if (!$restaurant) {
+            return response()->json(['message' => 'Restaurant not found'], 404);
+        }
+
+        // A deactivated restaurant leaves the public listings - only its
+        // owner and the food admins may still read it.
+        if (! $restaurant->is_active && ! $this->canManage($request, $restaurant)) {
             return response()->json(['message' => 'Restaurant not found'], 404);
         }
 
@@ -58,8 +64,8 @@ class RestaurantController extends Controller
             'delivery_address' => 'nullable|string|max:500',
             'phone' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:1000',
-            // N-42 scheduled orders: future slot, max 7 days out.
-            'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(7)->toIso8601String(),
+            // N-42 scheduled orders: at least an hour out, max 7 days out.
+            'scheduled_for' => 'nullable|date|after:' . now()->addHour()->toIso8601String() . '|before:' . now()->addDays(7)->toIso8601String(),
         ]);
 
         $order = app(\Modules\Food\Actions\PlaceFoodOrder::class)->execute(
@@ -85,6 +91,12 @@ class RestaurantController extends Controller
         $restaurant = Restaurant::find($id);
 
         if (!$restaurant) {
+            return response()->json(['message' => 'Restaurant not found'], 404);
+        }
+
+        // Same rule as the restaurant itself: a deactivated restaurant is
+        // invisible to the public, visible to its owner and the admins.
+        if (! $restaurant->is_active && ! $this->canManage($request, $restaurant)) {
             return response()->json(['message' => 'Restaurant not found'], 404);
         }
 

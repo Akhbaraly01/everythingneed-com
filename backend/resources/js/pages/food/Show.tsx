@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Image from '@/components/shared/Image';
 import ContextualReviews from '@/components/shared/ContextualReviews';
+import { formatPrice } from '@/lib/currency';
 
 interface CartRow {
     id: string;
@@ -37,14 +38,18 @@ interface RestaurantShowProps {
 
 export default function RestaurantShow({ restaurant }: RestaurantShowProps) {
     const [selectedCategory, setSelectedCategory] = useState<string>('All');
-    const [cartCount, setCartCount] = useState(0);
+    const [storedCart, setStoredCart] = useState<StoredFoodCart | null>(null);
 
     useEffect(() => {
-        const cart = readFoodCart();
-        if (cart?.restaurant_id === restaurant.id) {
-            setCartCount(cart.items.reduce((n, i) => n + i.quantity, 0));
-        }
+        setStoredCart(readFoodCart());
     }, [restaurant.id]);
+
+    // The cart badge counts every stored food cart, even one that belongs to
+    // another restaurant - a stale cart must stay visible instead of hiding.
+    const cartCount = storedCart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
+    const cartFromOtherRestaurant = Boolean(
+        storedCart && storedCart.items.length > 0 && storedCart.restaurant_id !== restaurant.id,
+    );
 
     const addToCart = (item: MenuItem) => {
         const existing = readFoodCart();
@@ -76,7 +81,13 @@ export default function RestaurantShow({ restaurant }: RestaurantShowProps) {
             toast.error('Could not save your cart on this device.');
             return;
         }
-        setCartCount(items.reduce((n, i) => n + i.quantity, 0));
+        const stored: StoredFoodCart = {
+            items,
+            restaurant_id: restaurant.id,
+            restaurant_name: restaurant.name,
+            subtotal,
+        };
+        setStoredCart(stored);
         toast.success(`${item.name} added to cart.`);
     };
 
@@ -129,6 +140,11 @@ export default function RestaurantShow({ restaurant }: RestaurantShowProps) {
                                 <ShoppingCart className="h-4 w-4" /> View cart ({cartCount})
                             </Link>
                         )}
+                        {cartFromOtherRestaurant && (
+                            <p className="w-full text-xs text-amber-600 dark:text-amber-400">
+                                Your saved cart holds items from {storedCart?.restaurant_name}. Adding an item here starts a new cart.
+                            </p>
+                        )}
                     </div>
 
                     {/* Category filter */}
@@ -178,13 +194,15 @@ export default function RestaurantShow({ restaurant }: RestaurantShowProps) {
                                         )}
                                     </div>
                                     <div className="ml-4 text-right">
-                                        <p className="text-lg font-bold text-gray-900 dark:text-white">${item.price.toFixed(2)}</p>
+                                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatPrice(Number(item.price))}</p>
                                         {!item.is_available ? (
                                             <p className="text-xs text-red-500">Unavailable</p>
                                         ) : (
                                             <button
                                                 type="button"
                                                 onClick={() => addToCart(item)}
+                                                aria-label={`Add ${item.name} to cart`}
+                                                data-testid={`food-add-${item.id}`}
                                                 className="mt-1 inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500"
                                             >
                                                 <Plus className="h-4 w-4" /> Add

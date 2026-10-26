@@ -65,9 +65,9 @@ class FlightBookingTest extends TestCase
         $user = User::factory()->create();
         $flight = $this->createFlight(seats: 10);
 
-        // Book 2 passengers
+        // Book 2 passengers on an operating day (the flight runs Mon/Wed/Fri).
         $book = $this->actingAs($user)->postJson("/api/flights/{$flight->id}/book", [
-            'travel_date' => $this->nextWeekday(1)->addDay()->toDateString(),
+            'travel_date' => $this->nextWeekday(1)->toDateString(),
             'passengers' => [
                 ['name' => 'Ama Serwaa', 'passport' => 'A1234567'],
                 ['name' => 'Kofi Mensah'],
@@ -89,7 +89,7 @@ class FlightBookingTest extends TestCase
 
         // Overbook guard
         $overbook = $this->actingAs($user)->postJson("/api/flights/{$flight->id}/book", [
-            'travel_date' => $this->nextWeekday(1)->addDay()->toDateString(),
+            'travel_date' => $this->nextWeekday(1)->toDateString(),
             'passengers' => array_fill(0, 9, ['name' => 'Extra Passenger']),
         ]);
         $overbook->assertStatus(422);
@@ -100,6 +100,25 @@ class FlightBookingTest extends TestCase
         $cancel->assertStatus(200);
         $this->assertEquals('cancelled', $cancel->json('data.status'));
         $this->assertEquals(10, $flight->fresh()->seats_available);
+    }
+
+    public function test_booking_is_refused_on_a_day_the_flight_does_not_operate(): void
+    {
+        $user = User::factory()->create();
+        // The fixture flight operates on Mon/Wed/Fri.
+        $flight = $this->createFlight(seats: 10);
+        $tuesday = $this->nextWeekday(2);
+
+        $response = $this->actingAs($user)->postJson("/api/flights/{$flight->id}/book", [
+            'travel_date' => $tuesday->toDateString(),
+            'passengers' => [['name' => 'Wrong Day Traveller']],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('does not operate', (string) $response->json('message'));
+        // No seat was sold and no booking row exists.
+        $this->assertSame(10, $flight->fresh()->seats_available);
+        $this->assertSame(0, DB::table('bookings')->where('service_type', 'flight')->count());
     }
 
     public function test_travel_date_must_be_future(): void
@@ -123,7 +142,7 @@ class FlightBookingTest extends TestCase
         $flight = $this->createFlight();
 
         $booked = $this->actingAs($owner)->postJson("/api/flights/{$flight->id}/book", [
-            'travel_date' => $this->nextWeekday(1)->addDay()->toDateString(),
+            'travel_date' => $this->nextWeekday(1)->toDateString(),
             'passengers' => [['name' => 'Owner Only']],
         ])->json('data.booking_id');
 

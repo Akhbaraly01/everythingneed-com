@@ -11,6 +11,8 @@ class FoodOrder extends Model
         'restaurant_id',
         'order_number',
         'delivery_address',
+        'phone',
+        'notes',
         'total_amount',
         'status',
         'delivery_fee',

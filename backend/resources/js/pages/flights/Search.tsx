@@ -42,11 +42,12 @@ export default function FlightsSearch({ flights, filters }: Props) {
 
                 {/* Search form */}
                 <form onSubmit={submit} className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-5 dark:border-gray-700 dark:bg-gray-800">
-                    <Input label="From" value={origin} onChange={setOrigin} placeholder="City or code (ACC)" />
-                    <Input label="To" value={destination} onChange={setDestination} placeholder="City or code (LHR)" />
+                    <Input id="flight-origin" label="From" value={origin} onChange={setOrigin} placeholder="City or code (ACC)" />
+                    <Input id="flight-destination" label="To" value={destination} onChange={setDestination} placeholder="City or code (LHR)" />
                     <div>
-                        <label className="mb-1 block text-xs font-medium text-gray-500">Departure date</label>
+                        <label htmlFor="flight-departure-date" className="mb-1 block text-xs font-medium text-gray-500">Departure date</label>
                         <input
+                            id="flight-departure-date"
                             type="date"
                             value={date}
                             min={new Date().toISOString().slice(0, 10)}
@@ -54,7 +55,7 @@ export default function FlightsSearch({ flights, filters }: Props) {
                             className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         />
                     </div>
-                    <Input label="Max price" value={maxPrice} onChange={setMaxPrice} type="number" placeholder="$" />
+                    <Input id="flight-max-price" label="Max price" value={maxPrice} onChange={setMaxPrice} type="number" placeholder="$" />
                     <button
                         type="submit"
                         className="mt-auto flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-sky-700"
@@ -118,13 +119,13 @@ export default function FlightsSearch({ flights, filters }: Props) {
                 {flights.last_page > 1 && (
                     <div className="mt-6 flex items-center justify-center gap-3">
                         {flights.current_page > 1 && (
-                            <Link href={`/flights?page=${flights.current_page - 1}`} preserveState className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
+                            <Link href={`/flights?page=${flights.current_page - 1}`} preserveState aria-label="Previous page" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
                                 <ChevronLeft className="h-4 w-4" />
                             </Link>
                         )}
                         <span className="text-sm text-gray-600 dark:text-gray-300">Page {flights.current_page} of {flights.last_page}</span>
                         {flights.current_page < flights.last_page && (
-                            <Link href={`/flights?page=${flights.current_page + 1}`} preserveState className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
+                            <Link href={`/flights?page=${flights.current_page + 1}`} preserveState aria-label="Next page" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
                                 <ChevronRight className="h-4 w-4" />
                             </Link>
                         )}
@@ -135,13 +136,14 @@ export default function FlightsSearch({ flights, filters }: Props) {
     );
 }
 
-function Input({ label, value, onChange, placeholder, type = 'text' }: {
-    label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
+function Input({ id, label, value, onChange, placeholder, type = 'text' }: {
+    id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
 }) {
     return (
         <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">{label}</label>
+            <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-500">{label}</label>
             <input
+                id={id}
                 type={type}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}

@@ -3,6 +3,23 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 012 — second coverage audit: cart/checkout, flights, food)
+
+| Command | Scope | Result |
+|---|---|---|
+| `npx playwright test e2e/commerce-journeys.spec.ts --project=chromium` (first run) | 3 newly covered commerce journeys (marketplace cart→checkout→paid→tracked, flight search→book→ticket→bookings, food browse→cart→checkout→tracker→history→cancel) | **1 passed / 2 failed** — the cart drawer trigger lives on the marketplace shell (not the product-page header) and one food text assertion matched three nodes |
+| `npx playwright test e2e/commerce-journeys.spec.ts --project=chromium` (after fixes) | Same three journeys | **3 passed** |
+| `npx playwright test e2e/commerce-journeys.spec.ts` (all projects) | 3 journeys × chromium/mobile/tablet = **9 entries** | **9 passed (3.2m)** — every journey asserts the UI *and* the server-side result |
+| `php artisan test tests/Feature/Food` | Food domain after the journey fixes (incl. new `FoodOrderJourneyTest`: phone/notes persistence, line items in the order payload, ownership, 1-hour scheduled rule, inactive restaurant hidden, suspended account refused) | **30 passed / 96 assertions** |
+| `php artisan test tests/Feature/Rides tests/Feature/Payments tests/Feature/Orders` | Flight operating-day guard, payment retry semantics, order/payment regression (incl. new `PaymentRetryAfterFailureTest`) | **128 passed / 466 assertions** |
+| `php artisan test tests/Feature/Web tests/Feature/Journeys` | Page renders (incl. the changed food/flight routes) and the checkout/refund/wallet journeys | **87 passed / 605 assertions** |
+| `php artisan test tests/Feature/WaveH tests/Feature/Admin` | Payment replay suite + admin console regression (food console gating, RBAC) | **445 passed / 4910 assertions** |
+| `php artisan test tests/Feature/Seed tests/Feature/Database` | Seeder regression after the demo food order fee correction | **10 passed / 73 assertions** |
+| `npx playwright test e2e/commerce-journeys.spec.ts e2e/uncovered-journeys.spec.ts e2e/needs-dead-ends.spec.ts e2e/engagement.spec.ts e2e/scan.spec.ts` | New spec + every spec touching the changed surfaces (jobs/KYC/rides/property, transport quote, engagement, scan) | **48 passed (13.2m)** |
+| `npx playwright test e2e/marketplace.spec.ts e2e/console.spec.ts e2e/admin.spec.ts e2e/customer.spec.ts` | Marketplace shell (cart drawer), admin food console, marketplace cart API, customer pages | **58 passed / 20 skipped (desktop-only by design) / 11.3m** |
+| `php artisan migrate --env=local --force` | Dev DB only: the new additive food-order migration (`phone`, `notes`) — the dev DB had **no pending migrations** before it, so only this one ran | **1 migration DONE** (99ms) |
+| `npm run typecheck`, `npm run lint`, `npm run build` | Frontend verification after the label/a11y/currency edits | typecheck clean; lint clean (1 pre-existing warning in `i18n.tsx`); build green (25.2s) |
+
 ## 2026-10-26 (cycle 011 — uncovered-journey e2e audit)
 
 | Command | Scope | Result |

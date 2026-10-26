@@ -26,10 +26,25 @@ class PaymentGateway extends BaseService implements PaymentGatewayInterface
 
         // Idempotent charge: same key returns the original result.
         $idempotencyKey = $data['idempotency_key'] ?? null;
+        $payment = null;
         if ($idempotencyKey) {
             $existing = Payment::where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
-                return $this->idempotentResult($existing);
+                if ($existing->status !== Payment::STATUS_FAILED) {
+                    return $this->idempotentResult($existing);
+                }
+                // A failed attempt never moved money: re-attempt the charge on
+                // the same row so a retry can succeed. The provider still sees
+                // the same idempotency key and can dedupe the request.
+                $payment = $existing;
+                // The retry charges exactly the originally recorded amount.
+                $data['amount'] = $payment->amount;
+                $data['currency'] = $payment->currency;
+                $payment->update([
+                    'status' => Payment::STATUS_PENDING,
+                    'gateway_response' => null,
+                    'provider_payment_id' => null,
+                ]);
             }
         }
 
@@ -37,34 +52,36 @@ class PaymentGateway extends BaseService implements PaymentGatewayInterface
         // must fail loudly (spec 73), never degrade into a silent mock run.
         $driver = $this->drivers->resolve();
 
-        try {
-            // Nested transaction = savepoint, so a unique-violation replay
-            // below never poisons an outer transaction (pgsql 25P02).
-            $payment = DB::transaction(fn () => Payment::create([
-                'order_id' => $data['order_id'] ?? null,
-                'user_id' => $data['user_id'],
-                'amount' => $data['amount'],
-                'currency' => $data['currency'] ?? \Core\Support\Currencies::default(),
-                'status' => Payment::STATUS_PENDING,
-                'method' => $data['method'],
-                'purpose' => $data['purpose'] ?? null,
-                'reference' => $data['reference'] ?? ('PAY-'.strtoupper(bin2hex(random_bytes(6)))),
-                'idempotency_key' => $idempotencyKey,
-                'provider' => config('payments.driver'),
-                'metadata' => $data['metadata'] ?? null,
-                'gateway_response' => null,
-            ]));
-        } catch (\Illuminate\Database\QueryException $e) {
-            // Unique idempotency_key violation = a concurrent request won the
-            // race; treat the row as replayed instead of double-charging.
-            if ($idempotencyKey && (string) $e->errorInfo[0] === '23505') {
-                $existing = Payment::where('idempotency_key', $idempotencyKey)->first();
-                if ($existing) {
-                    return $this->idempotentResult($existing);
+        if ($payment === null) {
+            try {
+                // Nested transaction = savepoint, so a unique-violation replay
+                // below never poisons an outer transaction (pgsql 25P02).
+                $payment = DB::transaction(fn () => Payment::create([
+                    'order_id' => $data['order_id'] ?? null,
+                    'user_id' => $data['user_id'],
+                    'amount' => $data['amount'],
+                    'currency' => $data['currency'] ?? \Core\Support\Currencies::default(),
+                    'status' => Payment::STATUS_PENDING,
+                    'method' => $data['method'],
+                    'purpose' => $data['purpose'] ?? null,
+                    'reference' => $data['reference'] ?? ('PAY-'.strtoupper(bin2hex(random_bytes(6)))),
+                    'idempotency_key' => $idempotencyKey,
+                    'provider' => config('payments.driver'),
+                    'metadata' => $data['metadata'] ?? null,
+                    'gateway_response' => null,
+                ]));
+            } catch (\Illuminate\Database\QueryException $e) {
+                // Unique idempotency_key violation = a concurrent request won the
+                // race; treat the row as replayed instead of double-charging.
+                if ($idempotencyKey && (string) $e->errorInfo[0] === '23505') {
+                    $existing = Payment::where('idempotency_key', $idempotencyKey)->first();
+                    if ($existing) {
+                        return $this->idempotentResult($existing);
+                    }
                 }
-            }
 
-            throw $e;
+                throw $e;
+            }
         }
 
         try {

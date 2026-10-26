@@ -177,7 +177,8 @@ class VerticalsDemoSeeder extends Seeder
     {
         $restaurantId = \DB::table('restaurants')->value('id');
         $menuItem = \DB::table('menu_items')->where('restaurant_id', $restaurantId)->first();
-        // Server-computed totals (PlaceFoodOrder): items only, fee separate.
+        // Server-computed totals (PlaceFoodOrder): items only. The platform
+        // charges no delivery fee, so the demo order carries none either.
         $itemsTotal = $menuItem ? round((float) $menuItem->price * 2, 2) : 0;
 
         $order = FoodOrder::firstOrCreate(
@@ -188,7 +189,7 @@ class VerticalsDemoSeeder extends Seeder
                 'delivery_address' => '12 Ring Road, Accra',
                 'total_amount' => $itemsTotal,
                 'status' => FoodOrder::STATUS_PREPARING,
-                'delivery_fee' => 5,
+                'delivery_fee' => 0,
                 'estimated_delivery_time' => now()->addMinutes(45),
             ]
         );

@@ -4,12 +4,13 @@ import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { Clock, CheckCircle, XCircle, Truck, ChefHat, RefreshCcw, X } from 'lucide-react';
+import { formatPrice } from '@/lib/currency';
 
 interface FoodOrder {
     id: string;
     order_number: string;
     restaurant: { name: string };
-    total_amount: number;
+    total_amount: string | number;
     status: string;
     created_at: string;
     delivery_address: string;
@@ -99,7 +100,7 @@ export default function FoodOrderHistory() {
                                     <div className="mt-2 flex items-center justify-between text-sm">
                                         <span className="text-gray-500">{new Date(order.created_at).toLocaleDateString()}</span>
                                         <div className="flex items-center gap-3">
-                                            <span className="font-semibold text-gray-900 dark:text-white">${order.total_amount}</span>
+                                            <span className="font-semibold text-gray-900 dark:text-white">{formatPrice(Number(order.total_amount))}</span>
                                             {order.status === 'pending' && (
                                                 <button
                                                     onClick={() => cancelOrder(order.id)}

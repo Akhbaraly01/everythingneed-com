@@ -97,6 +97,16 @@ class FlightController extends Controller
                     throw new \Core\Exceptions\ValidationException('Flight not available');
                 }
 
+                // The flight only flies on its published operating days. A
+                // seat must not be sold for a day the service does not run.
+                $travelDate = \Carbon\Carbon::parse($validated['travel_date']);
+                $operatingDays = array_map('intval', $flight->days_of_week ?? []);
+                if ($operatingDays !== [] && ! in_array((int) $travelDate->dayOfWeek, $operatingDays, true)) {
+                    throw new \Core\Exceptions\ValidationException(
+                        "This flight does not operate on {$travelDate->format('l j F Y')}"
+                    );
+                }
+
                 $seats = count($validated['passengers']);
                 if ($flight->seats_available < $seats) {
                     throw new \Core\Exceptions\ValidationException("Only {$flight->seats_available} seat(s) left on this flight");

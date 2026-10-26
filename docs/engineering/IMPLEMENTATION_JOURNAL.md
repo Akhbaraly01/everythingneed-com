@@ -3,6 +3,139 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 012 (Plan 012): second coverage audit — cart & checkout, flight booking, food ordering
+
+### Baseline observed
+- The first coverage audit (cycle 011) closed five journeys. The second pass
+  found three more with **no browser coverage**: the marketplace cart and
+  checkout UI, flight booking and the whole food ordering flow (only the
+  `/food` listing heading existed in `marketplace.spec.ts`).
+- The food journey was not merely uncovered — it was **broken in the UI**:
+  `food/Show.tsx` called `item.price.toFixed(2)` on a Laravel decimal cast
+  (a **string**), `food/OrderTracking.tsx` mapped `order.items` which the API
+  never returned and `food/Index.tsx` read `restaurants.meta.total` from a
+  raw paginator. Every restaurant page, every order tracker and every
+  filtered restaurant listing blanked out.
+- The cart drawer read `cart.cart.items` from a `{ data: … }` envelope, so
+  opening it with items in the cart threw a `TypeError`. The checkout treated
+  **any** 2xx charge answer as "Order Placed & Paid", and the flight booking
+  form sold seats for days the flight does not operate.
+
+### Change
+1. **CART-001** — `components/cart/GlobalCartDrawer.tsx`: the drawer now reads
+   `res.data` from the cart envelope (it crashed before) and shows the
+   discount and tax lines the server already returns.
+2. **CART-002** — the cart page and the checkout summary omitted the tax the
+   server charges (`CommerceTax`); both now show the `Tax (rate)` row.
+3. **CART-003** — a guest on `/cart` saw the raw "Unauthenticated" error; the
+   page now offers a sign-in prompt instead.
+4. **PAY-005** — the checkout only reports "Order Placed & Paid" when the
+   server confirms `status = succeeded`; a replayed **failed** payment (HTTP
+   201 with `status: failed`) is no longer shown as paid. Server-side, a
+   failed attempt (which moved no money) is re-attempted on the **same**
+   payment row under the same idempotency key instead of dead-ending, and a
+   retry can never charge more than the originally recorded amount.
+5. **A11Y-004/005/006** — ids/labels for the checkout fields
+   (`checkout-address/-city/-country/-phone/-notes`), the flight search and
+   booking controls (`flight-origin/-destination/-departure-date/
+   -max-price/-travel-date/-contact-email/-passenger-name-{i}/
+   -passenger-passport-{i}`), accessible names for the flight pagination and
+   the food cart buttons; the food pages now use the currency layer instead
+   of raw `$`.
+6. **FLIGHT-001** — `FlightController::book` now refuses a seat on a day the
+   flight does not operate (422 "This flight does not operate on {l j F Y}",
+   no seat sold, no booking) and the booking form blocks that date with an
+   explanation.
+7. **FLIGHT-002** — the travel-date floor is tomorrow (the server requires
+   `after:today`) and a guest booking redirects to the login instead of
+   showing a bare 401 toast.
+8. **FLIGHT-003** — the confirmation page no longer claims "Total paid" or
+   "A confirmation has been sent to …" (no payment is taken, no mail is
+   sent): it shows "Total fare", "Booking details are saved to your account"
+   and "No payment has been collected online for this booking."; the
+   "Taxes & fees — Included" row (no fee exists) was removed.
+9. **FOOD-001** — the three food render-time crashes are fixed (string
+   prices, missing line items, paginator `meta`).
+10. **FOOD-002** — `GET /api/food/orders/{id}` now returns the line items
+    with their menu item; the tracker renders the real order number,
+    restaurant, total, items, per-item instructions, address, phone and
+    notes (it read `reference`, `restaurant_name` and `total`, which the API
+    never returned → "Order #undefined", an empty heading and $0.00).
+11. **FOOD-003** — the delivery phone and the order notes were validated and
+    then **silently dropped** (no columns, not fillable): migration
+    `2026_10_26_000001_add_contact_fields_to_food_orders` + fillable, and the
+    restaurant console shows both.
+12. **FOOD-004** — the status tracker used a non-existent `ready` step and
+    had no `cancelled` state; the real statuses are used now and the page
+    gained an explicit refresh (it never updated on its own).
+13. **FOOD-005** — the checkout promised a one-hour scheduled-slot minimum the
+    server did not enforce; the server now enforces it on both order
+    endpoints. The checkout stopped inventing a delivery fee (the platform
+    charges none) and states that no online payment is taken.
+14. **FOOD-006** — per-item special instructions are stored by the API but
+    were collected nowhere; the food cart now has per-item instruction
+    fields that reach the order lines.
+15. **FOOD-007** — the public API exposed **inactive** restaurants and their
+    menus (404 for the public now; the owner and the food admins keep
+    access), and the food API routes carry `EnsureAccountActive`, so a
+    suspended account can no longer order.
+16. **ADMIN-003** — the admin food console fetched the order queue with
+    `food.overview.view` only, so an operator without `food.orders.view` got
+    a "Failed to load orders" error on every visit; the fetch and the queue
+    are gated on the permission now.
+17. New `backend/e2e/commerce-journeys.spec.ts` — 3 journeys × 3 viewports:
+    product → cart drawer → cart → checkout → paid → tracked; flight search →
+    operating-day booking → ticket → bookings; food browse → cart → checkout
+    → tracker → history → cancel. Each journey asserts the UI **and** the
+    server-side result.
+18. New backend tests: `tests/Feature/Payments/PaymentRetryAfterFailureTest.php`
+    (4) and `tests/Feature/Food/FoodOrderJourneyTest.php` (7).
+
+### Evidence
+- `npx playwright test e2e/commerce-journeys.spec.ts --project=chromium`
+  (first run) → **1 passed / 2 failed** — the cart drawer trigger lives on the
+  marketplace shell (not the product page header) and one food assertion
+  matched three nodes.
+- Same command after the fixes → **3/3 passed**; full spec on
+  chromium/mobile/tablet → **9/9 passed (3.2m)**.
+- `php artisan test tests/Feature/Food` → **30 passed / 96 assertions**
+  (incl. the new 7).
+- `php artisan test tests/Feature/Rides tests/Feature/Payments tests/Feature/Orders`
+  → **128 passed / 466 assertions** (incl. the new payment-retry suite).
+- `php artisan test tests/Feature/Web tests/Feature/Journeys` → **87 passed /
+  605 assertions**; `tests/Feature/WaveH tests/Feature/Admin` → **445 passed /
+  4910 assertions**; `tests/Feature/Seed tests/Feature/Database` → **10 passed /
+  73 assertions**. Cycle total: **700 passed / 6150 assertions**.
+- `npx playwright test e2e/commerce-journeys.spec.ts e2e/uncovered-journeys.spec.ts e2e/needs-dead-ends.spec.ts e2e/engagement.spec.ts e2e/scan.spec.ts`
+  → **48 passed (13.2m)**; `e2e/marketplace.spec.ts e2e/console.spec.ts
+  e2e/admin.spec.ts e2e/customer.spec.ts` → **58 passed / 20 skipped
+  (desktop-only by design) / 11.3m**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in
+  `i18n.tsx`); `npm run build` green.
+
+### Re-audit / discoveries
+- **FOOD-008 (DISCOVERED)** — food orders take no online payment and the
+  platform charges no delivery fee; how a food order is settled is a product
+  decision (the UI now says only what is true).
+- **FOOD-009 (DISCOVERED)** — the food cart is device-local (`localStorage`):
+  it is not shared across devices and survives a sign-out. A server-side food
+  cart would be needed for continuity.
+- **FOOD-010 (DISCOVERED)** — two divergent food order endpoints
+  (`POST /api/restaurants/{id}/order`, `POST /api/food/orders`); the UI only
+  uses the second, the first answers with a different envelope.
+- **FLIGHT-004 (DISCOVERED)** — flight bookings take no payment either; the
+  settlement model is a product decision (the confirmation is honest now).
+- **PAY-006 (DISCOVERED)** — a `method=wallet` charge on an empty wallet
+  falls through to the gateway (the sandbox passthrough pinned by
+  `PaymentTest`); a live gateway needs an explicit rule.
+- **A11Y-003** stays open (the app-wide duplicate-`h1` pattern).
+
+### Next
+- Continue the coverage audit with the remaining journeys (wallet top-up,
+  healthcare appointment, learning enrollment, needs request → offer).
+- `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external
+  blockers (Turnstile keys first) unchanged.
+
 ## 2026-10-26 — Cycle 011 (Plan 011): uncovered-journey e2e audit — ride vehicle binding, KYC confirmation, form labels
 
 ### Baseline observed
