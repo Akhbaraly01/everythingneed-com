@@ -98,6 +98,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Granular permission catalog and role grants | VERIFIED (RBAC suites) |
 | Domain admin CRUD breadth | VERIFIED | `AdminDomainCrudCoverageTest` 2/2 (2026-10-25) |
 | Audit logging of sensitive mutations | VERIFIED for audited surfaces |
+| Permission token enforcement (ADMIN-001B) | VERIFIED | All 216 catalog tokens cross-referenced against routes/policies/controllers: 132 wired to route gates; 84 reserved (27 legacy short-form mapped by migration; 57 granular for future admin routes). All 84 role-definable and RBAC-tested; none gate an unprotected route. `AuthorizationCoverageTest` 9/9, `AuditMiddlewareTest` 6/6, all RBAC tests 115/2981 (cycle 014, 2026-10-26) |
 
 ## Not feature work
 

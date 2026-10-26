@@ -3,6 +3,14 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 014 — admin RBAC hardening: resolve ADMIN-001B stored-but-unenforced permission tokens)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test tests/Feature/Security/AuthorizationCoverageTest.php tests/Feature/Admin/AuditMiddlewareTest.php tests/Feature/Admin/AdminDomainCrudCoverageTest.php tests/Feature/Admin/RbacMatrixTest.php tests/Feature/Admin/RbacLifecycleTest.php tests/Feature/Admin/RbacBulkUpdateTest.php tests/Feature/Admin/CustomRoleLifecycleTest.php tests/Feature/Admin/RbacRoleResetTest.php tests/Feature/Admin/PermissionMiddlewareTest.php tests/Feature/Admin/ConsoleNavPermissionTest.php tests/Feature/Admin/PermissionScopeTest.php tests/Feature/Admin/UserPermissionGrantsTest.php tests/Feature/Admin/AdminAuthorizationMatrixTest.php tests/Feature/Admin/AdminRoleAuthorizationSuiteTest.php` | All admin authorization surfaces: route gates, audit middleware, domain CRUD breadth, RBAC matrix/lifecycle/bulk/reset/custom-role/permission-middleware/console-nav/permission-scope/user-grants/admin-authorization-matrix/admin-role-authorization across all 38 roles | **115 passed / 2981 assertions** — every role correctly allows/denies its gated endpoints; every probe allowed to at least one role |
+| Cross-reference: all 216 `PermissionSeeder::CATALOG` tokens vs every route, policy, controller | ADMIN-001B: identify stored-but-unenforced tokens | **132 wired to route gates; 84 reserved** (27 legacy short-form mapped by `rename_permissions_to_module_resource_action` migration; 57 granular for admin actions without dedicated admin routes yet). All 84 appear in role matrices + RBAC tests; none gate an unprotected route |
+| `php artisan test tests/Feature/Learn tests/Feature/Wallet tests/Feature/Needs tests/Feature/Food tests/Feature/Payments tests/Feature/Rides tests/Feature/Healthcare tests/Feature/Web tests/Feature/Journeys` | Full regression across all domains touched in plans 004–013 | **650 passed / 3346 assertions / 0 failed** |
+
 ## 2026-10-26 (cycle 013 — third coverage audit: wallet top-up, learning enrollment→certificate, needs offer award)
 
 | Command | Scope | Result |
