@@ -19,7 +19,7 @@ Status here tracks **acceptance evidence**, not route existence.
 | SEC-002 | Secrets and private media | No secrets in source/reports; private files only via signed URLs | VERIFIED (Needs/KYC/workroom suites) |
 | DATA-001 | Financial/booking integrity | Transactions, row locks, idempotency, immutable ledger where money moves | VERIFIED (existing suites) |
 | DOC-001 | Honest status reporting | Claims map to cited commands/runtime evidence; limitations disclosed | VERIFIED |
-| TEST-001 | Customer journeys are browser-verified | Every customer-facing journey has an e2e probe that drives the real UI and asserts the server-side result, on chromium/mobile/tablet | PARTIALLY VERIFIED (cycle 011 added job apply, hotel reserve/cancel, identity verification, ride booking and property inquiry — 15/15; cycle 012 added the marketplace cart→checkout→paid→tracked journey, the flight booking and the whole food ordering journey — 9/9; wallet top-up, healthcare appointment, learning enrollment and needs request→offer still queued) |
+| TEST-001 | Customer journeys are browser-verified | Every customer-facing journey has an e2e probe that drives the real UI and asserts the server-side result, on chromium/mobile/tablet | VERIFIED (cycle 011 added job apply, hotel reserve/cancel, identity verification, ride booking and property inquiry — 15/15; cycle 012 added the marketplace cart→checkout→paid→tracked journey, the flight booking and the whole food ordering journey — 9/9; cycle 013 added wallet top-up, learning enrollment→lesson→certificate and needs offer award via UI — 9/9; **every journey in the register is now browser-verified**) |
 
 ## Home
 

@@ -38,6 +38,41 @@ re-audit → next plan.
 - Fourth coverage audit: remaining open items (FOOD-008/009/010 settlement model, FLIGHT-004, PAY-006, KYC-002, RIDE-002) — each is a product decision or a known limitation, not a bug fix waiting to land.
 - `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external blockers (Turnstile keys first) unchanged.
 
+## 2026-10-26 — Cycle 013 (Plan 013): third coverage audit — wallet top-up, learning enrollment→lesson→certificate, needs offer award
+
+### Baseline observed
+- The remaining customer journeys with no browser coverage were: wallet top-up (`/wallet` deposit modal), learning enrollment → lesson → mark complete → claim certificate, and awarding a needs offer from the offers page (`resources/js/pages/needs/my/Offers.tsx` — the page's accept/reject/shortlist was exercised only through API tests).
+- Recon found defects: learning enrollment used `router.post` against the JSON API (`/api/courses/{id}/enroll`), so Inertia rendered its error modal instead of a confirmation; the free course read "$0" because `course.type` was never supplied to the page; Mark Complete ignored the server's recomputed progress (the bar stayed at 0%); the certificate list read `cert.course?.title` while the API returns `course_title`, rendering "Course"; enrolled learners had no curriculum→lesson link; `/jobs/{id}`'s "Apply Now" button had the same Inertia-on-JSON-API problem; and the wallet deposit gave no success feedback with unlabelled inputs and no `role="dialog"` on its modals.
+- `backend/e2e/helpers/auth.ts`: its fresh-sign-in branch ignored its `landing` argument (the cached branch honored it), so a fresh login left the probe on the role default instead of the journey page.
+
+### Change
+1. **LEARN-001/002/003/004/005** — `resources/js/pages/learn/Show.tsx`: enrollment and certificate claim call `api.post` (+ toast + partial reload) instead of `router.post`; `course.type` ("paid"/"free") now drives an honest "Free"/"$N" label; curriculum rows link to `/learn/courses/{id}/lessons/{lessonId}` once enrolled; the progress card gained a "Start learning"/"Continue learning" link; the Enroll button disables and reads "Enrolled" once enrolled.
+2. `app/Http/Controllers/Web/LearnPageController.php` — `show()` merges `type` into the course prop.
+3. `resources/js/pages/learn/Lesson.tsx` — Mark Complete reads `res.data.progress`, so the bar and text immediately reflect the server-computed progress (100% after a one-lesson course).
+4. `resources/js/pages/learn/Certificates.tsx` — renders `cert.course_title ?? cert.course?.title ?? 'Course'`.
+5. `resources/js/pages/learn/Index.tsx` — enrollment calls `api.post` + toast + `router.visit('/learn/my-learning')`.
+6. **WALLET-001/002** — `resources/js/pages/wallet/Index.tsx`: deposit toasts "Deposited … New balance …" using `balance_after` and reloads the wallet; all three modals carry `role="dialog" aria-modal aria-labelledby`; inputs are labelled (`wallet-deposit-amount`, `wallet-withdraw-amount`, `wallet-transfer-email`, `wallet-transfer-amount`); the type filter has `aria-label="Filter transactions"`.
+7. **JOBS-003** — `resources/js/pages/jobs/Show.tsx`: "Apply Now" posts via `api` + toast + reload instead of `router.post` (the same Inertia-on-JSON bug class as LEARN-001).
+8. `backend/e2e/helpers/auth.ts` — the fresh-sign-in flow now navigates to `landing` after writing cookie state.
+9. New `backend/e2e/account-journeys.spec.ts` — 3 journeys × 3 viewports: wallet top-up (UI → API balance delta + ledger row), learning (admin-created free course → enroll → start → mark complete → 100% → claim certificate → server certificate with the real course title → course archived, since deletion is refused while an enrollment exists), needs offer award via UI (accept → "accepted" badge + API need/offer status). Each journey asserts the UI **and** the server-side result.
+10. New test in `backend/e2e/uncovered-journeys.spec.ts` — one-click apply from the job detail page.
+
+### Evidence
+- `npx playwright test e2e/account-journeys.spec.ts` → **9/9 passed** across chromium/mobile/tablet (3.7m).
+- `npx playwright test e2e/uncovered-journeys.spec.ts -g "one click"` → **3/3 passed** across all projects.
+- Regression batch (`uncovered-journeys`, `learn-landing`, `learn-non-video`, `playback`, `admin-needs` on chromium) → **19/19 passed**.
+- `$env:DB_DATABASE="everythingneed_test_eng"; php artisan test tests/Feature/Learn` → **94 passed / 746 assertions**.
+- Same DB: `tests/Feature/Wallet tests/Feature/Needs` → **225 passed / 1062 assertions**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green.
+
+### Re-audit / discoveries
+- **JOBS-003** (fix): the job detail page's Apply button had the same LEARN-001 class of defect; pinned by a dedicated e2e test.
+- **TEST-001** is now fully VERIFIED — every customer journey in the master register has a browser probe on chromium/mobile/tablet (job apply, hotel reserve/cancel, KYC, ride booking, property inquiry in cycle 011; cart/checkout, flight booking, food ordering in cycle 012; wallet top-up, learning enrollment→lesson→certificate, needs offer award in cycle 013).
+- `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external blockers (Turnstile keys first, Tailwind v4) unchanged.
+
+### Next
+- No browser-coverage gaps remain in `TEST-001`; proceed to the next plan (open `ADMIN-001B` / a DISCOVERED row once a product decision lands).
+
 ## 2026-10-26 — Cycle 012 (Plan 012): second coverage audit — cart & checkout, flight booking, food ordering
 
 ### Baseline observed

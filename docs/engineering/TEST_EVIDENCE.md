@@ -3,6 +3,18 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 013 — third coverage audit: wallet top-up, learning enrollment→certificate, needs offer award)
+
+| Command | Scope | Result |
+|---|---|---|
+| `npx playwright test e2e/account-journeys.spec.ts --project=chromium` (first run) | 3 newly covered journeys: wallet top-up, learning enrollment→lesson→certificate, needs offer award via UI | **3 passed** |
+| `npx playwright test e2e/account-journeys.spec.ts` | 3 journeys × chromium/mobile/tablet = **9 entries**, each asserting UI + server truth | **9 passed (3.7m)** |
+| `npx playwright test e2e/uncovered-journeys.spec.ts -g "one click"` | One-click apply from the job detail page (JOBS-003 fix: `api.post` + toast instead of `router.post` on the JSON API) | **3 passed** across chromium/mobile/tablet |
+| `npx playwright test e2e/uncovered-journeys.spec.ts e2e/learn-landing.spec.ts e2e/learn-non-video.spec.ts e2e/playback.spec.ts e2e/admin-needs.spec.ts --project=chromium` | Regression around the helper (`auth.ts` fresh-login now honors `landing`) and the changed TSX pages | **19 passed (6.4m)** |
+| `$env:DB_DATABASE="everythingneed_test_eng"; php artisan test tests/Feature/Learn` | Learn domain after `course.type`, enrollment/certificate API use, progress-from-server, `course_title` rendering | **94 passed / 746 assertions** |
+| `$env:DB_DATABASE="everythingneed_test_eng"; php artisan test tests/Feature/Wallet tests/Feature/Needs` | Wallet + Needs regression (untouched code, verified green) | **225 passed / 1062 assertions** |
+| `npm run typecheck`, `npm run lint`, `npm run build` | Frontend verification after the LEARN/WALLET/JOBS TSX edits and the new e2e spec | typecheck clean; lint clean (1 pre-existing warning in `i18n.tsx`); build green (30.06s) |
+
 ## 2026-10-26 (cycle 012 — second coverage audit: cart/checkout, flights, food)
 
 | Command | Scope | Result |
