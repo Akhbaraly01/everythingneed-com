@@ -60,6 +60,42 @@ test('job seeker applies through the UI and finds the application listed', async
     expect(rows.some((row) => row.job_post?.id === job.id && row.job_post?.title === title)).toBeTruthy();
 });
 
+test('job seeker applies in one click from the job detail page', async ({ page, request }) => {
+    // The detail-page Apply button posts straight to the JSON API. Before
+    // plan 013 that Inertia request surfaced the raw error modal instead of
+    // the confirmation toast.
+    const adminToken = await apiLogin(request, SUPER);
+    const title = `E2E Quick Apply ${Date.now()}`;
+    const created = await request.post('/api/jobs', {
+        headers: bearer(adminToken),
+        data: {
+            title,
+            description: 'Fixture for the one-click apply journey.',
+            company: 'E2E Co',
+            location: 'Accra',
+            job_type: 'full_time',
+        },
+    });
+    expect(created.status(), 'job created').toBe(201);
+    const job = (await created.json()).data as { id: string };
+
+    await webLogin(page, CUSTOMER);
+    await page.goto(`/jobs/${job.id}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Apply Now' }).click();
+    await expect(page.getByText('Application submitted!')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('An unexpected error occurred.')).toHaveCount(0);
+
+    // Server truth: the application is stored for this job.
+    const customerToken = await apiLogin(request, CUSTOMER);
+    const mine = await (
+        await request.get('/api/jobs/my-applications', { headers: bearer(customerToken) })
+    ).json();
+    const rows = mine.data as Array<{ job_post?: { id?: string } }>;
+    expect(rows.some((row) => row.job_post?.id === job.id), 'the application is stored').toBeTruthy();
+});
+
 test('guest reserves a hotel room, keeps it pending and cancels it', async ({ page, request }) => {
     const hotels = await (await request.get('/api/hotels')).json();
     const hotel = (hotels.data as Array<{ id: string; name: string }>)[0];

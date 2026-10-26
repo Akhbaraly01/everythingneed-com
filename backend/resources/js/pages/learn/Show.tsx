@@ -1,7 +1,7 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { Course, CourseLesson, CourseQuiz, Review } from '@/types';
-import { BookOpen, Clock, Users, Star, Play, BadgeCheck, Download } from 'lucide-react';
+import { BookOpen, Clock, Users, Star, Play, BadgeCheck, Download, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
     const [comment, setComment] = useState('');
     const [reviewError, setReviewError] = useState<string | null>(null);
     const [claiming, setClaiming] = useState(false);
+    const [enrolling, setEnrolling] = useState(false);
     const [hydratedReview, setHydratedReview] = useState<string | null>(null);
 
     useEffect(() => {
@@ -54,28 +55,43 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
     // header media pane; otherwise the thumbnail stands in.
     const introPlayback = resolvePlaybackSource(course.video_url);
 
-    const handleEnroll = () => {
+    // Curriculum order is the lesson_order column; the first lesson is where
+    // "Start learning" lands after enrollment.
+    const orderedLessons = [...(course.lessons ?? [])].sort(
+        (a, b) => a.lesson_order - b.lesson_order,
+    );
+    const firstLessonId = orderedLessons[0]?.id;
+
+    const handleEnroll = async () => {
         if (!auth?.user) {
             router.visit('/login');
             return;
         }
-        router.post(`/api/courses/${course.id}/enroll`, {}, {
-            preserveScroll: true,
-            onSuccess: () => router.visit('/learn/my-learning'),
-            onError: (errors) => {
-                const msg = Object.values(errors)[0];
-                if (typeof msg === 'string') toast.error(msg);
-            },
-        });
+        setEnrolling(true);
+        try {
+            await api.post(`/api/courses/${course.id}/enroll`, {});
+            toast.success('Enrolled — start with the first lesson.');
+            // A JSON API endpoint cannot answer an Inertia visit; reload the
+            // page props so the progress card and the curriculum links appear.
+            router.reload({ only: ['course', 'enrollment', 'certificate_eligible', 'quizzes'] });
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not enroll in this course'));
+        } finally {
+            setEnrolling(false);
+        }
     };
 
-    const claimCertificate = () => {
+    const claimCertificate = async () => {
         setClaiming(true);
-        router.post(`/api/learn/courses/${course.id}/certificate`, {}, {
-            preserveScroll: true,
-            onSuccess: () => router.visit('/learn/certificates'),
-            onFinish: () => setClaiming(false),
-        });
+        try {
+            await api.post(`/api/learn/courses/${course.id}/certificate`);
+            toast.success('Certificate issued.');
+            router.visit('/learn/certificates');
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not issue the certificate'));
+        } finally {
+            setClaiming(false);
+        }
     };
 
     const submitReview = async () => {
@@ -160,8 +176,10 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
                                 <Button
                                     onClick={handleEnroll}
                                     size="lg"
+                                    loading={enrolling}
+                                    disabled={!!enrollment}
                                 >
-                                    Enroll Now
+                                    {enrollment ? 'Enrolled' : 'Enroll Now'}
                                 </Button>
                             </div>
                         </div>
@@ -208,6 +226,15 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
                                     : `Finish all lessons to unlock your certificate (${enrollment.progress}% complete).`}
                             </p>
                         )}
+                        {firstLessonId && (
+                            <Link
+                                href={`/learn/courses/${course.id}/lessons/${firstLessonId}`}
+                                className="mt-3 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                            >
+                                {enrollment.progress > 0 ? 'Continue learning' : 'Start learning'}
+                                <ArrowRight className="h-4 w-4" />
+                            </Link>
+                        )}
                     </div>
                 )}
 
@@ -245,10 +272,9 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
                         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Curriculum</h2>
                         <p className="mt-1 text-sm text-gray-500">{course.lessons.length} lessons</p>
                         <div className="mt-6 divide-y dark:divide-gray-700">
-                            {course.lessons
-                                .sort((a, b) => a.lesson_order - b.lesson_order)
-                                .map((lesson, index) => (
-                                    <div key={lesson.id} className="flex items-center gap-4 py-4">
+                            {orderedLessons.map((lesson, index) => {
+                                const row = (
+                                    <>
                                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-800">
                                             {index + 1}
                                         </div>
@@ -276,8 +302,26 @@ export default function CourseShow({ course, quizzes = [], enrollment = null, ce
                                         {lesson.video_url && (
                                             <Play className="h-5 w-5 text-gray-400" />
                                         )}
+                                        {enrollment && <ArrowRight className="h-4 w-4 text-indigo-500" />}
+                                    </>
+                                );
+
+                                // Enrolled learners can open every lesson; guests
+                                // see the same curriculum without a dead link.
+                                return enrollment ? (
+                                    <Link
+                                        key={lesson.id}
+                                        href={`/learn/courses/${course.id}/lessons/${lesson.id}`}
+                                        className="flex items-center gap-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                                    >
+                                        {row}
+                                    </Link>
+                                ) : (
+                                    <div key={lesson.id} className="flex items-center gap-4 py-4">
+                                        {row}
                                     </div>
-                                ))}
+                                );
+                            })}
                         </div>
                     </div>
                 )}

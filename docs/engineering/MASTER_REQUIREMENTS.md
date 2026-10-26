@@ -45,7 +45,7 @@ Status here tracks **acceptance evidence**, not route existence.
 
 | ID | Requirement | Acceptance | Status |
 |---|---|---|---|
-| LEARN-001 | Course discovery, enrollment, lessons, progress, quizzes, certificates | Learner can enroll, consume content, pass/fail, and see progress | VERIFIED (prior Learn suites; re-run in regression) |
+| LEARN-001 | Course discovery, enrollment, lessons, progress, quizzes, certificates | Learner can enroll, consume content, pass/fail, and see progress | VERIFIED (cycle 013 re-run: `e2e/account-journeys.spec.ts` 9/9 × 3 projects asserts enrollment stored, progress reaching 100% and certificate issuance; PHPUnit Learn 94/746) |
 | LEARN-002 | Honest multi-provider playback | Supported embeds/native media play in-app; unsupported providers show explanation + official link; no DRM bypass | VERIFIED (prior playback evidence) |
 | LEARN-003 | Non-video lesson types | Text, image, mixed, audio/download resources render without requiring video | VERIFIED (cycle 006: body required on store/update; text+image+audio and resources-only lessons verified end-to-end, e2e 3/3 + feature 7/7) |
 | LEARN-004 | Moderation and admin content controls | Review queue, publication, lesson management, permissions, audit | VERIFIED |
@@ -90,6 +90,7 @@ Status here tracks **acceptance evidence**, not route existence.
 | PAY-002 | Idempotent webhook/payment/refund handling | Replays do not double-charge or double-credit | VERIFIED (cycle 012: a failed attempt that moved no money is re-attempted on the same payment row under the same key — no double debit, the amount is pinned to the original; `PaymentRetryAfterFailureTest` 4/4) |
 | PAY-003 | Honest gateway configuration | Missing credentials fail closed; no simulated production success | VERIFIED for mock/manual paths; live gateways BLOCKED |
 | PAY-004 | The UI never claims a payment that did not happen | The success screen appears only when the server confirms `status = succeeded`; a failed charge is reported as failed | VERIFIED (cycle 012: the checkout accepts only a confirmed success, e2e checkout journey 3/3) |
+| WALLET-001 | A user can top up their wallet and see the new balance | Deposit success is confirmed by a toast carrying the new balance, the ledger row appears on the page and `GET /api/wallet/available` moves by exactly the deposited amount | VERIFIED (cycle 013 e2e wallet journey 3/3 × 3 projects) |
 
 ## External constraints
 

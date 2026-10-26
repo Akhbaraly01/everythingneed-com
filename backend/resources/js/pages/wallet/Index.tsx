@@ -94,13 +94,19 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
         setActionError(null);
         setKycBlocked(false);
         try {
-            await api.post('/api/wallet/deposit', {
+            const res = await api.post<{ data: { balance_after: string } }>('/api/wallet/deposit', {
                 amount: value,
                 payment_method: 'card',
                 idempotency_key: newIdempotencyKey(),
             });
             setShowDeposit(false);
             setAmount('');
+            const after = Number(res.data?.balance_after);
+            toast.success(
+                Number.isFinite(after)
+                    ? `Deposited ${formatPrice(value)}. New balance ${formatPrice(after)}.`
+                    : `Deposited ${formatPrice(value)}.`,
+            );
             router.reload({ only: ['wallet', 'available', 'pending', 'transactions'] });
         } catch (e) {
             setActionError(errorMessage(e, 'Deposit failed'));
@@ -180,14 +186,15 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
                 {/* Deposit Modal */}
                 {showDeposit && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
+                        <div role="dialog" aria-modal="true" aria-labelledby="wallet-deposit-title" className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Deposit Funds</h3>
+                                <h3 id="wallet-deposit-title" className="text-lg font-semibold text-gray-900 dark:text-white">Deposit Funds</h3>
                                 <Button variant="icon" iconOnly size="sm" aria-label="Close" onClick={() => setShowDeposit(false)}><X className="h-5 w-5" /></Button>
                             </div>
                             <div className="mt-4">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
+                                <label htmlFor="wallet-deposit-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
                                 <input
+                                    id="wallet-deposit-amount"
                                     type="number"
                                     min="1"
                                     step="0.01"
@@ -221,15 +228,16 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
                 {/* Withdraw Modal */}
                 {showWithdraw && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
+                        <div role="dialog" aria-modal="true" aria-labelledby="wallet-withdraw-title" className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Withdraw Funds</h3>
+                                <h3 id="wallet-withdraw-title" className="text-lg font-semibold text-gray-900 dark:text-white">Withdraw Funds</h3>
                                 <Button variant="icon" iconOnly size="sm" aria-label="Close" onClick={() => setShowWithdraw(false)}><X className="h-5 w-5" /></Button>
                             </div>
                             <p className="mt-1 text-sm text-gray-500">Available: {formatPrice(available)}</p>
                             <div className="mt-4">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
+                                <label htmlFor="wallet-withdraw-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
                                 <input
+                                    id="wallet-withdraw-amount"
                                     type="number"
                                     min="1"
                                     max={available}
@@ -269,17 +277,18 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
                 {/* Transfer Modal */}
                 {showTransfer && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
+                        <div role="dialog" aria-modal="true" aria-labelledby="wallet-transfer-title" className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Send to a Friend</h3>
+                                <h3 id="wallet-transfer-title" className="text-lg font-semibold text-gray-900 dark:text-white">Send to a Friend</h3>
                                 <Button variant="icon" iconOnly size="sm" aria-label="Close" onClick={() => setShowTransfer(false)}><X className="h-5 w-5" /></Button>
                             </div>
                             <p className="mt-1 text-sm text-gray-500">Available: {formatPrice(available)}</p>
                             <div className="mt-4 space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Recipient email</label>
+                                    <label htmlFor="wallet-transfer-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Recipient email</label>
                                     <div className="mt-1 flex gap-2">
                                         <input
+                                            id="wallet-transfer-email"
                                             type="email"
                                             value={transferEmail}
                                             onChange={(e) => { setTransferEmail(e.target.value); setRecipient(null); setLookupState('idle'); }}
@@ -300,8 +309,9 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
+                                    <label htmlFor="wallet-transfer-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
                                     <input
+                                        id="wallet-transfer-amount"
                                         type="number"
                                         min="1"
                                         max={available}
@@ -344,6 +354,7 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
                     <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Transactions</h3>
                         <select
+                            aria-label="Filter transactions"
                             value={typeFilter}
                             onChange={(e) => router.get(path, {
                                 type: e.target.value === 'all' ? undefined : e.target.value,

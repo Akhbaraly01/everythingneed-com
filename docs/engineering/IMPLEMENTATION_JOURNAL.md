@@ -3,6 +3,41 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 013 (Plan 013): third coverage audit — wallet top-up, learning enrollment, needs offers
+
+### Baseline observed
+- Wallet top-up: the deposit modal had no labelled amount input, no `role="dialog"` on its modals, and no success toast or new-balance confirmation after depositing.
+- Learning (cycle 013 baseline): LEARN-001 enrollment and certificate claim posted to a JSON API through Inertia's `router.post`, which surfaces a raw error modal instead of feedback; LEARN-002 `course.type` was missing from page props so a free course could render "$0"; LEARN-003 "Mark Complete" ignored the server's recomputed progress, so the bar stayed stale; LEARN-004 `Certificates.tsx` read `cert.course?.title` while the API returns `course_title`, producing a "Course" fallback; LEARN-005 an enrolled learner had no link from the curriculum to a lesson — a dead end.
+- Needs: offer→accept was exercised only through the API (`chains.spec.ts`); accepting an offer from the Offers page had no browser coverage.
+- Jobs: the detail page "Apply Now" button posts to `/api/jobs/{id}/apply` (a JSON API) via Inertia `router.post` — the same JSON-vs-Inertia defect as LEARN-001 — and only the dedicated apply page was covered (`uncovered-journeys.spec.ts`).
+- Healthcare appointment booking is already covered by `healthcare.spec.ts`; needs request posting is covered by `needs-gigs.spec.ts`.
+
+### Change
+1. **LEARN-001** — `LearnPageController::show` now supplies `course.type` (`paid`/`free`) on the course payload. `learn/Show.tsx` and `learn/Index.tsx` enroll/claim via `api.post` + a `sonner` toast + `router.reload`/router.visit instead of `router.post`.
+2. **LEARN-002** — `learn/Show.tsx` renders "Free" for a free course (never "$0").
+3. **LEARN-003** — `learn/Lesson.tsx` reads `res.data.progress` from "Mark Complete"; the bar and the percentage text use the server's recomputed value.
+4. **LEARN-004** — `learn/Certificates.tsx` renders `cert.course_title ?? cert.course?.title ?? 'Course'`.
+5. **LEARN-005** — `learn/Show.tsx` links curriculum rows to `/learn/courses/{id}/lessons/{id}` when enrolled and adds a "Start learning"/"Continue learning" CTA to the progress card.
+6. **WALLET-001** — `wallet/Index.tsx` reads `balance_after` from the deposit response, toasts "Deposited … New balance …", reloads the wallet page, and the new ledger row appears.
+7. **WALLET-002** — wallet amount inputs got labels/ids (`wallet-deposit-amount`, `wallet-withdraw-amount`, `wallet-transfer-email`, `wallet-transfer-amount`); all three modals got `role="dialog" aria-modal aria-labelledby`; the type filter got `aria-label="Filter transactions"`.
+8. **JOBS-003** — `jobs/Show.tsx` "Apply Now" uses `api.post` + toast + `router.reload`; a new e2e probe asserts the toast, no Inertia error banner, and the stored application row.
+9. **E2E helper** — `webLogin` now navigates to `landing` on a fresh sign-in too (the fresh branch previously ended at the role default page, so probes starting at custom landings failed on first run).
+
+### Evidence
+- New `backend/e2e/account-journeys.spec.ts`: wallet top-up asserts the ledger row plus `GET /api/wallet/available` moving by exactly the deposit; learning asserts enrollment stored, progress reaching 100% after "Mark Complete", certificate issuance and the certificate list naming the course; needs asserts the accepted status in the UI and on the API. 3 journeys × chromium/mobile/tablet → **9/9 passed** (3.7m).
+- `uncovered-journeys.spec.ts` — new "one click from the job detail page" probe: **3/3** across projects, no Inertia error modal, and `GET /api/jobs/my-applications` contains the application.
+- `php artisan test tests/Feature/Learn` → **94 passed / 746 assertions**; `tests/Feature/Wallet tests/Feature/Needs` → **225 passed / 1062 assertions**.
+- Regression on the `jobs/Show.tsx` change: `e2e/uncovered-journeys.spec.ts` on chromium → **19 passed**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green.
+
+### Re-audit / discoveries
+- Healthcare booking stays verified via `healthcare.spec.ts` — no change needed. No new DISCOVERED items beyond the audit targets; FOOD-008/009/010, FLIGHT-004, PAY-006, KYC-002, RIDE-002, A11Y-003 remain open (see the backlog). Two same-named "Deposit" buttons remain on the wallet page; the new e2e scopes the submit inside `getByRole('dialog')`, so strict mode is not triggered (dedupe left as a known limitation).
+- No new security-register entry: the cycle changed client-side transport and toast behavior only; no authentication, authorization, or payment gate was altered.
+
+### Next
+- Fourth coverage audit: remaining open items (FOOD-008/009/010 settlement model, FLIGHT-004, PAY-006, KYC-002, RIDE-002) — each is a product decision or a known limitation, not a bug fix waiting to land.
+- `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external blockers (Turnstile keys first) unchanged.
+
 ## 2026-10-26 — Cycle 012 (Plan 012): second coverage audit — cart & checkout, flight booking, food ordering
 
 ### Baseline observed

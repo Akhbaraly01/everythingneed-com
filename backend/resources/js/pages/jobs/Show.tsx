@@ -6,7 +6,7 @@ import { MapPin, Briefcase, DollarSign, Clock, Building2, CheckCircle, Bookmark 
 import { formatPrice } from '@/lib/currency';
 import { usePage } from '@inertiajs/react';
 import { useWishlist } from '@/hooks/useWishlist';
-import { errorMessage } from '@/lib/api';
+import { errorMessage, api } from '@/lib/api';
 
 interface JobShowProps {
     job: JobPost;
@@ -31,19 +31,18 @@ export default function JobShow({ job }: JobShowProps) {
         }
     };
 
-    const handleApply = () => {
+    const handleApply = async () => {
         if (!auth?.user) {
             router.visit('/login');
             return;
         }
-        router.post(`/api/jobs/${job.id}/apply`, {}, {
-            preserveScroll: true,
-            onSuccess: () => router.reload(),
-            onError: (errors) => {
-                const msg = Object.values(errors)[0];
-                if (typeof msg === 'string') toast.error(msg);
-            },
-        });
+        try {
+            await api.post(`/api/jobs/${job.id}/apply`, {});
+            toast.success('Application submitted!');
+            router.reload();
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not apply to this job'));
+        }
     };
 
     return (

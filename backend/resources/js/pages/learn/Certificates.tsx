@@ -11,6 +11,7 @@ interface Certificate {
     id: string;
     certificate_number: string;
     issued_at: string;
+    course_title?: string;
     course?: { id: string; title: string };
     user?: { name: string; email: string };
 }
@@ -80,7 +81,7 @@ export default function MyCertificates({ certificates: initialCertificates }: My
                         {certificates.map((cert) => (
                             <div key={cert.id} id={`certificate-${cert.id}`} className="rounded-lg border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-6 shadow dark:from-indigo-900/20 dark:to-gray-800 dark:border-indigo-800">
                                 <Award className="h-10 w-10 text-indigo-600" />
-                                <p className="mt-3 font-bold text-gray-900 dark:text-white">{cert.course?.title ?? 'Course'}</p>
+                                <p className="mt-3 font-bold text-gray-900 dark:text-white">{cert.course_title ?? cert.course?.title ?? 'Course'}</p>
                                 <p className="text-sm text-gray-500">Certificate #{cert.certificate_number}</p>
                                 <p className="text-sm text-gray-500">Issued: {formatDateTime(cert.issued_at)}</p>
                                 <button onClick={() => handleDownload(cert.id)}

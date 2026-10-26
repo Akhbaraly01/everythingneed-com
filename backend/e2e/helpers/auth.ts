@@ -114,6 +114,10 @@ export async function webLogin(page: Page, creds: LoginCreds, landing = '/dashbo
         try {
             await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
             writeState(creds.email, await page.context().storageState());
+            // Honour the caller's landing even on a fresh sign-in: the app's
+            // default redirect (role landing) is not always where the probe
+            // needs to start.
+            await page.goto(landing, { waitUntil: 'domcontentloaded' });
             return;
         } catch {
             // Wrong password for this account - try the next candidate.

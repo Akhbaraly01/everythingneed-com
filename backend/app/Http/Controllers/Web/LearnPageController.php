@@ -208,7 +208,11 @@ class LearnPageController extends Controller
         ])->values()->all();
 
         return Inertia::render('learn/Show', [
-            'course' => $course,
+            // The `type` key is synthesised (Course has no such column), same
+            // as the catalog: a free course must never render "$0".
+            'course' => array_merge($course->toArray(), [
+                'type' => ((float) $course->price) > 0 ? 'paid' : 'free',
+            ]),
             'quizzes' => $quizzes,
             'enrollment' => $enrollment ? [
                 'progress' => (int) $enrollment->progress,

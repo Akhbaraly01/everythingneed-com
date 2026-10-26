@@ -20,6 +20,19 @@ isolation, and limitations. Timezone: local workstation, 2026-10-25.
 | `php artisan migrate --env=local --force` | Dev DB only: the new additive food-order migration (`phone`, `notes`) — the dev DB had **no pending migrations** before it, so only this one ran | **1 migration DONE** (99ms) |
 | `npm run typecheck`, `npm run lint`, `npm run build` | Frontend verification after the label/a11y/currency edits | typecheck clean; lint clean (1 pre-existing warning in `i18n.tsx`); build green (25.2s) |
 
+## 2026-10-26 (cycle 013 — third coverage audit: wallet top-up, learning, needs offers)
+
+| Command | Scope | Result |
+|---|---|---|
+| `npx playwright test e2e/account-journeys.spec.ts --project=chromium` (first run) | Wallet top-up, learning enrollment → lesson → certificate, needs offer → accept via UI | **2 passed / 2 failed** — `webLogin`'s fresh-sign-in branch navigated to the role default page instead of the journey's landing page |
+| `e2e/helpers/auth.ts` fix | Fresh-sign-in branch now navigates to `landing`, matching the cached branch | fix applied; `tsc --noEmit` clean |
+| `npx playwright test e2e/account-journeys.spec.ts` (all projects) | 3 journeys × chromium/mobile/tablet = **9 entries**; each asserts UI *and* server state | **9 passed (3.7m)** |
+| `npx playwright test e2e/uncovered-journeys.spec.ts -g "one click"` | JOBS-003 regression probe: job detail page "Apply Now" → JSON API via `api.post` + toast | **3 passed** (chromium/mobile/tablet) |
+| `npx playwright test e2e/uncovered-journeys.spec.ts --project=chromium` | Regression on the `jobs/Show.tsx` fix plus all previously uncovered journeys | **19 passed** |
+| `php artisan test tests/Feature/Learn` | Learn domain incl. enrollment and certificate regression | **94 passed / 746 assertions** |
+| `php artisan test tests/Feature/Wallet tests/Feature/Needs` | Wallet and needs domain regression | **225 passed / 1062 assertions** |
+| `npm run typecheck`, `npm run lint`, `npm run build` | Frontend verification after the learn/wallet/jobs edits | typecheck clean; lint clean (1 pre-existing warning in `i18n.tsx`); build green |
+
 ## 2026-10-26 (cycle 011 — uncovered-journey e2e audit)
 
 | Command | Scope | Result |

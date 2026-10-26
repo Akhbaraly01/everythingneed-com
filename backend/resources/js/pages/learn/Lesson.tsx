@@ -44,6 +44,9 @@ export default function CourseLesson({ course, lesson, nextLessonId, prevLessonI
     const playback = resolvePlaybackSource(lesson.video_url);
     const [completing, setCompleting] = useState(false);
     const [completed, setCompleted] = useState(false);
+    // The server recomputes course progress on completion; render its answer
+    // instead of the stale page prop.
+    const [courseProgress, setCourseProgress] = useState(progress);
     const [note, setNote] = useState('');
     const [noteSaved, setNoteSaved] = useState(false);
     const [noteError, setNoteError] = useState<string | null>(null);
@@ -65,7 +68,11 @@ export default function CourseLesson({ course, lesson, nextLessonId, prevLessonI
     const markComplete = async () => {
         setCompleting(true);
         try {
-            await api.post(`/api/learn/courses/${course.id}/lessons/${lesson.id}/complete`);
+            const res = await api.post<{ data: { progress: number } }>(
+                `/api/learn/courses/${course.id}/lessons/${lesson.id}/complete`,
+            );
+            const next = Number(res.data?.progress);
+            if (Number.isFinite(next)) setCourseProgress(next);
             setCompleted(true);
             toast.success('Lesson marked complete.');
         } catch (e) {
@@ -109,9 +116,9 @@ export default function CourseLesson({ course, lesson, nextLessonId, prevLessonI
 
                 {/* Progress bar */}
                 <div className="rounded-full bg-gray-200 h-2 dark:bg-gray-700">
-                    <div className="bg-indigo-600 h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
+                    <div className="bg-indigo-600 h-2 rounded-full transition-all" style={{ width: `${courseProgress}%` }} />
                 </div>
-                <p className="text-xs text-gray-500">{Math.round(progress)}% complete</p>
+                <p className="text-xs text-gray-500">{Math.round(courseProgress)}% complete</p>
 
                 {/* Video / Content */}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

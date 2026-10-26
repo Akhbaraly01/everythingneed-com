@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import MarketplaceLayout from '@/layouts/MarketplaceLayout';
 import type { Course, Enrollment } from '@/types';
 import { api, errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 import { Award, BarChart3, BookOpen, Eye, Heart, MessageCircle, Play, RefreshCcw, Search } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Image from '@/components/shared/Image';
@@ -218,15 +219,18 @@ export default function Learn({ courses, filters, featured = [], popular = [], l
         router.get('/learn', params, { preserveState: true, preserveScroll: true });
     };
 
-    const handleEnroll = (courseId: string) => {
+    const handleEnroll = async (courseId: string) => {
         if (!auth?.user) {
             router.visit('/login');
             return;
         }
-        router.post(`/api/courses/${courseId}/enroll`, {}, {
-            preserveScroll: true,
-            onSuccess: () => router.visit('/learn/my-learning'),
-        });
+        try {
+            await api.post(`/api/courses/${courseId}/enroll`, {});
+            toast.success('Enrolled — find the course under My Learning.');
+            router.visit('/learn/my-learning');
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not enroll in this course'));
+        }
     };
 
     const instructorNames = Array.from(
