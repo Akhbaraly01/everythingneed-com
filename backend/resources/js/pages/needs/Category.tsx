@@ -53,7 +53,7 @@ export default function NeedsCategory({ slug, category, requests = [], items = [
 
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white capitalize">{categoryName}</h1>
+                        
                         {category?.description && <p className="mt-1 text-sm text-gray-500">{category.description}</p>}
                     </div>
                     <Link

@@ -31,7 +31,7 @@ export default function CustomTransportRequest() {
         <AppLayout title="Custom Transport Request">
             <Head title="Custom Transport Request" />
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Custom Transport Request</h1>
+                
                 <p className="text-gray-500">Request unavailable routes — our team will find a provider and send you a quote</p>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <div><label className="block text-sm font-medium mb-1 dark:text-gray-300">Pickup Address</label><input required data-testid="cr-pickup" value={form.pickup_address} onChange={(e) => setForm({ ...form, pickup_address: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></div>

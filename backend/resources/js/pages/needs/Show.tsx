@@ -266,7 +266,7 @@ export default function NeedShow({ need_id, category_slug }: ShowProps) {
                         )}
                     </div>
 
-                    <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{need.title}</h1>
+                    
 
                     {need.user && (
                         <p className="mt-1 flex items-center gap-1 text-sm text-gray-500">

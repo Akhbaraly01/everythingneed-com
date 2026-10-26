@@ -46,7 +46,7 @@ export default function ProductCompare() {
         <AppLayout title="Compare Products">
             <Head title="Compare Products" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Scale className="h-6 w-6" /> Compare Products</h1>
+                
                 {!isLoggedIn ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <Scale className="mx-auto h-12 w-12 text-gray-400" />

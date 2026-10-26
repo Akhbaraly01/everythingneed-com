@@ -6,15 +6,13 @@ import EmptyState from '@/components/shared/EmptyState';
 import { useEffect, useState } from 'react';
 import {
     ArrowLeft,
-    CalendarCheck,
     FlaskConical,
     HeartHandshake,
     Home,
     ClipboardList,
     Pill,
     Upload,
-    Video,
-} from 'lucide-react';
+    Video} from 'lucide-react';
 
 interface MedicineOrder {
     id: string;
@@ -30,8 +28,7 @@ const STATUS_TONE: Record<string, string> = {
     processing: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400',
     shipped: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
     delivered: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-    cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-};
+    cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'};
 
 export default function HealthBookings() {
     const [orders, setOrders] = useState<MedicineOrder[]>([]);
@@ -51,9 +48,7 @@ export default function HealthBookings() {
                     <ArrowLeft className="h-4 w-4" /> Back to Healthcare
                 </Link>
                 <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        <CalendarCheck className="h-6 w-6" /> Health Bookings
-                    </h1>
+                    
                     <p className="mt-1 text-sm text-gray-500">Every healthcare booking in one place — appointments, labs, medicines, home visits and custom requests.</p>
                 </div>
 

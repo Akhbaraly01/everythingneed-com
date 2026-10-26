@@ -105,7 +105,7 @@ export default function KycSubmit() {
         <AppLayout title="Identity Verification">
             <Head title="Identity Verification" />
             <div className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Identity Verification (KYC)</h1>
+                
                 <p className="text-sm text-gray-500">
                     Verification unlocks withdrawals, transfers and wallet payments. Your documents are only
                     visible to you and our review team — never published.

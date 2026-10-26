@@ -57,7 +57,7 @@ export default function HealthContentPage({ kind }: { kind: ContentKind }) {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <meta.icon className="h-5 w-5 text-primary" />
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">{meta.title}</h1>
+                        
                     </div>
                     <div className="flex items-center gap-3">
                         <Link href="/healthcare/documents" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

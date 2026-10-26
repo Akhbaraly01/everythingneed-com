@@ -49,7 +49,7 @@ export default function OrderTracking({ order_id }: { order_id?: string }) {
             <Head title="Order Tracking" />
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Order Tracking</h1>
+                    
                     <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
                         Current status:{' '}
                         <span className="font-semibold capitalize text-gray-900 dark:text-white">{statusLabel(tracking.status)}</span>

@@ -84,9 +84,7 @@ export default function ServiceShow({ service, related }: Props) {
                             <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200">
                                 {service.categoryRef?.name ?? service.category}
                             </span>
-                            <h1 data-testid="service-detail-name" className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">
-                                {service.name}
-                            </h1>
+                            
                             {service.provider && <p className="mt-1 text-sm text-gray-500">by {service.provider}</p>}
                             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-gray-500">
                                 {service.location && (

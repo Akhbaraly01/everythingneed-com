@@ -45,7 +45,7 @@ export default function MyWorkRequests({ requests }: Props) {
                         <Link href="/job-seekers" className="mb-1 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-indigo-600">
                             <ArrowLeft className="h-4 w-4" /> Browse workers
                         </Link>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Requests</h1>
+                        
                     </div>
                     <span className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                         {requests.total} total

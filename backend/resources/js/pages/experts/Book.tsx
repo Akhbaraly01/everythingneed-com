@@ -89,7 +89,7 @@ export default function ExpertBooking({ expert_id }: ExpertBookingProps) {
                                 <div className="flex h-full w-full items-center justify-center text-gray-400"><User className="h-10 w-10" /></div>}
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{expert.name}</h1>
+                            
                             <p className="text-indigo-600">{expert.specialty}</p>
                             {expert.years_experience && <p className="text-sm text-gray-500">{expert.years_experience} years experience</p>}
                         </div>

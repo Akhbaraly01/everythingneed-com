@@ -73,7 +73,7 @@ export default function Sessions() {
             <div className="mx-auto max-w-2xl space-y-6 px-3 py-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Active sessions</h1>
+                        
                         <p className="text-sm text-gray-500">Every device signed in to your account.</p>
                     </div>
                     {tokens.some((t) => !t.current) && (

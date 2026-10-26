@@ -35,7 +35,7 @@ export default function FlightsSearch({ flights, filters }: Props) {
                 <div className="mb-6 flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100"><Plane className="h-6 w-6 text-sky-600" /></span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Book a Flight</h1>
+                        
                         <p className="text-sm text-gray-500">{flights.total} departures available</p>
                     </div>
                 </div>

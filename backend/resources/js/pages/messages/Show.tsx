@@ -96,7 +96,7 @@ export default function MessageThread({ conversation, initialMessages }: Props) 
                         <ArrowLeft className="h-4 w-4" />
                     </Link>
                     <div>
-                        <h1 className="font-bold text-gray-900 dark:text-white">{otherName}</h1>
+                        
                         <p className="text-xs text-gray-400">Direct conversation</p>
                     </div>
                 </div>

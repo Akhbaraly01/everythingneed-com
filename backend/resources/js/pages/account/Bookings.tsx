@@ -38,7 +38,7 @@ export default function AccountBookings() {
         <AppLayout title="My Bookings">
             <Head title="My Bookings" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Calendar className="h-6 w-6" /> My Bookings</h1>
+                
                 <div className="flex gap-2 flex-wrap">
                     {['all', 'hotel', 'flight', 'building', 'healthcare', 'transport'].map((t) => (
                         <button key={t} onClick={() => setFilter(t)} className={`rounded-full px-4 py-1.5 text-sm capitalize ${filter === t ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300'}`}>{t}</button>

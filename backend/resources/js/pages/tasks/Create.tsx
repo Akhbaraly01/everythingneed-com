@@ -60,7 +60,7 @@ export default function CreateTask() {
                 <form onSubmit={submit} className="space-y-5 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
                     <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-100"><Plus className="h-5 w-5 text-violet-600" /></span>
-                        <h1 className="text-lg font-bold text-gray-900 dark:text-white">Describe your task</h1>
+                        
                     </div>
 
                     <Field label="Task title" error={errors.title?.[0]}>

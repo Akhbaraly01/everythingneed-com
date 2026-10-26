@@ -36,7 +36,7 @@ export default function AgricultureIndex({ products, filters }: Props) {
                 <div className="mb-8 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-8 text-white">
                     <div className="flex items-center gap-3">
                         <Sprout className="h-9 w-9" />
-                        <h1 className="text-3xl font-bold">Agriculture Hub</h1>
+                        
                     </div>
                     <p className="mt-2 max-w-xl text-sm text-green-100">
                         Farm inputs, equipment, produce and hands — everything that keeps the fields moving.

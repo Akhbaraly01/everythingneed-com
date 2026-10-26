@@ -38,7 +38,7 @@ export default function VendorRegister() {
             <div className="max-w-lg mx-auto space-y-6">
                 <div className="text-center">
                     <Store className="mx-auto h-12 w-12 text-indigo-600" />
-                    <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">Become a Vendor</h1>
+                    
                     <p className="text-sm text-gray-500">Start selling on EverythingNeed</p>
                 </div>
 

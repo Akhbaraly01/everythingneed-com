@@ -41,7 +41,7 @@ export default function JobsSearch() {
         <AppLayout title="Search Jobs">
             <Head title="Search Jobs" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Search Jobs</h1>
+                
 
                 <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
                     <div className="relative flex-1">

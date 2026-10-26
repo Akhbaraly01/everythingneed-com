@@ -50,7 +50,7 @@ export default function AccountReviews() {
         <AppLayout title="My Reviews">
             <Head title="My Reviews" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Star className="h-6 w-6 text-yellow-500" /> My Reviews</h1>
+                
                 {loading ? <p className="text-gray-500">Loading...</p> : error ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <p className="text-red-600 font-medium">{error}</p>

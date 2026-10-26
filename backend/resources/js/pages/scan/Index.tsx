@@ -1,7 +1,7 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Keyboard, ScanQrCode, XCircle } from 'lucide-react';
+import { Camera, Keyboard, XCircle } from 'lucide-react';
 import jsQR from 'jsqr';
 import { api, errorMessage } from '@/lib/api';
 
@@ -98,8 +98,7 @@ export default function ScanIndex() {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: 'environment' },
-                audio: false,
-            });
+                audio: false});
             streamRef.current = stream;
             const video = videoRef.current;
             if (!video) return;
@@ -144,9 +143,7 @@ export default function ScanIndex() {
         <AppLayout title="Scan">
             <Head title="Scan" />
             <div className="mx-auto max-w-2xl px-3 py-6">
-                <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                    <ScanQrCode className="h-6 w-6" /> Scan a product code
-                </h1>
+                
                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                     Point your camera at a QR code or enter a product code to find it instantly.
                 </p>

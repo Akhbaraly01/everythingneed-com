@@ -49,7 +49,7 @@ export default function VendorReviewsPage() {
                 <VendorTabs />
 
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Customer Reviews</h1>
+                    
                     <p className="text-sm text-gray-500">Ratings and comments on your products.</p>
                 </div>
 

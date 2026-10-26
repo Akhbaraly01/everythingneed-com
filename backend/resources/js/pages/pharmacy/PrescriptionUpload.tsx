@@ -3,7 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import {  api, errorMessage } from '@/lib/api';
 import { prepareForUpload } from '@/lib/media-compress';
 import { useState } from 'react';
-import { FileUp, Pill, ArrowRight } from 'lucide-react';
+import { FileUp, ArrowRight } from 'lucide-react';
 
 export default function PrescriptionUpload() {
     const [file, setFile] = useState<File | null>(null);
@@ -29,7 +29,7 @@ export default function PrescriptionUpload() {
         <AppLayout title="Upload Prescription">
             <Head title="Upload Prescription" />
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Pill className="h-6 w-6" /> Upload Prescription</h1>
+                
                 <p className="text-gray-500">Upload your prescription to order prescription medicines</p>
                 {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">{error}</div>}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">

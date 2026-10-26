@@ -281,7 +281,7 @@ export default function DynamicFormShow({ form }: FormProps) {
                 </Link>
 
                 <div className="rounded-xl bg-white p-6 shadow dark:bg-gray-800 sm:p-8">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{form.name}</h1>
+                    
 
                     {done ? (
                         <div className="mt-8 flex flex-col items-center text-center">

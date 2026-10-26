@@ -30,7 +30,7 @@ export default function JobSeekerShow({ worker }: Props) {
                             </span>
                             <div>
                                 <div className="flex items-center gap-2">
-                                    <h1 className="text-xl font-bold text-gray-900 dark:text-white">{worker.user?.name}</h1>
+                                    
                                     {worker.is_verified && <BadgeCheck className="h-5 w-5 text-blue-500" />}
                                 </div>
                                 <p className="text-gray-600 dark:text-gray-300">{worker.headline}</p>

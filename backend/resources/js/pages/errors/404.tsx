@@ -7,7 +7,7 @@ export default function NotFound() {
             <Head title="Page not found" />
             <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
                 <p className="text-6xl font-bold text-muted-foreground">404</p>
-                <h1 className="mt-4 text-xl font-semibold">Page not found</h1>
+                
                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
                     The page you are looking for does not exist or may have been moved.
                 </p>

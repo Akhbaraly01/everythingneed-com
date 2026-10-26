@@ -32,7 +32,7 @@ export default function Jobs({ jobs }: JobsProps) {
         <AppLayout title="Jobs">
             <Head title="Jobs" />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Jobs</h1>
+                
                 <div className="flex flex-wrap gap-2">
                     <Link href="/jobs/search" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
                         Search

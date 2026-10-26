@@ -87,7 +87,7 @@ export default function MyNeeds() {
             <div className="mx-auto max-w-4xl space-y-6 px-3 py-4">
                 <div className="flex items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Needs</h1>
+                        
                         <p className="text-sm text-gray-500">Track, negotiate and complete your requests.</p>
                     </div>
                     <div className="flex shrink-0 gap-2">

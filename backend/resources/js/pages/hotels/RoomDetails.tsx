@@ -48,7 +48,7 @@ export default function RoomDetails({ hotel_id, room_id }: { hotel_id?: string; 
             <Head title={`${room.room_type} - ${hotel.name}`} />
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{room.room_type}</h1>
+                    
                     <p className="text-gray-500">{hotel.name} • {hotel.city} • {'★'.repeat(hotel.star_rating)}</p>
                 </div>
 

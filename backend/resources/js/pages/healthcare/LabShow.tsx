@@ -1,6 +1,5 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { FlaskConical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
@@ -49,9 +48,7 @@ export default function LabShow({ test_id }: LabShowProps) {
                     </div>
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                        <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                            <FlaskConical className="h-5 w-5" /> {test.name}
-                        </h1>
+                        
                         {test.description && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{test.description}</p>}
                         {test.price !== null && test.price !== undefined && (
                             <p className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{formatPrice(test.price)}</p>

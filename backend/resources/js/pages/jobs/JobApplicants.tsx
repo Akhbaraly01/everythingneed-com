@@ -66,9 +66,7 @@ export default function JobApplicants({ job_id }: JobApplicantsProps) {
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                            <Users className="h-6 w-6" /> Applicants
-                        </h1>
+                        
                         <p className="text-sm text-gray-500">{jobTitle}</p>
                     </div>
                     <Link href="/jobs/my-jobs" className="text-sm text-indigo-600 hover:underline">← My jobs</Link>

@@ -86,7 +86,7 @@ export default function MessagesInbox({ conversations }: Props) {
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100"><MessageSquare className="h-6 w-6 text-emerald-600" /></span>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Messages</h1>
+                            
                             <p className="text-sm text-gray-500">{conversations.length} conversation{conversations.length === 1 ? '' : 's'}</p>
                         </div>
                     </div>

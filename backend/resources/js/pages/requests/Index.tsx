@@ -59,7 +59,7 @@ export default function MyServiceRequests({ requests }: Props) {
             <div className="mx-auto max-w-4xl px-4 py-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Requests</h1>
+                        
                         <p className="text-sm text-gray-500">{requests.total} requests across all services — offers, payment and progress in one place</p>
                     </div>
                     <Link href="/needs/request" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">

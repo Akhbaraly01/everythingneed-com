@@ -76,9 +76,7 @@ export default function Documentation() {
             <div className="mx-auto max-w-4xl space-y-8 px-4 py-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                            <FileText className="h-5 w-5 text-primary" /> Documentation
-                        </h1>
+                        
                         <p className="mt-1 text-sm text-muted-foreground">User guides for healthcare services — videos, documents and prevention guides.</p>
                     </div>
                     <Link href="/healthcare" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

@@ -6,9 +6,7 @@ import VendorTabs from '@/components/vendor/VendorTabs';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { api, errorMessage } from '@/lib/api';
 import {
-    Package, ShoppingCart, Wallet, Star, ArrowRight,
-    BadgeCheck, AlertTriangle, Store, CalendarCheck,
-} from 'lucide-react';
+    Package, ShoppingCart, Wallet, Star, ArrowRight, AlertTriangle, Store, CalendarCheck} from 'lucide-react';
 
 interface VendorBooking {
     id: string;
@@ -76,10 +74,7 @@ export default function VendorDashboard({ vendor, stats, recentOrders }: Props) 
                     <div className="flex items-center gap-3">
                         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100"><Store className="h-6 w-6 text-indigo-600" /></span>
                         <div>
-                            <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                                {vendor.store_name}
-                                {vendor.is_verified && <BadgeCheck className="h-5 w-5 text-blue-500" />}
-                            </h1>
+                            
                             <p className="text-sm capitalize text-gray-500">{vendor.category} · rating {Number(vendor.rating ?? 0).toFixed(1)} ★</p>
                         </div>
                     </div>
@@ -195,8 +190,7 @@ function StatCard({ icon, label, value, sub, tone }: {
         indigo: 'bg-indigo-100 text-indigo-600',
         amber: 'bg-amber-100 text-amber-600',
         green: 'bg-green-100 text-green-600',
-        yellow: 'bg-yellow-100 text-yellow-600',
-    };
+        yellow: 'bg-yellow-100 text-yellow-600'};
 
     return (
         <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">

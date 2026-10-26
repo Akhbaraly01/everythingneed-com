@@ -61,7 +61,7 @@ export default function ProviderDetail({ provider_id }: ProviderDetailProps) {
                         {doctor && (
                             <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                                 <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Doctor</p>
-                                <h1 className="mt-1 text-xl font-bold text-gray-900 dark:text-white">{doctor.full_name}</h1>
+                                
                                 <p className="text-sm text-gray-500">{doctor.specialization}{doctor.qualification ? ` · ${doctor.qualification}` : ''}</p>
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     <Link href={`/healthcare/doctors/${doctor.id}`}
@@ -78,7 +78,7 @@ export default function ProviderDetail({ provider_id }: ProviderDetailProps) {
                         {lab && (
                             <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                                 <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Laboratory</p>
-                                <h1 className="mt-1 text-xl font-bold text-gray-900 dark:text-white">{lab.name}</h1>
+                                
                                 {lab.description && <p className="mt-1 text-sm text-gray-500">{lab.description}</p>}
                                 {lab.price !== null && lab.price !== undefined && (
                                     <p className="mt-2 text-lg font-bold text-gray-900 dark:text-white">{formatPrice(lab.price)}</p>

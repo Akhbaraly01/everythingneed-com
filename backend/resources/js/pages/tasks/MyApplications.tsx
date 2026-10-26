@@ -37,7 +37,7 @@ export default function MyTaskApplications({ applications }: Props) {
         <AppLayout title="My task applications">
             <Head title="My task applications" />
             <div className="mx-auto max-w-3xl px-4 py-8">
-                <h1 className="mb-1 text-2xl font-bold text-gray-900 dark:text-white">My Applications</h1>
+                
                 <p className="mb-6 text-sm text-gray-500">{applications.total} tasks you applied for</p>
 
                 {applications.data.length === 0 ? (

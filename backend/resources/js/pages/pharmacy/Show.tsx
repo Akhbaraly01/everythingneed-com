@@ -83,7 +83,7 @@ export default function PharmacyShow({ product_id }: ShowProps) {
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{medicine.name}</h1>
+                            
                             {medicine.requires_prescription && (
                                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                                     Prescription required

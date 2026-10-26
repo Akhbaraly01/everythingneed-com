@@ -104,7 +104,7 @@ export default function DealShow({ deal_id }: { deal_id?: string }) {
                             {deal.is_available ? 'Available' : 'Unavailable'}
                         </span>
                     </div>
-                    <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{deal.name}</h1>
+                    
                     <button
                         onClick={toggleSave}
                         aria-pressed={saved}

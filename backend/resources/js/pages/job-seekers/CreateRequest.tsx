@@ -82,7 +82,7 @@ export default function CreateWorkRequest({ worker }: Props) {
                 </div>
 
                 <form onSubmit={submit} className="space-y-5 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-                    <h1 className="text-lg font-bold text-gray-900 dark:text-white">Describe the work you need</h1>
+                    
 
                     <Field label="What do you need done?" error={errors.title?.[0]}>
                         <input

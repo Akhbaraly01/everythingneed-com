@@ -202,7 +202,7 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                 <div className="mb-8 flex items-center gap-3">
                     <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100"><HardHat className="h-6 w-6 text-orange-600" /></span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Building Services</h1>
+                        
                         <p className="text-sm text-gray-500">Vetted masons, electricians, welders and general contractors</p>
                     </div>
                 </div>

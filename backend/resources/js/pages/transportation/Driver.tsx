@@ -163,9 +163,7 @@ export default function DriverConsole() {
             <Head title="Driver Console" />
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="flex items-center justify-between">
-                    <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        <CarTaxiFront className="h-6 w-6" /> Driver Console
-                    </h1>
+                    
                     <Link href="/transportation/driver/earnings" className="text-sm text-blue-600 hover:underline">
                         View earnings
                     </Link>

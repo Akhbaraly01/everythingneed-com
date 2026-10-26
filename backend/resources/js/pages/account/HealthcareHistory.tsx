@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 import { api } from '@/lib/api';
 import { useEffect, useState } from 'react';
-import {Stethoscope, Calendar, Pill} from 'lucide-react';
+import { Calendar, Pill} from 'lucide-react';
 
 interface Ticket {
     id: string;
@@ -37,7 +37,7 @@ export default function HealthcareHistory() {
         <AppLayout title="Healthcare History">
             <Head title="Healthcare History" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Stethoscope className="h-6 w-6" /> Healthcare History</h1>
+                
                 <div className="flex gap-2">
                     <button onClick={() => setTab('appointments')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'appointments' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Appointments ({tickets.length})</button>
                     <button onClick={() => setTab('prescriptions')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'prescriptions' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Prescriptions ({consultations.length})</button>

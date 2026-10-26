@@ -47,7 +47,7 @@ export default function VendorOrders({ orders }: Props) {
                 <div className="mb-6 flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100"><ShoppingCart className="h-6 w-6 text-blue-600" /></span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Orders</h1>
+                        
                         <p className="text-sm text-gray-500">{orders.total} orders received</p>
                     </div>
                 </div>

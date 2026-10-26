@@ -56,7 +56,7 @@ export default function CategoriesShow({ category_id }: CategoryDetailProps) {
                 {loading ? <p className="text-gray-500">Loading...</p> : category && (
                     <>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{category.name}</h1>
+                            
                             {category.description && <p className="text-sm text-gray-500">{category.description}</p>}
                         </div>
 

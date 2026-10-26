@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { HeartPulse, PhoneCall } from 'lucide-react';
+import { PhoneCall } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 
@@ -38,9 +38,7 @@ export default function HealthServices() {
         <AppLayout title="Health Services">
             <Head title="Health Services" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                    <HeartPulse className="h-6 w-6" /> Health Services
-                </h1>
+                
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {SECTIONS.map((section) => (

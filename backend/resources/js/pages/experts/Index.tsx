@@ -111,7 +111,7 @@ export default function ExpertsIndex() {
         <AppLayout title="Find Experts">
             <Head title="Find Experts" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Find Experts</h1>
+                
                 <p className="text-sm text-gray-500">Connect with professionals and consultants</p>
 
                 {/* Filters */}

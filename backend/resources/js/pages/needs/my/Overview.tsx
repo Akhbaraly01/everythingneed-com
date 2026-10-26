@@ -176,7 +176,7 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
                         </span>
                         <span className="text-xs text-gray-400">#{need.request_number}</span>
                     </div>
-                    <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{need.title}</h1>
+                    
                     <p className="mt-2 whitespace-pre-line text-sm text-gray-600 dark:text-gray-300">{need.description}</p>
 
                     <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

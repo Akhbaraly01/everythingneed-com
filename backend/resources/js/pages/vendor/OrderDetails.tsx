@@ -56,7 +56,7 @@ export default function VendorOrderDetails({ order_id }: { order_id?: string }) 
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center justify-between">
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">#{order.order_number}</h1>
+                        
                         <span className={`rounded-full px-3 py-1 text-xs font-medium ${order.status === 'delivered' ? 'bg-green-100 text-green-800' : order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800'}`}>{order.status}</span>
                     </div>
                     <p className="text-sm text-gray-500 flex items-center gap-1 mt-2"><Clock className="h-3 w-3" /> {new Date(order.created_at).toLocaleString()}</p>

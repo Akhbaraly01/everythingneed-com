@@ -31,7 +31,7 @@ export default function PropertyInquiry({ property_id }: { property_id?: string 
             <Head title="Property Inquiry" />
             {!isLoggedIn ? (
                 <div className="mx-auto max-w-2xl space-y-6">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Home className="h-6 w-6" /> Inquire About Property</h1>
+                    
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <Home className="mx-auto h-12 w-12 text-gray-400" />
                         <h2 className="mt-4 text-lg font-medium text-gray-900 dark:text-white">Sign in to continue</h2>
@@ -48,7 +48,7 @@ export default function PropertyInquiry({ property_id }: { property_id?: string 
                 </div>
             ) : (
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Home className="h-6 w-6" /> Inquire About Property</h1>
+                
                 {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">{error}</div>}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <div className="grid grid-cols-2 gap-4">

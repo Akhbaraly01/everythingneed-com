@@ -54,7 +54,7 @@ export default function MyBookings({ bookings }: Props) {
             <Head title="My bookings" />
             <div className="mx-auto max-w-3xl px-4 py-8">
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Bookings</h1>
+                    
                     <p className="text-sm text-gray-500">{bookings.total} bookings across all services</p>
                 </div>
 

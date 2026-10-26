@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '@/lib/api';
@@ -10,8 +10,7 @@ import type {
     AvailabilityCalendar,
     AvailabilityException,
     AvailabilityRule,
-    DoctorSchedule,
-} from '@/types/healthcare';
+    DoctorSchedule} from '@/types/healthcare';
 import { WEEKDAYS } from '@/types/healthcare';
 
 interface Doctor {
@@ -49,8 +48,7 @@ const emptyRule = (day = 1): DraftRule => ({
     slot_duration_minutes: 30,
     buffer_minutes: 0,
     capacity: 1,
-    consultation_type: 'all',
-});
+    consultation_type: 'all'});
 
 function toDraft(rule: AvailabilityRule): DraftRule {
     return {
@@ -62,16 +60,14 @@ function toDraft(rule: AvailabilityRule): DraftRule {
         slot_duration_minutes: rule.slot_duration_minutes,
         buffer_minutes: rule.buffer_minutes,
         capacity: rule.capacity,
-        consultation_type: rule.consultation_type,
-    };
+        consultation_type: rule.consultation_type};
 }
 
 export default function DoctorAvailability({
     doctor,
     calendar: initialCalendar,
     schedule,
-    can_manage,
-}: DoctorAvailabilityProps) {
+    can_manage}: DoctorAvailabilityProps) {
     const { t } = useTranslation();
     const [calendar, setCalendar] = useState(initialCalendar);
     const [rules, setRules] = useState<DraftRule[]>(() =>
@@ -103,16 +99,13 @@ export default function DoctorAvailability({
                 slots: rules.map((rule) => ({
                     ...rule,
                     break_start: rule.break_start || null,
-                    break_end: rule.break_end || null,
-                })),
+                    break_end: rule.break_end || null})),
                 exceptions: exceptions.map((exception) => ({
                     date: exception.date,
                     start_time: exception.start_time || null,
                     end_time: exception.end_time || null,
                     type: exception.type,
-                    reason: exception.reason || null,
-                })),
-            });
+                    reason: exception.reason || null}))});
             setCalendar(res.data.calendar);
             setRules(res.data.rules.map(toDraft));
             setExceptions(res.data.exceptions);
@@ -137,8 +130,7 @@ export default function DoctorAvailability({
                 end_time: null,
                 type: 'unavailable',
                 reason: '',
-                is_active: true,
-            },
+                is_active: true},
         ]);
     };
 
@@ -152,15 +144,11 @@ export default function DoctorAvailability({
                 >
                     {t('healthcareBooking.backToDoctor', {
                         name: doctor.name,
-                        defaultValue: 'Back to {{name}}',
-                    })}
+                        defaultValue: 'Back to {{name}}'})}
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                        <CalendarDays className="h-5 w-5" />{' '}
-                        {t('healthcareBooking.weeklyAvailability', { defaultValue: 'Weekly availability' })}
-                    </h1>
+                    
                     <p className="mt-1 text-sm text-gray-500">
                         {doctor.name} - {doctor.specialty} -{' '}
                         {doctor.is_available
@@ -171,8 +159,7 @@ export default function DoctorAvailability({
                         {t('healthcareBooking.timezoneNote', {
                             timezone: calendar.timezone,
                             defaultValue:
-                                'Times are shown in {{timezone}}. Only slots published by the professional are selectable.',
-                        })}
+                                'Times are shown in {{timezone}}. Only slots published by the professional are selectable.'})}
                     </p>
 
                     <div className="mt-4 space-y-3">
@@ -182,8 +169,7 @@ export default function DoctorAvailability({
                                     {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
                                         weekday: 'long',
                                         month: 'short',
-                                        day: 'numeric',
-                                    })}
+                                        day: 'numeric'})}
                                 </p>
                                 {day.slots.length === 0 ? (
                                     <p className="mt-1 text-xs text-gray-500">
@@ -303,8 +289,7 @@ export default function DoctorAvailability({
                                             value={rule.slot_duration_minutes}
                                             onChange={(e) =>
                                                 updateRule(index, {
-                                                    slot_duration_minutes: Number(e.target.value),
-                                                })
+                                                    slot_duration_minutes: Number(e.target.value)})
                                             }
                                             className="mt-0.5 block w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700"
                                         />
@@ -401,8 +386,7 @@ export default function DoctorAvailability({
                                                         i === index
                                                             ? {
                                                                   ...item,
-                                                                  type: e.target.value as AvailabilityException['type'],
-                                                              }
+                                                                  type: e.target.value as AvailabilityException['type']}
                                                             : item,
                                                     ),
                                                 )

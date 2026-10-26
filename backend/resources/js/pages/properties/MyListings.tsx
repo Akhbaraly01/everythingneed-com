@@ -76,7 +76,7 @@ export default function MyListings() {
             <Head title="My Listings" />
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Listings</h1>
+                    
                     <Link href="/real-estate/create" className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
                         <Plus className="h-4 w-4" /> List a property
                     </Link>

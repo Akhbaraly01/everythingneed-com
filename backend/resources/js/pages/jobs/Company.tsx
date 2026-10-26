@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
 import { useEffect, useState } from 'react';
-import { Building2, ExternalLink, Trash2 } from 'lucide-react';
+import { ExternalLink, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Company {
@@ -29,8 +29,7 @@ const empty: Company = {
     website: '',
     industry: '',
     company_size: '',
-    location: '',
-};
+    location: ''};
 
 /**
  * N-32 company profiles: one per owner in v1. Create once, edit forever —
@@ -67,8 +66,7 @@ export default function ManageCompany() {
                 website: form.website || undefined,
                 industry: form.industry || undefined,
                 company_size: form.company_size || undefined,
-                location: form.location || undefined,
-            };
+                location: form.location || undefined};
             if (company) {
                 await api.put('/api/company', payload);
                 toast.success('Company profile updated.');
@@ -105,9 +103,7 @@ export default function ManageCompany() {
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                            <Building2 className="h-6 w-6" /> Company profile
-                        </h1>
+                        
                         <p className="mt-1 text-sm text-gray-500">
                             Your public page at /companies/… — new job posts attach to it automatically.
                         </p>

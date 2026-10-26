@@ -46,7 +46,7 @@ export default function RideTracking({ ride_id }: { ride_id?: string }) {
             <Head title="Ride Tracking" />
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Ride Status</h1>
+                    
                     <div className="flex items-center justify-between">
                         {STATUS_STEPS.map((step, i) => (
                             <div key={step} className="flex items-center">

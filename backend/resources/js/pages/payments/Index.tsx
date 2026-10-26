@@ -101,7 +101,7 @@ export default function PaymentsIndex() {
         <AppLayout title="Payments">
             <Head title="Payments" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Payment History</h1>
+                
 
                 {loading ? (
                     <p className="text-gray-500">Loading...</p>

@@ -83,7 +83,7 @@ export default function HealthcarePrescriptions({ prescriptions }: Props) {
                 <div className="mb-6 flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-100"><Pill className="h-6 w-6 text-teal-600" /></span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Prescriptions</h1>
+                        
                         <p className="text-sm text-gray-500">{prescriptions.length} on file</p>
                     </div>
                 </div>

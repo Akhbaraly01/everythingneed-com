@@ -92,7 +92,7 @@ export default function FoodOrderTracking({ orderId }: FoodOrderTrackingProps) {
                     <div className="space-y-6">
                         <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                             <p className="text-sm text-gray-500">Order #{order.order_number}</p>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{order.restaurant?.name ?? 'Restaurant'}</h1>
+                            
                             <p className="text-lg font-semibold text-indigo-600">{formatPrice(Number(order.total_amount))}</p>
                         </div>
 

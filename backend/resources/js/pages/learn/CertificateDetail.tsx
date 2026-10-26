@@ -49,7 +49,7 @@ export default function CertificateDetail({ certificate_id }: DetailProps) {
                 ) : (
                     <div className="rounded-lg bg-white p-8 text-center shadow dark:bg-gray-800">
                         <Award className="mx-auto h-16 w-16 text-amber-500" />
-                        <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">{certificate.course_title}</h1>
+                        
                         {certificate.instructor_name && (
                             <p className="mt-1 text-sm text-gray-500">Instructor: {certificate.instructor_name}</p>
                         )}

@@ -44,7 +44,7 @@ export default function JobCreate() {
         <AppLayout title="Post a Job">
             <Head title="Post a Job" />
             <div className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Post a Job</h1>
+                
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="space-y-4">
                         <div><label className="block text-sm font-medium">Title *</label>

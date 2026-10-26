@@ -51,7 +51,7 @@ export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
                             />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{worker.full_name}</h1>
+                            
                             <p className="text-gray-500 capitalize">{worker.worker_type}</p>
                             <div className="mt-2 flex items-center gap-4 text-sm">
                                 <span className="flex items-center gap-1 text-yellow-500"><Star className="h-4 w-4" /> {worker.rating || 'New'}</span>

@@ -90,7 +90,7 @@ export default function SubscriptionsIndex() {
         <AppLayout title="Subscriptions">
             <Head title="Subscriptions" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Subscription Plans</h1>
+                
                 <p className="text-sm text-gray-500">Choose a plan that works for you</p>
 
                 {activeError && (

@@ -42,9 +42,7 @@ export default function AgricultureWorkers() {
         <AppLayout title="Agriculture Workers">
             <Head title="Agriculture Workers" />
             <div className="space-y-6">
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                    <Users className="h-6 w-6 text-green-600" /> Agriculture Workers
-                </h1>
+                
                 {loading ? (
                     <p className="text-gray-500">Loading...</p>
                 ) : workers.length === 0 ? (

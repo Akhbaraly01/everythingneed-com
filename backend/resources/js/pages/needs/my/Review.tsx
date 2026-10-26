@@ -81,9 +81,7 @@ export default function MyNeedReview({ need_id }: { need_id: string }) {
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                        <Star className="h-5 w-5 text-amber-500" /> Review this need
-                    </h1>
+                    
                     {need && (
                         <p className="mt-1 text-sm text-gray-500">
                             {need.title} ·{' '}

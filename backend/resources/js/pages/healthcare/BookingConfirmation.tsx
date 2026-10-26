@@ -48,7 +48,7 @@ export default function BookingConfirmation() {
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="rounded-lg bg-green-50 p-8 text-center shadow dark:bg-green-900/20">
                     <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
-                    <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">Booking Confirmed!</h1>
+                    
                     <p className="mt-2 text-gray-600 dark:text-gray-400">
                         Your appointment has been successfully booked.
                     </p>

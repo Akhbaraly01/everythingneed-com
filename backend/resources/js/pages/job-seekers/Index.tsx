@@ -45,7 +45,7 @@ export default function JobSeekersIndex({ workers, categories, filters }: Props)
                 {/* Header */}
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Find Skilled Workers</h1>
+                        
                         <p className="text-sm text-gray-500">{workers.total} verified professionals across {categories.length} categories</p>
                     </div>
                     <Link

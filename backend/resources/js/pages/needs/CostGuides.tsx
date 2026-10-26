@@ -56,7 +56,7 @@ export default function CostGuides() {
             <Head title="Cost Guides" />
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Cost Guides</h1>
+                    
                     <p className="mt-1 text-sm text-gray-500">
                         Typical prices by service, compiled from marketplace activity. Use these ranges to budget before posting a request.
                     </p>

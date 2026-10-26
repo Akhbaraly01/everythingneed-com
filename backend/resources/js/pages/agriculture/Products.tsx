@@ -36,7 +36,7 @@ export default function AgricultureProducts() {
         <AppLayout title="Agriculture Products">
             <Head title="Agriculture Products" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Sprout className="h-6 w-6 text-green-600" /> Agriculture Products</h1>
+                
                 {subcategories.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                         <button onClick={() => setSubFilter('')} className={`rounded-full px-4 py-1.5 text-sm font-medium ${subFilter === '' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>All</button>

@@ -67,7 +67,7 @@ export default function HealthcareRecords({ tickets, consultations, prescription
                         <ClipboardList className="h-6 w-6 text-teal-600" />
                     </span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My health records</h1>
+                        
                         <p className="text-sm text-gray-500">
                             {tickets.length} appointments · {consultations.length} consultations · {prescriptions.length} prescriptions
                         </p>

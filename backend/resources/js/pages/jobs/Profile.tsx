@@ -1,6 +1,5 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { Briefcase } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 
@@ -34,9 +33,7 @@ export default function JobsProfile() {
         <AppLayout title="Employer Profile">
             <Head title="Employer Profile" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                    <Briefcase className="h-6 w-6" /> Employer Profile
-                </h1>
+                
 
                 {loading ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">

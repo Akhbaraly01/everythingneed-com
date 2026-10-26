@@ -147,7 +147,7 @@ export default function AppointmentShow({ appointment: a, consultation, payment 
                         <span className="font-mono text-xs text-gray-400">{a.ticket_number}</span>
                         <span className="text-sm font-semibold text-rose-600">{formatPrice(Number(a.consultation_fee ?? 0))}</span>
                     </div>
-                    <h1 className="mb-1 text-lg font-bold text-gray-900 dark:text-white">{a.symptoms}</h1>
+                    
                     {a.description && <p className="mb-4 text-sm text-gray-500">{a.description}</p>}
                     {a.images && a.images.length > 0 && (
                         <div className="mb-4">

@@ -75,7 +75,7 @@ export default function BuildingServiceBookingDetails({ booking_id }: { booking_
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-3 mb-4">
                         <HardHat className="h-6 w-6 text-blue-600" />
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white capitalize">{booking.worker_type} — {booking.service_category}</h1>
+                        
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone(booking.status)}`}>{booking.status}</span>
 

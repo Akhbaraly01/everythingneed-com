@@ -62,7 +62,7 @@ export default function CostGuideDetail({ slug }: { slug: string }) {
                                     {guide.category.name}
                                 </Link>
                             )}
-                            <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{guide.title}</h1>
+                            
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{guide.summary}</p>
 
                             <div className="mt-4 grid grid-cols-3 gap-3 border-t border-gray-100 pt-4 dark:border-gray-700">

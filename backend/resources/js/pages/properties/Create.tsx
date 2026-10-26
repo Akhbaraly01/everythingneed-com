@@ -45,7 +45,7 @@ export default function PropertyCreate() {
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">List a Property</h1>
+                    
                     <p className="text-sm text-gray-500">Fill in details to list your property</p>
 
                     <div className="mt-6 space-y-4">

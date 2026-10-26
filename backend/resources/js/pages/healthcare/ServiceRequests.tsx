@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ClipboardList, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import { Button } from '@/components/shared/Button';
 
@@ -26,8 +26,7 @@ const STATUS_TONE: Record<string, string> = {
     contacted: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
     scheduled: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400',
     closed: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-    cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-};
+    cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'};
 
 const CATEGORIES = ['general', 'home-care', 'nursing', 'physiotherapy', 'lab-at-home', 'medical-equipment', 'counseling', 'nutrition', 'dental', 'other'];
 
@@ -72,8 +71,7 @@ export default function ServiceRequests() {
                 preferred_date: preferredDate || undefined,
                 location: location.trim() || undefined,
                 contact_phone: contactPhone.trim() || undefined,
-                idempotency_key: `hsr-${title.trim().toLowerCase().replace(/\s+/g, '-').slice(0, 40)}-${Date.now()}`,
-            });
+                idempotency_key: `hsr-${title.trim().toLowerCase().replace(/\s+/g, '-').slice(0, 40)}-${Date.now()}`});
             toast.success('Request submitted — the healthcare team will respond');
             setTitle('');
             setDetails('');
@@ -99,9 +97,7 @@ export default function ServiceRequests() {
                 </Link>
                 <div className="flex items-center justify-between gap-3">
                     <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                            <ClipboardList className="h-6 w-6" /> Others — Custom Requests
-                        </h1>
+                        
                         <p className="mt-1 text-sm text-gray-500">Describe exactly what you need. The healthcare team reviews every request.</p>
                     </div>
                     <Button

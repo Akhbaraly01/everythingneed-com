@@ -166,7 +166,7 @@ export default function HomeVisit() {
                 <div className="flex items-center gap-3">
                     <Home className="h-8 w-8 text-rose-600" />
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Home Visit</h1>
+                        
                         <p className="text-gray-500">A healthcare professional comes to your home — priced per professional</p>
                     </div>
                 </div>

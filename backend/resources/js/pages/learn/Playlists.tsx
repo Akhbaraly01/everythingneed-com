@@ -136,9 +136,7 @@ export default function LearnPlaylists() {
                         <ChevronLeft className="h-4 w-4" /> All playlists
                     </button>
                     <div className="flex items-center justify-between">
-                        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                            <ListMusic className="h-6 w-6 text-indigo-500" /> {openName}
-                        </h1>
+                        
                         <button
                             onClick={() => deletePlaylist(openId)}
                             disabled={busyId === openId}
@@ -208,9 +206,7 @@ export default function LearnPlaylists() {
         <AppLayout title="My Playlists">
             <Head title="My Playlists" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                    <ListMusic className="h-6 w-6 text-indigo-500" /> My Playlists
-                </h1>
+                
 
                 <form onSubmit={createPlaylist} className="flex gap-3">
                     <input

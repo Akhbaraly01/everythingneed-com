@@ -125,7 +125,7 @@ export default function ServicesIndex({ categories, services, filters, activeCat
                 <div className="mb-8 rounded-2xl bg-gradient-to-r from-indigo-700 to-blue-600 p-8 text-white">
                     <div className="flex items-center gap-3">
                         <Sparkles className="h-9 w-9" />
-                        <h1 className="text-3xl font-bold">Services</h1>
+                        
                     </div>
                     <p className="mt-2 max-w-xl text-sm text-indigo-100">
                         Book trusted professionals for your home, business and events - every service below is created

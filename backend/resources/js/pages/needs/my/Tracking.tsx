@@ -6,7 +6,7 @@ import { Button } from '@/components/shared/Button';
 import MilestonePanel from '@/components/needs/MilestonePanel';
 import TimesheetPanel from '@/components/needs/TimesheetPanel';
 import { useConfirm } from '@/lib/confirm';
-import { ArrowLeft, Check, CircleDot, ClipboardList, GitCompare, Navigation, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, CircleDot, ClipboardList, GitCompare, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import type { NeedRequestDetail } from '@/types';
@@ -188,8 +188,7 @@ export default function MyNeedTracking({ need_id }: { need_id: string }) {
                         ? `The agreed price moves to ${change.price_effect} and the new terms take effect.`
                         : 'The new terms take effect immediately.'
                     : 'The proposal is declined and the original terms stay in place.',
-            danger: decision === 'reject',
-        });
+            danger: decision === 'reject'});
         if (!ok) return;
         setDecidingId(change.id);
         try {
@@ -219,9 +218,7 @@ export default function MyNeedTracking({ need_id }: { need_id: string }) {
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                        <Navigation className="h-5 w-5 text-indigo-500" /> Tracking
-                    </h1>
+                    
                     {error && (
                         <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>
                     )}

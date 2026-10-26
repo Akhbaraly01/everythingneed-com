@@ -40,7 +40,7 @@ export default function VendorBookings() {
                 <VendorTabs />
 
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Bookings</h1>
+                    
                     <p className="text-sm text-gray-500">Customer bookings against your services.</p>
                 </div>
 

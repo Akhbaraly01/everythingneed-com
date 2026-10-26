@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { Landmark, RefreshCcw } from 'lucide-react';
+import { RefreshCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/utils';
@@ -46,9 +46,7 @@ export default function FinancialServices() {
         <AppLayout title="Financial Services">
             <Head title="Financial Services" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                    <Landmark className="h-6 w-6" /> Financial Services
-                </h1>
+                
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {LINKS.map((link) => (

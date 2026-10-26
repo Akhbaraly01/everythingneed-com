@@ -30,7 +30,7 @@ export default function InventoryIndex() {
         <AppLayout title="Inventory">
             <Head title="Inventory" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Inventory Management</h1>
+                
 
                 {loading ? (
                     <p className="text-gray-500">Loading...</p>

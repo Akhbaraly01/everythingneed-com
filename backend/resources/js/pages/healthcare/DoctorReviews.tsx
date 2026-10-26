@@ -89,9 +89,7 @@ export default function DoctorReviews({ doctor_id }: ReviewsProps) {
                     </div>
                 ) : (
                     <>
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                            Reviews · {doctor.full_name}
-                        </h1>
+                        
                         {reviews.length === 0 ? (
                             <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                                 <Star className="mx-auto h-12 w-12 text-gray-400" />

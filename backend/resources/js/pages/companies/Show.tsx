@@ -60,7 +60,7 @@ export default function CompanyShow({ company_slug }: ShowProps) {
                 ) : error || !company ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <Building2 className="mx-auto h-12 w-12 text-gray-400" />
-                        <h1 className="mt-4 text-lg font-medium text-gray-900 dark:text-white">Company not found</h1>
+                        
                         <p className="mt-1 text-sm text-gray-500">{error ?? 'It may have been removed.'}</p>
                         <button onClick={load} className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-500">
                             <RefreshCcw className="h-4 w-4" /> Retry
@@ -78,7 +78,7 @@ export default function CompanyShow({ company_slug }: ShowProps) {
                                     </div>
                                 )}
                                 <div className="min-w-0">
-                                    <h1 className="truncate text-2xl font-bold text-gray-900 dark:text-white">{company.name}</h1>
+                                    
                                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
                                         {company.industry && <span>{company.industry}</span>}
                                         {company.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {company.location}</span>}

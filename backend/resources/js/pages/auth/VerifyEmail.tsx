@@ -18,7 +18,7 @@ export default function VerifyEmail() {
             <Head title="Verify your email" />
             <div className="mx-auto max-w-md px-4 py-16 text-center">
                 <MailCheck className="mx-auto mb-4 h-14 w-14 text-indigo-500" />
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Verify your email</h1>
+                
                 <p className="mt-2 text-sm text-gray-500">
                     We sent a verification link to your email address.
                     Open it to activate full account features. Links expire after 60 minutes.

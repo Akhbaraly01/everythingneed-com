@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { NEED_STATUS_LABELS, acceptedOffer, needStatusClasses } from '@/lib/needs';
 import { Button } from '@/components/shared/Button';
-import { AlertTriangle, ArrowLeft, CreditCard, Receipt } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Receipt } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { NeedRequestDetail } from '@/types';
 
@@ -57,9 +57,7 @@ export default function MyNeedPayment({ need_id }: { need_id: string }) {
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                        <CreditCard className="h-5 w-5 text-indigo-500" /> Payment
-                    </h1>
+                    
                     {need && (
                         <p className="mt-1 text-sm text-gray-500">
                             {need.title} ·{' '}

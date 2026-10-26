@@ -63,7 +63,7 @@ export default function LabBooking({ test_id }: { test_id?: string }) {
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-3 mb-4">
                         <TestTube className="h-6 w-6 text-blue-600" />
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">{test.name}</h1>
+                        
                     </div>
                     <p className="text-gray-600 dark:text-gray-400 mb-4">{test.description}</p>
                     <div className="grid grid-cols-2 gap-4 text-sm">

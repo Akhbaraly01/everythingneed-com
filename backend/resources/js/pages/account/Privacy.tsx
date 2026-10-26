@@ -1,7 +1,6 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -50,8 +49,7 @@ export default function Privacy() {
         setSaving(true);
         try {
             await api.put(`/api/users/${userId}/settings`, {
-                settings: OPTIONS.map((o) => ({ key: o.key, value: values[o.key] ? '1' : '0' })),
-            });
+                settings: OPTIONS.map((o) => ({ key: o.key, value: values[o.key] ? '1' : '0' }))});
             toast.success('Privacy preferences saved.');
         } catch (e) {
             toast.error(errorMessage(e, 'Could not save preferences'));
@@ -65,9 +63,7 @@ export default function Privacy() {
             <Head title="Privacy" />
             <div className="mx-auto max-w-2xl space-y-6 px-3 py-6">
                 <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        <ShieldCheck className="h-6 w-6" /> Privacy
-                    </h1>
+                    
                     <p className="text-sm text-gray-500">Control what others see and how we may contact you.</p>
                 </div>
 

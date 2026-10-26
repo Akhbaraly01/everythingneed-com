@@ -153,7 +153,7 @@ export default function VirtualConsultation() {
                 <div className="flex items-center gap-3">
                     <Video className="h-8 w-8 text-blue-600" />
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Virtual Consultation</h1>
+                        
                         <p className="text-gray-500">Connect with a healthcare professional from anywhere</p>
                     </div>
                 </div>

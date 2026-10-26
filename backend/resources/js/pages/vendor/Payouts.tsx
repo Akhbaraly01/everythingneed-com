@@ -70,7 +70,7 @@ export default function VendorPayouts() {
                 <div className="mb-6 flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100"><Wallet className="h-6 w-6 text-emerald-600" /></span>
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Earnings & Payouts</h1>
+                        
                         <p className="text-sm text-gray-500">Commission accrues when orders are delivered (platform fee 10%)</p>
                     </div>
                 </div>

@@ -39,7 +39,7 @@ export default function VendorServiceCreate() {
 
                 <form onSubmit={save} className="space-y-4 rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center justify-between">
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">New service</h1>
+                        
                         <Link href="/vendor/services" className="text-sm text-gray-500 hover:text-indigo-600">
                             Back to services
                         </Link>

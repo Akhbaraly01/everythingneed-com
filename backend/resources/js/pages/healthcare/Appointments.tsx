@@ -94,7 +94,7 @@ export default function AppointmentsPage() {
 
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Appointments</h1>
+                    
                     <Link href="/healthcare/doctors" className={buttonClasses('primary', 'sm')}>
                         Book New
                     </Link>

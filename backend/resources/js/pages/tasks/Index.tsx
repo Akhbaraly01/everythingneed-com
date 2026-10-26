@@ -45,7 +45,7 @@ export default function TasksIndex({ tasks, filters }: Props) {
                             <ListChecks className="h-6 w-6 text-violet-600" />
                         </span>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Task Center</h1>
+                            
                             <p className="text-sm text-gray-500">{tasks.total} open tasks — participate and earn</p>
                         </div>
                     </div>

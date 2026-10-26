@@ -44,7 +44,7 @@ export default function AnalyticsIndex() {
         <AppLayout title="My Analytics">
             <Head title="My Analytics" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Analytics</h1>
+                
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {cards.map((c) => (
                         <div key={c.label} className="rounded-lg bg-white p-4 shadow dark:bg-gray-800">

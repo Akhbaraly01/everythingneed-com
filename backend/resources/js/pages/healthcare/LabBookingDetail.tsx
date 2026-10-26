@@ -89,7 +89,7 @@ export default function LabBookingDetail({ booking_id }: DetailProps) {
                     />
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">{booking.lab_test?.name ?? 'Lab test'}</h1>
+                        
                         <p className="mt-1 text-sm text-gray-500">{booking.booking_number}</p>
 
                         {booking.lab_test?.preparation_instructions && (

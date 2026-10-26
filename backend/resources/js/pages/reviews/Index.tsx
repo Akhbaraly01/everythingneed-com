@@ -38,7 +38,7 @@ export default function ReviewsIndex() {
         <AppLayout title="Reviews">
             <Head title="Reviews" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Reviews</h1>
+                
 
                 <div className="flex gap-2">
                     <button onClick={() => setRatingFilter(0)} className={`rounded-full px-3 py-1 text-sm ${!ratingFilter ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-700'}`}>All</button>

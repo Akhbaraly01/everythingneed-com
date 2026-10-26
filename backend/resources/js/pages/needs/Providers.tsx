@@ -115,7 +115,7 @@ export default function NeedsProviders() {
                 </Link>
 
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Service providers</h1>
+                    
                     <p className="mt-1 text-sm text-gray-500">
                         Browse approved providers, save the ones you like, or invite them straight to a request.
                     </p>

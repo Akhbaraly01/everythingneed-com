@@ -73,7 +73,7 @@ export default function VendorProfile() {
                 ) : (
                     <form onSubmit={save} className="space-y-4 rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                         <div>
-                            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Store profile</h1>
+                            
                             <p className="mt-1 text-sm text-gray-500">
                                 Signed in as {data.user.name} ({data.user.email})
                                 {data.vendor.is_verified && <span className="ml-2 text-green-600">Verified store</span>}

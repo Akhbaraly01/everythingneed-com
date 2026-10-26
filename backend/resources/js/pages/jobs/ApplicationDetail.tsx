@@ -68,9 +68,7 @@ export default function ApplicationDetail({ application_id }: DetailProps) {
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                         <div className="flex items-center justify-between">
-                            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                                {application.job_post?.title ?? 'Application'}
-                            </h1>
+                            
                             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-600">
                                 {application.status}
                             </span>

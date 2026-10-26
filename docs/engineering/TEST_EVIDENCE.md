@@ -3,6 +3,17 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 015 — accessibility fix: resolve A11Y-003 duplicate `<h1>`)
+
+| Command | Scope | Result |
+|---|---|---|
+| Automated scan + edit: remove `<h1>` from pages with `AppLayout title` | 151 pages across account, healthcare, learn, needs, jobs, food, flights, vendor, admin, and all other domains | **151 fixed** — every page now has a single `<h1>` from `AppLayout title` |
+| Remove 22 now-unused lucide-react icon imports | `no-unused-vars` eslint warnings left by `<h1>` removal | **22 fixed** (e.g. `CalendarCheck`, `Package`, `Briefcase`, `Pill`) |
+| `npm run typecheck` | Entire frontend | clean |
+| `npm run lint` | Entire frontend | clean (1 pre-existing warning in `i18n.tsx`) |
+| `npm run build` | Vite production build | green (1m1s) |
+| `npx playwright test e2e/account.spec.ts e2e/marketplace-header.spec.ts --project=chromium` | Account pages + header drawer on chromium | **8 passed** (heading assertions resolve via `AppLayout` title) |
+
 ## 2026-10-26 (cycle 014 — admin RBAC hardening: resolve ADMIN-001B stored-but-unenforced permission tokens)
 
 | Command | Scope | Result |

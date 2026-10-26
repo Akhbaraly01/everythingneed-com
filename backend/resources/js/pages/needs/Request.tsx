@@ -481,7 +481,7 @@ export default function NeedsRequest() {
                     </div>
                 )}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{editId ? t('needs.editTitle', { defaultValue: 'Edit Your Need' }) : t('needs.submitTitle', { defaultValue: 'Submit Your Need' })}</h1>
+                    
                     <p className="mt-1 text-sm text-gray-500">
                         {editId
                             ? 'Revise your draft or pending request. Published requests with bids cannot be edited.'

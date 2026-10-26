@@ -35,7 +35,7 @@ export default function FlightConfirmation({ booking }: Props) {
             <div className="mx-auto max-w-2xl px-4 py-8">
                 <div className="mb-6 text-center">
                     <CheckCircle2 className="mx-auto mb-3 h-14 w-14 text-green-500" />
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Flight Confirmed!</h1>
+                    
                     <p className="text-sm text-gray-500">
                         Booking details are saved to your account ({d.contact_email || booking.user?.email || 'account email'}).
                     </p>

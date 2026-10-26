@@ -80,7 +80,7 @@ export default function PharmacyOrderConfirmation() {
                             <CheckCircle className="h-10 w-10 text-green-600" />
                         </div>
 
-                        <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">Order Placed Successfully!</h1>
+                        
                         <p className="mb-6 text-gray-500">Your order has been received and is being processed.</p>
 
                         <div className="mb-6 rounded-lg bg-gray-50 p-4 dark:bg-gray-900">

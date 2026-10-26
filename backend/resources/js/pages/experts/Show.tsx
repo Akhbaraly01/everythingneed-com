@@ -96,7 +96,7 @@ export default function ExpertProfile({ expert_id }: ExpertProfileProps) {
                                 <div className="flex h-full items-center justify-center text-gray-400"><User className="h-12 w-12" /></div>}
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{expert.name}</h1>
+                            
                             <p className="text-indigo-600 font-medium">{expert.specialty}</p>
                             {expert.years_experience && <p className="text-sm text-gray-500">{expert.years_experience} years experience</p>}
                             {expert.rating && <p className="flex items-center gap-1 text-sm text-yellow-600"><Star className="h-4 w-4 fill-yellow-400" /> {expert.rating} rating</p>}

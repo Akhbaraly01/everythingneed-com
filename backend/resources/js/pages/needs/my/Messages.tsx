@@ -103,9 +103,7 @@ export default function MyNeedMessages({ need_id }: { need_id: string }) {
                         <ArrowLeft className="h-4 w-4" /> Back
                     </Link>
                     <div>
-                        <h1 className="text-lg font-bold text-gray-900 dark:text-white">
-                            Messages{counterpartName ? ` · ${counterpartName}` : ''}
-                        </h1>
+                        
                         {need && <p className="truncate text-xs text-gray-500">{need.title}</p>}
                     </div>
                 </div>

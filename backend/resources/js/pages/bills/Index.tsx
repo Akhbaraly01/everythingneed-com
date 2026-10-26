@@ -105,7 +105,7 @@ export default function BillsPage() {
         <AppLayout title="Bills & Utilities">
             <Head title="Bills & Utilities" />
             <div className="mx-auto max-w-3xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Bills & Utilities</h1>
+                
                 <p className="text-sm text-gray-500">
                     Airtime, data, electricity, internet and TV — paid from your wallet balance.
                     Unavailable services explain exactly why.

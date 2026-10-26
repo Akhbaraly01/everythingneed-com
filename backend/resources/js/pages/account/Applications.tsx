@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { useEffect, useState } from 'react';
-import {Briefcase, FileText, RefreshCcw} from 'lucide-react';
+import { FileText, RefreshCcw} from 'lucide-react';
 
 interface JobAppRow {
     id: string;
@@ -53,8 +53,7 @@ export default function AccountApplications() {
                     ? { title: row.job_post.title ?? 'Job', company: row.job_post.company ?? '' }
                     : undefined,
                 tab: 'jobs' as const,
-                link: row.job_post?.id ? `/jobs/${row.job_post.id}` : '/jobs',
-            })));
+                link: row.job_post?.id ? `/jobs/${row.job_post.id}` : '/jobs'})));
             setTasks(((t as { data?: TaskAppRow[] }).data ?? []).map((row) => {
                 const task = row.task_post ?? row.task;
                 return {
@@ -65,8 +64,7 @@ export default function AccountApplications() {
                         ? { title: task.title ?? 'Task' }
                         : undefined,
                     tab: 'tasks' as const,
-                    link: task?.id ? `/tasks/${task.id}` : '/tasks',
-                };
+                    link: task?.id ? `/tasks/${task.id}` : '/tasks'};
             }));
         }).catch((e) => {
             setError(errorMessage(e, 'Failed to load applications'));
@@ -83,7 +81,7 @@ export default function AccountApplications() {
         <AppLayout title="My Applications">
             <Head title="My Applications" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Briefcase className="h-6 w-6" /> My Applications</h1>
+                
                 <div className="flex gap-2">
                     <button onClick={() => setTab('jobs')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'jobs' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Jobs ({jobs.length})</button>
                     <button onClick={() => setTab('tasks')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'tasks' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Tasks ({tasks.length})</button>

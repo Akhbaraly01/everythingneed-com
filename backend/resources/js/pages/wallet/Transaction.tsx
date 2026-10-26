@@ -42,9 +42,7 @@ export default function WalletTransactionPage({ transaction_id }: TransactionPro
                     </div>
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                            {transaction.type === 'credit' ? '+' : '-'}{formatPrice(transaction.amount)}
-                        </h1>
+                        
                         <p className="mt-1 text-sm text-gray-500">{transaction.description ?? transaction.type}</p>
                         <dl className="mt-6 space-y-3 text-sm">
                             <div className="flex justify-between border-b border-gray-100 pb-3 dark:border-gray-700">

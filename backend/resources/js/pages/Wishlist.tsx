@@ -91,7 +91,7 @@ export default function WishlistPage() {
             <Head title="Wishlist" />
 
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Wishlist</h1>
+                
 
                 {loading ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800"><p className="text-gray-500">Loading...</p></div>

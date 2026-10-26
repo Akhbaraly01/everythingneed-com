@@ -110,7 +110,7 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
                 </Link>
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                    <h1 className="text-xl font-bold text-gray-900 dark:text-white">Offers</h1>
+                    
                     {need && (
                         <p className="mt-1 text-sm text-gray-500">
                             {need.title} ·{' '}

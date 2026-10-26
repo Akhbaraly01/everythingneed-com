@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { Button } from '@/components/shared/Button';
 import { useCallback, useEffect, useState } from 'react';
-import { Wallet, RefreshCcw, Car } from 'lucide-react';
+import { RefreshCcw, Car } from 'lucide-react';
 
 interface EarningsData {
     total_earned: number;
@@ -40,9 +40,7 @@ export default function DriverEarnings() {
             <Head title="Driver Earnings" />
             <div className="mx-auto max-w-4xl space-y-6">
                 <div className="flex items-center justify-between">
-                    <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        <Wallet className="h-6 w-6" /> Driver Earnings
-                    </h1>
+                    
                     <Link href="/transportation/ride-booking" className="text-sm text-blue-600 hover:underline">Back to rides</Link>
                 </div>
 

@@ -114,7 +114,7 @@ export default function FoodCheckout() {
         <AppLayout title="Food Checkout">
             <Head title="Food Checkout" />
             <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Checkout</h1>
+                
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <h2 className="font-semibold text-gray-900 dark:text-white">Delivery Details</h2>

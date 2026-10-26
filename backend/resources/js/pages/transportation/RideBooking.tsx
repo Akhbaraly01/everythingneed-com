@@ -3,7 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import {useState} from 'react';
-import {Car, ArrowRight} from 'lucide-react';
+import { ArrowRight} from 'lucide-react';
 
 interface Vehicle {
     id: string;
@@ -65,9 +65,7 @@ export default function RideBooking() {
                     pickup_lng: Number(form.pickup_lng),
                     dropoff_lat: Number(form.dropoff_lat),
                     dropoff_lng: Number(form.dropoff_lng),
-                    ride_type: form.ride_type,
-                },
-            });
+                    ride_type: form.ride_type}});
             setEstimate(res.data);
         } catch (err) {
             setEstimate(null);
@@ -104,8 +102,7 @@ export default function RideBooking() {
                 dropoff_lat: Number(form.dropoff_lat),
                 dropoff_lng: Number(form.dropoff_lng),
                 ride_type: form.ride_type,
-                scheduled_for: form.scheduled_for ? new Date(form.scheduled_for).toISOString() : undefined,
-            });
+                scheduled_for: form.scheduled_for ? new Date(form.scheduled_for).toISOString() : undefined});
             router.visit(`/transportation/tracking/${res.data.id}`);
         } catch (err) {
             toast.error(errorMessage(err, 'Failed to book the ride'));
@@ -118,7 +115,7 @@ export default function RideBooking() {
             <Head title="Book a Ride" />
             <div className="mx-auto max-w-2xl space-y-6">
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
-                    <h1 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Car className="h-6 w-6" /> Book a Ride</h1>
+                    
                     <div>
                         <label htmlFor="ride-pickup-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pickup Location</label>
                         <input

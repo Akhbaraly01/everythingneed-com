@@ -111,7 +111,7 @@ export default function AccountProfile() {
             <Head title="My Profile" />
 
             <div className="max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Profile</h1>
+                
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-4">

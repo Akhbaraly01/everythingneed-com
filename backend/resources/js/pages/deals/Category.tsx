@@ -67,7 +67,7 @@ export default function DealsCategory({ category }: Props) {
                     <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
                         <Tag className="h-3 w-3" /> Deal category
                     </span>
-                    <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{category.name}</h1>
+                    
                     {category.description && (
                         <p className="mt-1 text-sm text-gray-500">{category.description}</p>
                     )}

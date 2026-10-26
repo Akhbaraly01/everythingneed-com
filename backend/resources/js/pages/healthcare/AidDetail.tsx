@@ -115,7 +115,7 @@ export default function AidDetail({ aid_id }: { aid_id: string }) {
                     <>
                         <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                             <div className="flex items-start justify-between gap-2">
-                                <h1 className="text-xl font-bold text-gray-900 dark:text-white">{aid.title}</h1>
+                                
                                 <span className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium capitalize text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400">
                                     {aid.status}
                                 </span>

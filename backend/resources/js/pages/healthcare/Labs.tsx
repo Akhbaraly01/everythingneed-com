@@ -38,7 +38,7 @@ export default function HealthcareLabs() {
         <AppLayout title="Lab Tests">
             <Head title="Lab Tests" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Lab Tests & Diagnostics</h1>
+                
                 <p className="text-sm text-gray-500">Browse and book lab tests</p>
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/healthcare" className="font-medium text-indigo-600 hover:underline">← Back to Healthcare</Link>

@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { useEffect, useState } from 'react';
-import { Package, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import MediaUploadInput from '@/components/shared/MediaUploadInput';
 
 export default function VendorProductCreate() {
@@ -30,7 +30,7 @@ export default function VendorProductCreate() {
         <AppLayout title="Add Product">
             <Head title="Add Product" />
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Package className="h-6 w-6" /> Add Product</h1>
+                
                 {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">{error}</div>}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <div><label className="block text-sm font-medium mb-1 dark:text-gray-300">Product Name</label><input required data-testid="product-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></div>

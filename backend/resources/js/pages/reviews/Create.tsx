@@ -26,7 +26,7 @@ export default function ReviewCreate() {
         <AppLayout title="Write a Review">
             <Head title="Write a Review" />
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Write a Review</h1>
+                
                 {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">{error}</div>}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">

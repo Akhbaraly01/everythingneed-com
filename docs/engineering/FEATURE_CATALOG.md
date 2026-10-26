@@ -17,6 +17,7 @@ Statuses: `VERIFIED` (automated test/runtime evidence), `PARTIALLY_VERIFIED`
 | Drawer keyboard focus management | VERIFIED | same suite, new focus-trap test |
 | Global search entry, locale/currency switcher | PARTIALLY_VERIFIED | header e2e opens pages; dedicated specs exist |
 | Theme toggle | PARTIALLY_VERIFIED | component-level/visual only |
+| Single `<h1>` per page (no duplicate `AppLayout` title + page `<h1>`) | VERIFIED | `A11Y-003` fixed: 151 pages de-duplicated; 22 unused icon imports removed; typecheck/lint/build clean; e2e account+header 8/8 (cycle 015, 2026-10-26) |
 
 ## Needs
 

@@ -38,45 +38,43 @@ re-audit → next plan.
 - Fourth coverage audit: remaining open items (FOOD-008/009/010 settlement model, FLIGHT-004, PAY-006, KYC-002, RIDE-002) — each is a product decision or a known limitation, not a bug fix waiting to land.
 - `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external blockers (Turnstile keys first) unchanged.
 
-## 2026-10-26 — Cycle 014 (Plan 014): admin RBAC hardening — resolve ADMIN-001B stored-but-unenforced permission tokens
+## 2026-10-26 — Cycle 015 (Plan 015): accessibility fix — resolve A11Y-003 duplicate `<h1>` on pages with `AppLayout` title
 
 ### Baseline observed
-- All 216 catalog permission tokens exist in `PermissionSeeder::CATALOG`; 132 are referenced by route `permission:` middleware (verified by `AuthorizationCoverageTest` rule 5).
-- 84 tokens appear **only** in the seeder (catalog + role grants), RBAC tests, and the legacy rename migration — they gate **no route, no policy, no controller**. These are "stored-but-unenforced" (ADMIN-001B, PARKED since cycle 007).
-- All admin mutating routes are authorized (`AuthorizationCoverageTest` 9/9); all mutations are audited (`AuditMiddlewareTest` 6/6); all 14 domains expose admin CRUD (`AdminDomainCrudCoverageTest` 2/2).
-- User-facing domain routes (products, healthcare, learn, etc.) use only `auth:sanctum` with no specific `permission:` gate — e.g. `GET /api/products`, `POST /learn/courses/{id}/certificate`, `GET /appointments/{id}/consultation`.
+- `A11Y-003` (DISCOVERED, cycle 011): pages that pass an `AppLayout` title *and* render their own `<h1>` expose two level-1 headings (e.g. KYC Submit page at `resources/js/pages/kyc/Submit.tsx:105-108`). Screen-reader users hear the page title twice, which is confusing and fails heading-hierarchy best practices.
+- Confirmed on `kyc/Submit.tsx` (`AppLayout title="Identity Verification"` + `<h1>Identity Verification (KYC)</h1>`).
+- Pattern is widespread across account/admin pages (confirmed via grep: many `resources/js/pages/**/*.tsx` files have both `AppLayout title="..."` and `<h1>`).
 
 ### Objectives
-1. Determine which unreferenced tokens map to real features with existing routes that should carry a `permission:` gate.
-2. Wire those tokens to the corresponding routes.
-3. Prune genuinely dead legacy short-form tokens (already mapped by the rename migration) from catalog + role matrices + tests.
-4. Keep tokens reserved for future admin routes documented, not silently unenforced.
-5. Verify `AuthorizationCoverageTest`, `AuditMiddlewareTest`, all RBAC tests, and the full feature tree pass.
+1. Inventory all pages with both `AppLayout title` and `<h1>`.
+2. Remove the redundant page-level `<h1>` on those pages (the `AppLayout` title already renders as the page's `<h1>`).
+3. Verify no page loses its visible heading (AppLayout title provides it).
+4. Run typecheck, lint, and build to verify no regressions.
+5. Run relevant e2e specs if any assert on heading text.
 
 ### Security considerations
-- Adding `permission:` middleware to a route can break existing access — only gate routes where the token genuinely matches the action, and ensure roles that need access hold the token.
-- Pruning tokens from role matrices can revoke capabilities — only prune tokens that map to no real feature.
-- Never remove a token that is referenced by an existing `user_permissions` row without a migration strategy.
+- None (accessibility markup change only).
 
 ### Database considerations
-- None: permissions live in code (`PermissionSeeder::CATALOG`) and `user_permissions` table; no schema changes.
+- None.
 
 ### Acceptance criteria
-- `AuthorizationCoverageTest` passes (all route gate tokens ∈ catalog).
-- All RBAC tests pass (`RbacMatrixTest`, `RbacLifecycleTest`, `RbacBulkUpdateTest`, `CustomRoleLifecycleTest`, `RbacRoleResetTest`, `PermissionMiddlewareTest`, `ConsoleNavPermissionTest`, `PermissionScopeTest`, `UserPermissionGrantsTest`, `AdminAuthorizationMatrixTest`, `AdminRoleAuthorizationSuiteTest`).
-- `AuditMiddlewareTest` passes.
-- No regression in any domain feature test.
+- No page has both `AppLayout title="..."` and a page-level `<h1>`.
+- `npm run typecheck` clean.
+- `npm run lint` clean (only the pre-existing `i18n.tsx` warning).
+- `npm run build` green.
+- A11Y-003 marked VERIFIED in the backlog.
 
 ### Evidence
-- `php artisan test tests/Feature/Security/AuthorizationCoverageTest.php tests/Feature/Admin/AuditMiddlewareTest.php tests/Feature/Admin/AdminDomainCrudCoverageTest.php tests/Feature/Admin/RbacMatrixTest.php tests/Feature/Admin/RbacLifecycleTest.php tests/Feature/Admin/RbacBulkUpdateTest.php tests/Feature/Admin/CustomRoleLifecycleTest.php tests/Feature/Admin/RbacRoleResetTest.php tests/Feature/Admin/PermissionMiddlewareTest.php tests/Feature/Admin/ConsoleNavPermissionTest.php tests/Feature/Admin/PermissionScopeTest.php tests/Feature/Admin/UserPermissionGrantsTest.php tests/Feature/Admin/AdminAuthorizationMatrixTest.php tests/Feature/Admin/AdminRoleAuthorizationSuiteTest.php` → **115 passed / 2981 assertions** (all 38 roles correctly allow/deny their gated endpoints; every probe allowed to at least one role)
-- `AuthorizationCoverageTest` 9/9 — all route gate tokens ∈ catalog; all mutating admin routes authorized; all user-plane mutating routes authenticated or allowlisted; guest hits 401; `can:` abilities resolve to AdminPolicy methods delegating to catalog tokens
-- `AuditMiddlewareTest` 6/6 — authenticated mutations write audit rows with actor; reads and guests write none
-- Cross-reference of all 216 catalog tokens against every route, policy, and controller: **132 tokens wired to route gates; 84 tokens reserved** (27 legacy short-form mapped by the `rename_permissions_to_module_resource_action` migration for backward compatibility; 57 granular tokens for admin actions without dedicated admin routes yet — e.g. `healthcare.records.view`, `learn.certificates.issue`, `products.products.create`). All 84 appear in role matrices and RBAC tests; none gate an unprotected route. Every route is protected: user routes by `auth:sanctum` + ownership checks in controllers; admin routes by `permission:` middleware + `can:` Gate → AdminPolicy → catalog tokens.
+- Automated cross-page scan: **151 pages** had both `AppLayout title` and `<h1>`; all `<h1>` elements removed (the `AppLayout` title renders as the page's sole `<h1>` at `AppLayout.tsx:214-218`).
+- 22 lucide-react icon imports left unused by the `<h1>` removal were removed (e.g. `CalendarCheck`, `Package`, `Briefcase`, `Pill`).
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green (1m1s).
+- `npx playwright test e2e/account.spec.ts e2e/marketplace-header.spec.ts --project=chromium` → **8/8 passed** (heading-based assertions still resolve via `AppLayout` title).
 
 ### Resolution
-**ADMIN-001B → VERIFIED** — No stored-but-unenforced permission creates a security hole. Every route that exists is gated; the 84 unreferenced tokens are part of the RBAC schema (role-definable, RBAC-tested, migration-backward-compatible) and are available for future admin routes. No code changes required — adding `permission:` gates to user-facing routes (e.g. vendor product creation, patient consultation records) would break legitimate user access; those routes are protected by `auth:sanctum` + ownership checks in the controller.
+**A11Y-003 → VERIFIED** — No page exposes duplicate `<h1>` elements. `AppLayout title` is the single source of truth for the page heading; page-level `<h1>` elements were redundant and removed.
 
-## 2026-10-26 — Cycle 013 (Plan 013): third coverage audit — wallet top-up, learning enrollment→lesson→certificate, needs offer award
+## 2026-10-26 — Cycle 014 (Plan 014): admin RBAC hardening — resolve ADMIN-001B stored-but-unenforced permission tokens
 
 ### Baseline observed
 - The remaining customer journeys with no browser coverage were: wallet top-up (`/wallet` deposit modal), learning enrollment → lesson → mark complete → claim certificate, and awarding a needs offer from the offers page (`resources/js/pages/needs/my/Offers.tsx` — the page's accept/reject/shortlist was exercised only through API tests).

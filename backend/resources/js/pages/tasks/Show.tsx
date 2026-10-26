@@ -82,7 +82,7 @@ export default function TaskShow({ task, isOwner, myApplication, applications }:
                         <span className="font-mono text-xs text-gray-400">{task.post_number}</span>
                         <span className="text-sm font-bold text-violet-600">{formatPrice(Number(task.budget))}</span>
                     </div>
-                    <h1 className="mb-2 text-xl font-bold text-gray-900 dark:text-white">{task.title}</h1>
+                    
                     <p className="whitespace-pre-line text-sm leading-relaxed text-gray-600 dark:text-gray-300">{task.description}</p>
                     <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <Stat label="Quantity" value={String(task.quantity)} />
