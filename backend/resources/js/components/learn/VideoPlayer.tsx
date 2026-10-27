@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { embedUrlFor, isPlaybackProvider, type PlaybackProvider } from '@/lib/video';
+import { DIRECT_FILE, embedUrlFor, isPlaybackProvider, type PlaybackProvider } from '@/lib/video';
 import { useEffect, useRef, useState } from 'react';
 
 /**
@@ -255,7 +255,14 @@ export default function VideoPlayer({ post, autoplay = true, heartbeat = true, c
         };
     }, [provider, embedId, autoplay]);
 
-    if ((provider === 'upload' || provider === 'file') && post.video_url) {
+    // A stored upload/file URL. Only URLs that are actually playable media
+    // (a direct file extension or our own storage path) reach the native
+    // player; anything else falls through to the generic embed below.
+    if (
+        (provider === 'upload' || provider === 'file') &&
+        post.video_url &&
+        (DIRECT_FILE.test(post.video_url) || post.video_url.includes('/storage/uploads/'))
+    ) {
         return (
             <div className={className}>
                 <video
@@ -334,6 +341,44 @@ export default function VideoPlayer({ post, autoplay = true, heartbeat = true, c
         );
     }
 
+    // Generic/unknown video URLs: direct media files play natively; unknown
+    // https hosts render in a generic iframe with an honest notice. This covers
+    // vidmate-type and any other video host not in the allowlist, without
+    // reflecting arbitrary HTML into the app.
+    if (post.video_url && /^https?:\/\//i.test(post.video_url)) {
+        if (DIRECT_FILE.test(post.video_url)) {
+            return (
+                <div className={className}>
+                    <video
+                        ref={videoRef}
+                        src={post.video_url}
+                        controls
+                        playsInline
+                        muted={autoplay}
+                        className="aspect-video w-full rounded-lg bg-black"
+                        onPlay={() => setActive(inViewRef.current)}
+                        onPause={() => setActive(false)}
+                        onEnded={() => setActive(false)}
+                        aria-label="Video"
+                    />
+                </div>
+            );
+        }
+        return (
+            <div className={className}>
+                <iframe
+                    src={post.video_url}
+                    className="aspect-video w-full rounded-lg border-0"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    title="Video"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                    Watch time for this video is not measured (the player runs on an external host).
+                </p>
+            </div>
+        );
+    }
     if (sdkFailed) {
         // The provider SDK failed (offline or a blocked script). Fall back to
         // the provider's plain embed iframe so playback still happens inside

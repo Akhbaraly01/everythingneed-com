@@ -11,7 +11,7 @@ export type VideoProvider = 'upload' | 'youtube' | 'vimeo' | 'facebook' | 'tikto
 export const VIDEO_PROVIDERS: readonly VideoProvider[] = ['upload', 'youtube', 'vimeo', 'facebook', 'tiktok'];
 
 /** Direct media files (mp4/webm/ogg/mov/m4v/HLS) play in a native <video>. */
-const DIRECT_FILE = /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|mpd)(?:[?#].*)?$/i;
+export const DIRECT_FILE = /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|mpd)(?:[?#].*)?$/i;
 
 export interface ResolvedVideo {
     provider: VideoProvider | 'file';

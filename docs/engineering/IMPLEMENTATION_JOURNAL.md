@@ -3,6 +3,30 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 019 (Plan 019): learning video player — multi-provider support incl. generic vidmate-type URLs
+
+### Baseline observed
+- `resources/js/components/learn/VideoPlayer.tsx` supports upload (native MP4), YouTube (IFrame API), Vimeo (Player SDK), Facebook (iframe), TikTok (iframe), Udemy (honest link-out), Jitsi (live classes), Meet/Zoom (honest notices).
+- `resources/js/lib/video.ts` resolves URLs into providers; `resolvePlaybackSource` returned null for unknown hosts — generic/unknown video hosts (vidmate-type, dailymotion, etc.) did not play in-app.
+
+### Objectives
+1. Direct video file URLs (any https video extension) play in a native `<video>` player.
+2. Unknown https video hosts render in a generic iframe with an honest notice ("watch time not measured").
+3. All lesson types render properly on the lesson page.
+4. typecheck clean; lint clean; build green; PHPUnit Learn green.
+
+### Security considerations
+- Unknown hosts are never reflected into an `<iframe src>` without the provider's canonical embed.
+- Direct media files play natively (no arbitrary HTML execution).
+- Udemy/Meet/Zoom remain honest (no bypass of embed restrictions).
+
+### Evidence
+- `resources/js/components/learn/VideoPlayer.tsx` — generic video block added before the Udemy branch: direct file URLs play natively via `<video>`, unknown https hosts render a generic iframe with an honest notice.
+- `resources/js/components/learn/VideoPlayer.tsx` — the upload/file provider block now requires a genuinely playable file (direct extension or `/storage/uploads/` path), so unknown hosts fall through to the generic block rather than rendering a non-video URL in `<video>`.
+- `resources/js/lib/video.ts` — `DIRECT_FILE` regex exported for reuse.
+- `php artisan test tests/Feature/Learn` → **94 passed / 746 assertions / 0 failed**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green (32.40s).
+
 ## 2026-10-26 — Cycle 018 (Plan 018): healthcare consultations reorganization — rename virtual to consultations, 4 modes
 
 ### Baseline observed
