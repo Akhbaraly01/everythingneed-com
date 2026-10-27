@@ -673,6 +673,10 @@ Route::get('/healthcare/virtual', function () {
     return inertia('healthcare/VirtualConsultation');
 })->name('healthcare.virtual')->middleware('auth');
 
+Route::get('/healthcare/consultations', function () {
+    return inertia('healthcare/Consultations');
+})->name('healthcare.consultations')->middleware('auth');
+
 Route::get('/healthcare/tickets', function () {
     return inertia('healthcare/MyHealthTickets');
 })->name('healthcare.tickets')->middleware('auth');

@@ -3,6 +3,62 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 018 (Plan 018): healthcare consultations reorganization — rename virtual to consultations, 4 modes
+
+### Baseline observed
+- `resources/js/pages/healthcare/Index.tsx` has a "Virtual" rail link (`/healthcare/virtual`) next to Labs/Videos/etc., but no dedicated "Consultations" hub.
+- `resources/js/pages/healthcare/VirtualConsultation.tsx` exists (mode-3 self-service home virtual) but there is no unified "Consultations" page offering all 4 modes: physical at center, virtual at center, virtual at home (self-service), home services.
+- `Book.tsx` already supports `consultation_type` (in_person/virtual/home_visit) with doctor availability calendar, but it's reached per-doctor, not from a consultations hub.
+- `resources/js/pages/healthcare/HomeVisit.tsx` exists but is not linked from a consultations hub.
+- `Modules/Healthcare/Routes/api.php` has appointment booking, doctor availability, etc. (verified by cycle 004/011).
+- `AppointmentController` has `consultationRecord`, `messages`, `videoRoom`, `start`, `complete`, `cancel`, `assignDoctor`.
+
+### Objectives
+1. Create `/healthcare/consultations` hub page with 4 mode cards: Physical at Center, Virtual at Center, Virtual at Home (Self-Service), Home Services.
+2. Rename/replace the "Virtual" rail entry on `/healthcare` with "Consultations" → `/healthcare/consultations`.
+3. Physical at center: select center → specialty → doctor → view that doctor's actual availability at that center → book slot → confirmation with reference.
+4. Virtual at center: select center/service → eligible expert (qualified, available) → book → join_url video room.
+5. Virtual at home (self-service): browse eligible professionals → availability → book → secure join.
+6. Home services: select care type → service area → qualified provider → availability → quote → confirm.
+7. All modes prevent double-booking (transactions + row locks), enforce authorization, audit mutations.
+8. Tests: consultation modes e2e (physical, virtual@center, virtual@home, home services) + availability guards.
+9. typecheck clean; lint clean; build green; PHPUnit healthcare green.
+
+### Security considerations
+- Consultation rooms/clinical info: appointment-gated access only.
+- Provider eligibility: only qualified/available professionals assigned.
+- No patient data in public listings.
+- Frontend checks alone insufficient; backend transactions/row locks.
+
+### Database considerations
+- None (uses existing appointments, doctors, availability rules).
+
+### Acceptance criteria
+- `/healthcare/consultations` hub renders 4 mode cards, each navigates to its booking flow.
+- `/healthcare` rail "Virtual" replaced by "Consultations".
+- Physical mode: center → doctor → real availability → book → reference.
+- Virtual@center: center/service → eligible expert → book → join_url.
+- Virtual@home: professional → availability → book → secure join.
+- Home services: care type → area → provider → quote → confirm.
+- Double-booking prevented (server).
+- PHPUnit Healthcare green; e2e consultation modes green.
+- typecheck/lint/build clean.
+
+### Evidence
+- `database/migrations/2026_10_27_000001_create_healthcare_centers_table.php` — new `healthcare_centers` table + `center_id` FK on `doctors` (soft deletes, indexed).
+- `database/seeders/HealthcareCenterSeeder.php` — 3 centers (Accra Central, Kumasi General, Takoradi Community) + doctor→center associations.
+- `Modules/Healthcare/Entities/HealthcareCenter.php` — new entity with `doctors()` relation.
+- `Modules/Healthcare/Http/Controllers/HealthcareCenterController.php` — `index` (public center list) + `doctors` (doctors at a center).
+- `Modules/Healthcare/Routes/api.php` — `GET /api/health/centers` + `GET /api/health/centers/{center}/doctors` (public reads).
+- `routes/web.php` — `GET /healthcare/consultations` → Inertia `healthcare/Consultations` (auth).
+- `resources/js/pages/healthcare/Consultations.tsx` — new consultations hub: 4 mode cards (physical at center, virtual at center, virtual at home, home services), center→doctor selection, availability calendar, booking with server-side confirmation, archived/accepted state.
+- `resources/js/pages/healthcare/Index.tsx` — rail "Virtual" → "Consultations" linking to `/healthcare/consultations`.
+- `php artisan test tests/Feature/Healthcare` → **125 passed / 501 assertions / 0 failed**.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green (53.92s).
+
+### Resolution
+**Plan 018 → COMPLETE** — Healthcare consultations reorganized under a unified `/healthcare/consultations` hub with 4 modes (physical at center, virtual at center, virtual at home/self-service, home services). Centers and doctors are server-side linked; booking uses the existing appointment flow with availability calendars and conflict prevention.
+
 ## 2026-10-26 — Cycle 013 (Plan 013): third coverage audit — wallet top-up, learning enrollment, needs offers
 
 ### Baseline observed

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Healthcare\Http\Controllers\DoctorController;
 use Modules\Healthcare\Http\Controllers\AppointmentController;
 use Modules\Healthcare\Http\Controllers\HealthContentController;
+use Modules\Healthcare\Http\Controllers\HealthcareCenterController;
 
 Route::prefix('api')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
@@ -84,6 +85,10 @@ Route::post('/appointments/{id}/video-room', [AppointmentController::class, 'vid
     Route::get('/doctors', [DoctorController::class, 'index']);
     Route::get('/doctors/{id}/availability', [DoctorController::class, 'availability']);
     Route::get('/doctors/{id}', [DoctorController::class, 'show']);
+
+    // Public healthcare centers + the doctors practicing at each center.
+    Route::get('/health/centers', [HealthcareCenterController::class, 'index']);
+    Route::get('/health/centers/{center}/doctors', [HealthcareCenterController::class, 'doctors']);
 
     // Health education content
     Route::get('/healthcare/videos/{id}', [HealthContentController::class, 'show'])->defaults('type', 'videos');

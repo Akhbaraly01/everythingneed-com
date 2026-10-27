@@ -210,6 +210,10 @@ class DatabaseSeeder extends Seeder
             'rating' => 4.4,
         ]);
 
+        // Associate demo doctors with healthcare centers so the
+        // consultations hub can offer center → doctor → availability flow.
+        $this->call(HealthcareCenterSeeder::class);
+
         // Create Vendors
         $vendor1 = Vendor::create([
             'user_id' => $adminUser->id,

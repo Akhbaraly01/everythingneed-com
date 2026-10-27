@@ -61,7 +61,7 @@ export default function Healthcare({ doctors, appointments }: HealthcareProps) {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                     {[
                         { label: 'Labs', href: '/healthcare/labs', icon: FlaskConical },
-                        { label: 'Virtual', href: '/healthcare/virtual', icon: Video },
+                        { label: 'Consultations', href: '/healthcare/consultations', icon: Video },
                         { label: 'Videos', href: '/healthcare/videos', icon: Play },
                         { label: 'Documentation', href: '/healthcare/documents', icon: FileText },
                         { label: 'Healthcare Aid', href: '/healthcare/aid', icon: HeartHandshake },
