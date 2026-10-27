@@ -26,6 +26,10 @@ Route::prefix('api')->middleware('auth:sanctum')->group(function () {
     Route::put('/drivers/me/availability', [DriverController::class, 'setAvailability']);
     // N-39 driver earnings view + driver-scoped ride history
     Route::get('/drivers/earnings', [DriverEarningsController::class, 'earnings']);
+    // Open-request feed: unassigned, immediately-actionable ride requests that
+    // any online driver can browse and accept (RIDE-002). Placed before
+    // /drivers/rides so it can never be shadowed by a future {id} segment.
+    Route::get('/drivers/rides/open', [DriverEarningsController::class, 'openRequests']);
     Route::get('/drivers/rides', [DriverEarningsController::class, 'rides']);
     Route::get('/my-rides', [RideController::class, 'myRides']);
     Route::get('/rides/{id}', [RideController::class, 'show']);

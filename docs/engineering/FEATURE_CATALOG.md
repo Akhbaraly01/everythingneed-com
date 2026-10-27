@@ -79,7 +79,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | One-click apply from the job detail page (JSON API fix) | VERIFIED | `e2e/uncovered-journeys.spec.ts` new probe 3/3 × 3 projects; `api.post` + toast instead of Inertia `router.post` |
 | Hotel reserve → pending → cancel with reference | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + Hotels domain suite |
 | Identity verification: masked number only, visible confirmation | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `WaveIWalletKycTest` |
-| Ride fare estimate, booking and the bound vehicle | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `RideVehicleSelectionTest` 5/5 |
+| Ride fare estimate, booking, bound vehicle and the driver open-request feed | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `RideVehicleSelectionTest` 5/5 + `DriverOpenRequestsTest` 8/8 (cycle 016) |
 | Property viewing inquiry with a valid viewing date | VERIFIED | `e2e/uncovered-journeys.spec.ts` 3/3 + `ViewingTourSlotsTest` |
 | Form labels bound to their controls (jobs, hotels, KYC, rides, property) | VERIFIED | cycle 011 `htmlFor`/`id`/`aria-label` pass; typecheck/lint/build clean |
 | Marketplace cart drawer → cart → checkout → paid order → track order | VERIFIED | `e2e/commerce-journeys.spec.ts` 3/3 (chromium/mobile/tablet) + `PaymentRetryAfterFailureTest` 4/4 |
@@ -89,7 +89,7 @@ Full 163-test module evidence in `docs/testing/NEEDS_VERIFICATION_REPORT.md`.
 | Form labels bound to their controls (checkout, flight search/booking, food checkout/cart) and named buttons (flight pagination, food cart steppers) | VERIFIED | cycle 012 `htmlFor`/`id`/`aria-label` pass; typecheck/lint/build clean |
 | Food order contact data (delivery phone, order notes) persisted and visible to the restaurant | VERIFIED | cycle 012 migration `2026_10_26_000001` + `FoodOrderJourneyTest` + admin food console |
 | Food settlement model (no online payment, no delivery fee) and device-local food cart | DISCOVERED | `FOOD-008`, `FOOD-009` — product decisions |
-| Remaining customer journeys (wallet top-up, healthcare appointment, learning enrollment, needs request→offer) | VERIFIED | Covered by `e2e/account-journeys.spec.ts` 9/9 × 3 projects (cycle 013); healthcare booking is covered by `healthcare.spec.ts`. Remaining product decisions/known items: FOOD-008/009/010, FLIGHT-004, PAY-006, KYC-002, RIDE-002. |
+| Remaining customer journeys (wallet top-up, healthcare appointment, learning enrollment, needs request→offer) | VERIFIED | Covered by `e2e/account-journeys.spec.ts` 9/9 × 3 projects (cycle 013); healthcare booking is covered by `healthcare.spec.ts`. Remaining product decisions/known items: FOOD-008/009/010, FLIGHT-004, PAY-006, KYC-002. |
 
 ## Admin and RBAC
 

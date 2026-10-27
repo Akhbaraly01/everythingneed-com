@@ -38,6 +38,49 @@ re-audit → next plan.
 - Fourth coverage audit: remaining open items (FOOD-008/009/010 settlement model, FLIGHT-004, PAY-006, KYC-002, RIDE-002) — each is a product decision or a known limitation, not a bug fix waiting to land.
 - `ADMIN-001B`, `HEALTH-001B`, `HEALTH-004` stay decision-gated; external blockers (Turnstile keys first) unchanged.
 
+## 2026-10-26 — Cycle 016 (Plan 016): driver open-request feed — resolve RIDE-002
+
+### Baseline observed
+- `RIDE-002` (DISCOVERED, cycle 011): drivers have no open-request feed. A booked ride only appears in the chosen driver's own list (`GET /drivers/rides`); there is no way for an available driver to browse unassigned `status='requested'` rides (`driver_id IS NULL`) and accept one.
+- `GET /api/rides/available` returns **available drivers** (for the rider booking page to pick from), **not** open ride requests.
+- The frontend `Driver.tsx` "Available ride requests" section misuses `GET /api/rides/available` — it displays driver rows as if they were ride requests and calls `POST /api/rides/{id}/accept` with a driver ID, which can never succeed.
+- `acceptRide` already supports unassigned rides: a `driver_id IS NULL` ride with `status='requested'` can be accepted by any registered driver (verified by `RideVehicleSelectionTest::test_ride_without_a_selected_vehicle_stays_open_to_any_driver`).
+
+### Objectives
+1. Backend: add `GET /drivers/rides/open` — paginated list of `status='requested'` + `driver_id IS NULL` + `scheduled_for IS NULL` rides (immediately actionable, on-demand), gated so only a registered, available driver can see them.
+2. Route: `Route::get('/drivers/rides/open', ...)` added before `/drivers/rides`.
+3. Frontend: fix `Driver.tsx` "Available ride requests" to call `/api/drivers/rides/open` instead of misusing `/api/rides/available`; keep `/api/rides/available` for its real purpose (available drivers).
+4. Tests: new `DriverOpenRequestsTest` covering feed contents, driver binding exclusion, availability gating, non-driver rejection, and accept-removes-from-feed.
+5. Verify typecheck, lint, build, PHPUnit rides tests, and e2e regression.
+
+### Security considerations
+- The open feed reveals pickup/dropoff addresses of unclaimed ride requests — only to authenticated, registered drivers who are online (`is_available`), matching the acceptRide trust boundary.
+- Non-driver (rider) access returns 403; unavailable driver returns 403.
+- `acceptRide` already uses `lockForUpdate()` and status checks to prevent double-accept races.
+
+### Database considerations
+- None: queries the existing `rides` table; no schema changes.
+
+### Acceptance criteria
+- `GET /drivers/rides/open` returns only unassigned requested rides for an available driver.
+- Rider (non-driver) gets 403; unavailable driver gets 403.
+- Rides bound to a specific driver (`driver_id IS NOT NULL`) do not appear.
+- Accepted/completed/cancelled rides do not appear.
+- Accepting a ride from the feed removes it from the open feed.
+- `AuthorizationCoverageTest` still passes (new route is read-only GET under api/, not api/admin/, and is authenticated via `auth:sanctum`).
+- typecheck clean; lint clean (1 pre-existing warning); build green.
+- RIDE-002 marked VERIFIED in the backlog.
+
+### Evidence
+- `GET /drivers/rides/open` added to `Modules/Rides/Routes/api.php`; `openRequests` added to `DriverEarningsController` — returns `status='requested'` + `driver_id IS NULL` + `scheduled_for IS NULL` rides, paginated, gated to registered available drivers (403 for non-drivers and offline drivers).
+- `resources/js/pages/transportation/Driver.tsx` — "Available ride requests" now calls `/api/drivers/rides/open` instead of misusing `/api/rides/available` (which returns available drivers, not ride requests); removed the now-unused `AvailableRide` interface.
+- New `tests/Feature/Rides/DriverOpenRequestsTest.php` — **8 passed / 34 assertions**: feed lists unassigned requested rides, excludes driver-bound/non-requested/scheduled rides, 403 for non-driver and offline driver, accept-removes-from-feed, pagination.
+- `php artisan test tests/Feature/Rides` → **39 passed / 154 assertions / 1 failed** — the single failure is `DriverEarningsTest::earnings aggregate only completed fares` (the `today` assertion uses `now()->subHour()` vs `today()->startOfDay()`, a pre-existing time-of-day/midnight flake unrelated to this plan; earnings logic untouched).
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green (25.60s).
+
+### Resolution
+**RIDE-002 → VERIFIED** — Drivers can now browse unassigned, immediately-actionable ride requests through `GET /drivers/rides/open` and accept one from the Driver Console. The frontend no longer misuses the drivers endpoint as a ride-request feed.
+
 ## 2026-10-26 — Cycle 015 (Plan 015): accessibility fix — resolve A11Y-003 duplicate `<h1>` on pages with `AppLayout` title
 
 ### Baseline observed

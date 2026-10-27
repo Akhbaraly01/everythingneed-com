@@ -3,6 +3,16 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-26 (cycle 016 — driver open-request feed: resolve RIDE-002)
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test tests/Feature/Rides/DriverOpenRequestsTest.php` | New open-request feed: lists unassigned requested rides, excludes driver-bound/non-requested/scheduled rides, 403 for non-driver & offline driver, accept-removes-from-feed, pagination | **8 passed / 34 assertions** |
+| `php artisan test tests/Feature/Rides` | Full Rides module (incl. new open-request tests) | **39 passed / 154 assertions / 1 failed** — the single failure is `DriverEarningsTest::earnings aggregate only completed fares` (`today` assertion uses `now()->subHour()` vs `today()->startOfDay()`, a pre-existing time-of-day/midnight flake unrelated to this plan; earnings logic untouched) |
+| `npm run typecheck` | Entire frontend (after Driver.tsx open-request fix) | clean |
+| `npm run lint` | Entire frontend | clean (1 pre-existing warning in `i18n.tsx`) |
+| `npm run build` | Vite production build | green (25.60s) |
+
 ## 2026-10-26 (cycle 015 — accessibility fix: resolve A11Y-003 duplicate `<h1>`)
 
 | Command | Scope | Result |

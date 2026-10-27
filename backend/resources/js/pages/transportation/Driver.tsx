@@ -17,26 +17,19 @@ interface DriverProfile {
     total_rides?: number;
 }
 
-interface AvailableRide {
-    id: string;
-    pickup_address?: string | null;
-    dropoff_address?: string | null;
-    ride_type?: string | null;
-    driver?: { full_name: string; rating?: number | string | null; vehicle_type?: string | null };
-    vehicle_type?: string | null;
-    fare_quote?: number | null;
-    fare_note?: string;
-}
-
 interface Ride {
     id: string;
     pickup_address: string;
     dropoff_address: string;
     status: string;
+    driver?: { full_name: string | null } | null;
+    ride_type?: string | null;
+    vehicle_type?: string | null;
     fare?: number | string | null;
     currency?: string | null;
     distance_km?: number | string | null;
     scheduled_for?: string | null;
+    fare_note?: string | null;
 }
 
 const inputClass = 'w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700';
@@ -48,7 +41,7 @@ export default function DriverConsole() {
     const [pageError, setPageError] = useState<string | null>(null);
     const [reg, setReg] = useState({ full_name: '', phone: '', license_number: '', vehicle_type: '' });
     const [registering, setRegistering] = useState(false);
-    const [available, setAvailable] = useState<AvailableRide[]>([]);
+    const [available, setAvailable] = useState<Ride[]>([]);
     const [activeRide, setActiveRide] = useState<Ride | null>(null);
     const [loadingConsole, setLoadingConsole] = useState(false);
     const [toggling, setToggling] = useState(false);
@@ -78,11 +71,11 @@ export default function DriverConsole() {
     const loadConsole = useCallback(() => {
         setLoadingConsole(true);
         Promise.all([
-            api.get<{ data: AvailableRide[] }>('/api/rides/available'),
+            api.get<{ data: Ride[] }>('/api/drivers/rides/open', { params: { per_page: 50 } }),
             api.get<{ data: Ride[] }>('/api/drivers/rides', { params: { per_page: 50 } }),
         ])
-            .then(([availRes, ridesRes]) => {
-                setAvailable(availRes.data);
+            .then(([openRes, ridesRes]) => {
+                setAvailable(openRes.data);
                 setActiveRide(
                     ridesRes.data.find((r) => r.status === 'accepted' || r.status === 'in_progress') ?? null,
                 );

@@ -105,4 +105,44 @@ class DriverEarningsController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Open-request feed (RIDE-002): unassigned, immediately-actionable ride
+     * requests that any online driver can browse and accept.
+     *
+     * Only rides with status `requested`, no bound driver, and no future
+     * scheduled time are shown — a scheduled ride is not yet actionable on
+     * demand. Returns 403 to non-drivers and to drivers who are offline.
+     */
+    public function openRequests(Request $request): JsonResponse
+    {
+        $driver = $this->driverOrFail($request);
+
+        if (! $driver->is_available) {
+            return response()->json([
+                'message' => 'Go online to see open ride requests.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $rides = Ride::where('status', Ride::STATUS_REQUESTED)
+            ->whereNull('driver_id')
+            ->whereNull('scheduled_for')
+            ->with('user')
+            ->orderByDesc('created_at')
+            ->paginate((int) ($validated['per_page'] ?? 15));
+
+        return response()->json([
+            'data' => $rides->items(),
+            'meta' => [
+                'current_page' => $rides->currentPage(),
+                'last_page' => $rides->lastPage(),
+                'per_page' => $rides->perPage(),
+                'total' => $rides->total(),
+            ],
+        ]);
+    }
 }
