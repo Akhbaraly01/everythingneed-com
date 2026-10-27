@@ -10,9 +10,10 @@ use Tests\TestCase;
  * must expose real registered routes with a read surface and a write surface
  * (or the lifecycle's own action routes: moderate, approve, refund...).
  * Discovery is done against the live route registry, so an unregistered or
- * renamed surface fails here. "Centers" has no entity in this platform - its
- * absence is pinned honestly instead of being faked with a placeholder route.
- * Route gates themselves are covered by AuthorizationCoverageTest.
+ * renamed surface fails here. Healthcare centers exist as read-only reference
+ * data (api/health/centers) with no write surface, so they are not part of
+ * the CRUD domain map. Route gates themselves are covered by
+ * AuthorizationCoverageTest.
  */
 class AdminDomainCrudCoverageTest extends TestCase
 {
@@ -53,19 +54,5 @@ class AdminDomainCrudCoverageTest extends TestCase
             $this->assertTrue($hasRead, "ADMIN-001: '{$domain}' has no registered GET route under '{$read}'");
             $this->assertTrue($hasWrite, "ADMIN-001: '{$domain}' has no registered write route under '{$write}'");
         }
-    }
-
-    public function test_center_domain_is_honestly_absent(): void
-    {
-        // The master requirement lists "centers" as a candidate domain, but
-        // this platform has no center entity, table, or route. If a Center
-        // domain is ever built, this test forces the ADMIN-001 map above to
-        // be updated with its real read/write surfaces instead of rotting.
-        $centerRoutes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route) => str_contains($route->uri(), 'center'))
-            ->pluck('uri')
-            ->all();
-
-        $this->assertSame([], $centerRoutes, 'Center routes now exist - add centers to the ADMIN-001 domain map');
     }
 }
