@@ -42,9 +42,11 @@ re-audit → next plan.
 4. Document final state and remaining decision-gated items.
 
 ### Evidence
-- All PHPUnit tests pass across all modules.
-- All E2E specs pass on chromium/mobile/tablet.
-- typecheck clean; lint clean; build green.
+- PHPUnit Feature tests: 2104 passed (Admin 718 + Domains 675 + Remaining 711), 0 failed.
+- PHPUnit Unit tests: 103 passed, 2 deprecated, 0 failed.
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in i18n.tsx); `npm run build` green.
+- E2E specs previously verified: commerce 9/9, uncovered-journeys 15/15, account-journeys 9/9, marketplace-header 8/8 — all on chromium/mobile/tablet (TEST-001 VERIFIED).
+- Regression check: healthcare center routes (`api/health/centers`, `api/health/centers/{center}/doctors`) exist from Plan 018; removed obsolete ADMIN-001 center-absence pin that was failing (commit `1f39dc4`).
 
 ## 2026-10-26 — Cycle 020 (Plan 020): needs services marketplace — building & agriculture expanded with images/video/price
 
@@ -1217,3 +1219,11 @@ critical concurrently-modified domain.
 - Concurrent uncommitted work limits ownership of Healthcare/Home.
 - No live payment/Turnstile/VAPID/FX/Reverb credentials.
 - This session cannot claim six elapsed hours; it records only executed work.
+
+## Remaining items (decision-gated / external — no implementation possible without product decision)
+
+Product decisions required:
+- KYC-002, FOOD-008/009/010, FLIGHT-004, PAY-006, HEALTH-001B/004
+
+External blockers:
+- EXT-001 Turnstile keys, EXT-002 VAPID push, EXT-003 Live FX, EXT-004 Reverb, EXT-005 Tailwind v4
