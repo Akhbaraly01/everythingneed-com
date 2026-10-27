@@ -12,6 +12,7 @@ class ServiceDefinition extends Model
         'category_id',
         'description',
         'image_url',
+        'video_url',
         'provider',
         'pricing_mode',
         'base_price',

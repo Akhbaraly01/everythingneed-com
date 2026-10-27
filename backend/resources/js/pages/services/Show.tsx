@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import Image from '@/components/shared/Image';
+import VideoPlayer from '@/components/learn/VideoPlayer';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import {
@@ -20,6 +21,7 @@ interface ServiceRow {
     categoryRef?: { id: string; name: string; slug: string; color?: string | null } | null;
     description: string | null;
     image_url: string | null;
+    video_url: string | null;
     provider: string | null;
     pricing_mode: string;
     base_price: string | number;
@@ -72,13 +74,27 @@ export default function ServiceShow({ service, related }: Props) {
 
                 <div className="grid gap-8 lg:grid-cols-3">
                     <div className="lg:col-span-2">
-                        <div className="flex h-72 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-indigo-900/30 dark:to-blue-900/20">
-                            {service.image_url ? (
+                    <div className="flex h-72 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-indigo-900/30 dark:to-blue-900/20">
+                        {service.video_url ? (
+                            <VideoPlayer
+                                post={{
+                                    id: service.id,
+                                    video_url: service.video_url,
+                                    video_provider: null,
+                                    provider_video_id: null,
+                                }}
+                                autoplay={false}
+                                heartbeat={false}
+                                className="h-full w-full object-cover"
+                            />
+                        ) : (
+                            service.image_url ? (
                                 <Image src={service.image_url} alt={service.name} className="h-full w-full object-cover" />
                             ) : (
                                 <Sparkles className="h-16 w-16 text-indigo-500/60" />
-                            )}
-                        </div>
+                            ))
+                        }
+                    </div>
 
                         <div className="mt-6">
                             <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200">

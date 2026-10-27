@@ -3,6 +3,40 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 020 (Plan 020): needs services marketplace — building & agriculture expanded with images/video/price
+
+### Baseline observed
+- `Modules/Services` module exists with `ServiceCategory` (root + subcategories via parent_id) and `ServiceDefinition` (services with name, category, category_id, description, image_url, provider, pricing_mode, base_price, currency, location, availability, documents).
+- `ServiceCategorySeeder` seeds 10 root categories incl. Building & Construction with 3 subcategories (masonry-tiling, painting, windows-doors) and 8 demo services total across all categories.
+- `ServiceDefinition` supports `image_url` but NOT `video_url` — so video demos can't be stored/served.
+- Routes: `/api/services`, `/api/service-categories`, `/api/services/{id}`; frontend `resources/js/pages/services/{Index,Show}.tsx`.
+- Agriculture has NO service category at all.
+- Building has only 3 subcategories; user wants architectural design, floor plans, building materials, contractors/trades, renovation, equipment rental, etc.
+
+### Objectives
+1. Expand `ServiceCategorySeeder` taxonomy:
+   - Building & Construction → add: architectural-design (POS design, housing architecture, floor plans), building-materials (cement, blocks, roofing, steel, sand, aggregate, doors, windows, plumbing, electrical materials), contractors, masons-carpenters-plumbers-electricians-painters-tilers-roofers, renovation-repair, interior-exterior-design, property-inspection, construction-equipment-rental, maintenance-emergency-repair.
+   - NEW Agriculture & Farming root category with: seeds-seedlings, fertilizers-soil-amendments, crop-protection, farm-tools-equipment, irrigation, farm-machinery-rental, land-preparation, planting-harvesting-labor, livestock-poultry-services, animal-health-veterinary, feed-supplies, agricultural-training, farm-management-support, storage-processing-packaging, transportation-logistics, produce-marketplace, buyers-market-access, agricultural-consultations.
+2. Add demo services (with images + video_url + price) for each new subcategory.
+3. Add `video_url` field to `ServiceDefinition` entity + migration.
+4. Update `ServiceShow.tsx` to render video (native MP4 or generic iframe) when `video_url` present.
+5. Tests: new service-category + service tests; PHPUnit Services green.
+6. typecheck clean; lint clean; build green.
+
+### Security considerations
+- Video URLs from user-uploaded/service data are not auto-reflected into `<iframe>`; the generic iframe only renders a stored `video_url` and includes an honest watch-time-not-measured notice (same pattern as VideoPlayer).
+- No arbitrary HTML execution.
+
+### Database considerations
+- Migration adds `video_url` string column to `service_definitions`, indexed. Soft deletes consistent with base Model.
+
+### Acceptance criteria
+- Building & Construction category has comprehensive subcategories + demo services each with image/video/price.
+- Agriculture & Farming category exists with comprehensive subcategories + demo services each with image/video/price.
+- `video_url` stored and returned via `/api/services/{id}`; rendered in ServiceShow.
+- PHPUnit Services module green.
+- typecheck/lint/build clean.
+
 ## 2026-10-26 — Cycle 019 (Plan 019): learning video player — multi-provider support incl. generic vidmate-type URLs
 
 ### Baseline observed
