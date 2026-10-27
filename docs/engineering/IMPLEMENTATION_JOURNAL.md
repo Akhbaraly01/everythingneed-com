@@ -46,6 +46,34 @@ re-audit → next plan.
 - The frontend `Driver.tsx` "Available ride requests" section misuses `GET /api/rides/available` — it displays driver rows as if they were ride requests and calls `POST /api/rides/{id}/accept` with a driver ID, which can never succeed.
 - `acceptRide` already supports unassigned rides: a `driver_id IS NULL` ride with `status='requested'` can be accepted by any registered driver (verified by `RideVehicleSelectionTest::test_ride_without_a_selected_vehicle_stays_open_to_any_driver`).
 
+### Remaining gaps (all decision-gated or externally blocked — nothing to implement without a product decision or external provisioning)
+
+| Item | Type | What's needed |
+|------|------|---------------|
+| KYC-002 | Product decision | Require document image on KYC submission? (`document_front_path`/`document_back_path` nullable) |
+| FOOD-008 | Product decision | Food orders take no online payment / no delivery fee — settlement model undefined |
+| FOOD-009 | Product decision | Food cart is device-local (`localStorage`) — server-side cart needed for continuity |
+| FOOD-010 | Product decision | Two divergent food order endpoints — cleanup candidate |
+| FLIGHT-004 | Product decision | Flight bookings take no payment — settlement model undefined |
+| PAY-006 | Product decision | `method=wallet` charge on empty wallet falls through to gateway — explicit rule needed |
+| HEALTH-001B / HEALTH-004 | Product decision | Home-visit service-area/coverage model |
+| EXT-001 Turnstile | External | Production keys not provisioned |
+| EXT-002 VAPID push | External | Production credentials not available |
+| EXT-003 Live FX | External | Approved provider/licence needed |
+| EXT-004 Reverb | External | Deployment configuration pending |
+| EXT-005 Tailwind v4 | External | Breaking upgrade; 3 moderate npm advisories |
+
+### Next
+- No implementable plan exists until one of the above decisions lands or external credentials are provisioned.
+- When a decision lands, open the next numbered plan from the corresponding backlog row.
+
+
+### Baseline observed
+- `RIDE-002` (DISCOVERED, cycle 011): drivers have no open-request feed. A booked ride only appears in the chosen driver's own list (`GET /drivers/rides`); there is no way for an available driver to browse unassigned `status='requested'` rides (`driver_id IS NULL`) and accept one.
+- `GET /api/rides/available` returns **available drivers** (for the rider booking page to pick from), **not** open ride requests.
+- The frontend `Driver.tsx` "Available ride requests" section misuses `GET /api/rides/available` — it displays driver rows as if they were ride requests and calls `POST /api/rides/{id}/accept` with a driver ID, which can never succeed.
+- `acceptRide` already supports unassigned rides: a `driver_id IS NULL` ride with `status='requested'` can be accepted by any registered driver (verified by `RideVehicleSelectionTest::test_ride_without_a_selected_vehicle_stays_open_to_any_driver`).
+
 ### Objectives
 1. Backend: add `GET /drivers/rides/open` — paginated list of `status='requested'` + `driver_id IS NULL` + `scheduled_for IS NULL` rides (immediately actionable, on-demand), gated so only a registered, available driver can see them.
 2. Route: `Route::get('/drivers/rides/open', ...)` added before `/drivers/rides`.
@@ -80,6 +108,36 @@ re-audit → next plan.
 
 ### Resolution
 **RIDE-002 → VERIFIED** — Drivers can now browse unassigned, immediately-actionable ride requests through `GET /drivers/rides/open` and accept one from the Driver Console. The frontend no longer misuses the drivers endpoint as a ride-request feed.
+
+## 2026-10-26 — Cycle 017 (Plan 017): re-audit complete — no implementable items remain without a product decision
+
+### Baseline observed
+- Plans 001–016 are complete and committed. Tree clean at `2495a21`.
+- All `TEST-001` customer journeys browser-verified on chromium/mobile/tablet.
+- Admin RBAC fully implemented and verified (all 216 catalog tokens cross-referenced; 132 wired to route gates, 84 reserved).
+- A11Y-003 (duplicate `<h1>`) verified fixed across 151 pages.
+- RIDE-002 (driver open-request feed) verified implemented.
+
+### Remaining gaps (all decision-gated or externally blocked — nothing to implement without a product decision or external provisioning)
+
+| Item | Type | What's needed |
+|------|------|---------------|
+| KYC-002 | Product decision | Require document image on KYC submission? (`document_front_path`/`document_back_path` nullable) |
+| FOOD-008 | Product decision | Food orders take no online payment / no delivery fee — settlement model undefined |
+| FOOD-009 | Product decision | Food cart is device-local (`localStorage`) — server-side cart needed for continuity |
+| FOOD-010 | Product decision | Two divergent food order endpoints — cleanup candidate |
+| FLIGHT-004 | Product decision | Flight bookings take no payment — settlement model undefined |
+| PAY-006 | Product decision | `method=wallet` charge on empty wallet falls through to gateway — explicit rule needed |
+| HEALTH-001B / HEALTH-004 | Product decision | Home-visit service-area/coverage model |
+| EXT-001 Turnstile | External | Production keys not provisioned |
+| EXT-002 VAPID push | External | Production credentials not available |
+| EXT-003 Live FX | External | Approved provider/licence needed |
+| EXT-004 Reverb | External | Deployment configuration pending |
+| EXT-005 Tailwind v4 | External | Breaking upgrade; 3 moderate npm advisories |
+
+### Next
+- No implementable plan exists until one of the above decisions lands or external credentials are provisioned.
+- When a decision lands, open the next numbered plan from the corresponding backlog row.
 
 ## 2026-10-26 — Cycle 015 (Plan 015): accessibility fix — resolve A11Y-003 duplicate `<h1>` on pages with `AppLayout` title
 
