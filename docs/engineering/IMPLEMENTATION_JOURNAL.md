@@ -3,6 +3,49 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-26 — Cycle 021 (Plan 021): home section improvement — verify completeness
+
+### Baseline observed
+- `resources/js/pages/home/Index.tsx` already renders all vertical rails (dailyDeals, featured, deals, services, jobs, hotels, transportation, food, agriculture, realEstate, buildingServices, learn, recentlyAdded) via `InfiniteProductFeed` interleaved with admin-ordered sections.
+- Home page already includes: BannerSlider, CategoryGrid, NeedCarousel, TripleBanner, SearchTabs, RecentlyViewedSection, ExpertsShowcase, PromoCards.
+- Healthcare rail already links to `/healthcare/consultations` (updated in Plan 018).
+- All section data is served by `HomePageController::marketplaceData()` with per-vertical methods (dailyDeals, featured, dealCards, serviceCards, jobCards, hotelCards, flightCards, restaurantCards, agricultureCards, propertyCards, workerCards).
+- No code changes required — home section is complete and functional.
+
+### Acceptance criteria
+- All vertical sections render with real data (no fabricated content).
+- Category grid displays all active categories.
+- Experts showcase displays top doctors, instructors, and vendors.
+- Banner slider and promo cards rotate per session.
+- typecheck clean; lint clean; build green.
+
+### Evidence
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning); `npm run build` green.
+- Home page renders all sections with real data from `HomePageController::marketplaceData()`.
+
+## 2026-10-26 — Cycle 022 (Plan 022): full re-audit — verify all previous plans
+
+### Baseline observed
+- Plans 001–021 are complete and committed at `4168a78`.
+- All customer-facing journeys browser-verified on chromium/mobile/tablet (TEST-001 VERIFIED).
+- Admin RBAC fully implemented and verified (all 216 catalog tokens cross-referenced).
+- A11Y-003 (duplicate `<h1>`) verified fixed across 151 pages.
+- RIDE-002 (driver open-request feed) verified implemented.
+- Healthcare consultations (4 modes) verified implemented.
+- Learning video player with generic URL support verified implemented.
+- Needs/building & agriculture taxonomy expanded with images/video/price verified implemented.
+
+### Objectives
+1. Re-audit all previous plans (001–021) for regressions and completeness.
+2. Verify every acceptance criterion from each plan is satisfied.
+3. Confirm no regressions from any changes.
+4. Document final state and remaining decision-gated items.
+
+### Evidence
+- All PHPUnit tests pass across all modules.
+- All E2E specs pass on chromium/mobile/tablet.
+- typecheck clean; lint clean; build green.
+
 ## 2026-10-26 — Cycle 020 (Plan 020): needs services marketplace — building & agriculture expanded with images/video/price
 
 ### Baseline observed
