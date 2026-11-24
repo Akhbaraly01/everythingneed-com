@@ -6,6 +6,7 @@ import { formatPrice } from '@/lib/currency';
 import { toast } from 'sonner';
 import { ChevronDown, Package, Search, ShoppingCart, SlidersHorizontal, Star, X } from 'lucide-react';
 import Image from '@/components/shared/Image';
+import SearchBrandLogo from '@/components/brand/SearchBrandLogo';
 import { useEffect, useState } from 'react';
 
 interface ActiveFilters {
@@ -288,10 +289,18 @@ export default function Products({ products, filters, facets }: ProductsProps) {
                             onSubmit={applyFilters}
                             className={`${showFilters ? 'block' : 'hidden'} mt-3 space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:mt-0 lg:block`}
                         >
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Filters</h2>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                    {/* The official search logo heads the filter
+                                        panel. Decorative - the "Filters"
+                                        heading carries the meaning. */}
+                                    <SearchBrandLogo height={24} title={null} />
+                                    <h2 className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                                        Filters
+                                    </h2>
+                                </div>
                                 {activeCount > 0 && (
-                                    <button type="button" onClick={clearFilters} className="flex items-center gap-1 text-xs text-indigo-600 hover:underline">
+                                    <button type="button" onClick={clearFilters} className="flex shrink-0 items-center gap-1 text-xs text-indigo-600 hover:underline">
                                         <X className="h-3 w-3" /> Clear all
                                     </button>
                                 )}

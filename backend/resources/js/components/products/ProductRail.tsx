@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { formatPrice } from '@/lib/currency';
 import { pageSeed, rotate } from '@/lib/session-rotation';
 import Image from '@/components/shared/Image';
@@ -20,14 +20,24 @@ interface Props {
     title: string;
     products: RailProduct[];
     testId?: string;
+    /** When present, a "See more" link lets shoppers open the full catalogue. */
+    seeAllHref?: string | null;
+    seeAllLabel?: string;
 }
 
 /**
  * Horizontal product rail (Alibaba "Related items" / "More to love").
- * Scrolls with the wheel while the pointer is over it, and always keeps
- * the arrows in sync with the scroll offset.
+ * Scrolls with the wheel while the pointer is over it, snaps cards into
+ * place, and always keeps the arrows in sync with the scroll offset.
+ * A "See more" action makes every rail a real path to purchasable products.
  */
-export default function ProductRail({ title, products, testId }: Props) {
+export default function ProductRail({
+    title,
+    products,
+    testId,
+    seeAllHref,
+    seeAllLabel = 'See more',
+}: Props) {
     const trackRef = useRef<HTMLDivElement>(null);
     const [atStart, setAtStart] = useState(true);
     const [atEnd, setAtEnd] = useState(false);
@@ -71,34 +81,45 @@ export default function ProductRail({ title, products, testId }: Props) {
 
     return (
         <section data-testid={testId} className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl font-bold text-foreground">{title}</h2>
-                <div className="flex items-center gap-1">
-                    <button
-                        type="button"
-                        onClick={() => scrollBy(-1)}
-                        disabled={atStart}
-                        aria-label="Previous items"
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40"
-                    >
-                        <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => scrollBy(1)}
-                        disabled={atEnd}
-                        aria-label="Next items"
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40"
-                    >
-                        <ChevronRight className="h-4 w-4" />
-                    </button>
+                <div className="flex items-center gap-2">
+                    {seeAllHref && (
+                        <Link
+                            href={seeAllHref}
+                            data-testid={`${testId ?? 'product-rail'}-see-more`}
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-primary transition-colors hover:bg-primary/10 hover:underline"
+                        >
+                            {seeAllLabel} <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    )}
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => scrollBy(-1)}
+                            disabled={atStart}
+                            aria-label="Previous items"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => scrollBy(1)}
+                            disabled={atEnd}
+                            aria-label="Next items"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <div
                 ref={trackRef}
                 onScroll={sync}
-                className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]"
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]"
             >
                 {ordered.map((product) => {
                     const href = product.link ?? `/products/${product.id}`;
@@ -113,7 +134,7 @@ export default function ProductRail({ title, products, testId }: Props) {
                         <Link
                             key={product.id}
                             href={href}
-                            className="group w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md"
+                            className="group w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md sm:w-40 lg:w-44"
                         >
                             <div className="aspect-square overflow-hidden bg-muted">
                                 {product.image ? (
@@ -123,8 +144,8 @@ export default function ProductRail({ title, products, testId }: Props) {
                                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                     />
                                 ) : (
-                                    <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                                        No image
+                                    <div className="flex h-full items-center justify-center px-2 text-center text-xs text-muted-foreground">
+                                        No image available
                                     </div>
                                 )}
                             </div>
@@ -132,7 +153,7 @@ export default function ProductRail({ title, products, testId }: Props) {
                                 <p className="line-clamp-2 text-xs leading-snug text-foreground">
                                     {product.name}
                                 </p>
-                                <div className="flex items-center gap-1">
+                                <div className="flex flex-wrap items-center gap-1">
                                     <span className="text-sm font-bold text-primary">
                                         {formatPrice(Number(product.price))}
                                     </span>
@@ -152,6 +173,17 @@ export default function ProductRail({ title, products, testId }: Props) {
                     );
                 })}
             </div>
+
+            {seeAllHref && (
+                <div className="flex justify-center pt-1">
+                    <Link
+                        href={seeAllHref}
+                        className="tap-safe inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-muted"
+                    >
+                        See more products <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </div>
+            )}
         </section>
     );
 }

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { type ReactNode } from 'react';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 interface AuthLayoutProps {
     children: ReactNode;
@@ -12,9 +13,14 @@ export default function AuthLayout({ children, title, description }: AuthLayoutP
         <div className="flex min-h-screen flex-col bg-background">
             <div className="container mx-auto px-4 py-4">
                 <Link href="/dashboard" className="inline-flex items-center gap-2">
-                    <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-2xl font-bold text-transparent">
-                        {title ?? 'everythingneed.com'}
-                    </span>
+                    {/* System logo: emblem + wordmark. The vector mark keeps
+                        its brand colours on both themes, and the wordmark
+                        follows the theme's foreground token. */}
+                    <BrandLockup
+                        size={36}
+                        siteName={title}
+                        title={title ?? 'everythingneed.com'}
+                    />
                 </Link>
                 {description && (
                     <p className="mt-1 text-center text-sm text-muted-foreground">{description}</p>

@@ -21,6 +21,7 @@ import {
     Home as HomeIcon,
     ArrowUp,
 } from 'lucide-react';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const paymentMethods = ['Visa', 'Mastercard', 'PayPal', 'Apple Pay', 'Google Pay', 'Stripe', 'Crypto'];
 
@@ -126,6 +127,14 @@ export default function Footer({ socialLinks = {}, appLinks = {} }: FooterProps)
         <footer className="glass-1 border-t border-border/60 text-card-foreground relative">
             <div aria-hidden className="h-1 w-full" style={{ backgroundImage: 'var(--gradient-primary)' }} />
             <div className="container mx-auto px-4 pb-6 pt-4">
+                <div className="mb-6 border-b border-border/60 pb-5">
+                    <Link href="/" className="inline-flex" aria-label={siteName}>
+                        <BrandLockup size={40} siteName={siteName} />
+                    </Link>
+                    <p className="mt-2 max-w-md text-xs text-muted-foreground">
+                        {t('footer.tagline', { defaultValue: 'One place to Live, Work, Learn, Grow and Enjoy — products, services and local providers, all in one marketplace.' })}
+                    </p>
+                </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4" data-testid="site-nav-footer">
                     {footerColumns.map((column) => (
                         <div key={column.title}>

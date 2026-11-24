@@ -325,12 +325,19 @@ export default function ProductShow({ product }: ProductShowProps) {
     };
 
     const anchors = [
-        { id: 'nav-review', label: `Reviews (${product.reviews_count ?? 0})` },
-        { id: 'nav-specification', label: 'Specifications' },
         { id: 'nav-description', label: 'Description' },
+        { id: 'nav-specification', label: 'Specifications' },
+        { id: 'nav-review', label: `Reviews (${product.reviews_count ?? 0})` },
         { id: 'nav-store', label: 'Store' },
         { id: 'nav-moretolove', label: 'More to love' },
     ];
+
+    // "See more" destinations are real, filtered catalogue pages so every
+    // rail leads to products the shopper can actually purchase.
+    const relatedHref = product.category
+        ? `/products?category=${encodeURIComponent(product.category)}&sort=popular`
+        : '/products?sort=popular';
+    const moreToLoveHref = '/products?sort=rating';
 
     return (
         <AppLayout>
@@ -505,9 +512,17 @@ export default function ProductShow({ product }: ProductShowProps) {
                         )}
 
                         {product.description && (
-                            <p className="line-clamp-3 text-sm text-muted-foreground">
-                                {product.description}
-                            </p>
+                            <div className="space-y-1">
+                                <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                                    {product.description}
+                                </p>
+                                <a
+                                    href="#nav-description"
+                                    className="inline-block text-sm font-medium text-primary hover:underline"
+                                >
+                                    Read full description
+                                </a>
+                            </div>
                         )}
 
                         {/* Quantity + actions */}
@@ -609,7 +624,7 @@ export default function ProductShow({ product }: ProductShowProps) {
                         {product.vendor && (
                             <div
                                 id="nav-store"
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+                                className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
                             >
                                 <div className="flex items-center gap-3">
                                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -658,6 +673,33 @@ export default function ProductShow({ product }: ProductShowProps) {
                     </div>
                 </div>
 
+                {/* Description — directly beneath the product so shoppers can
+                    read what they are buying without leaving the buy box. */}
+                <section id="nav-description" className="space-y-3 scroll-mt-24">
+                    <h2 className="text-xl font-bold text-foreground">Description</h2>
+                    <div className="prose-sm max-w-none rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-foreground sm:p-6">
+                        {product.description ? (
+                            <p className="whitespace-pre-line">{product.description}</p>
+                        ) : (
+                            <p className="text-muted-foreground">
+                                The seller has not written a description for this product yet.
+                            </p>
+                        )}
+                        {product.vendor && (
+                            <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+                                Sold by{' '}
+                                <Link
+                                    href={`/vendors/${product.vendor.slug ?? product.vendor_id}`}
+                                    className="font-medium text-primary hover:underline"
+                                >
+                                    {product.vendor.store_name}
+                                </Link>
+                                . Questions about this item? Contact the store directly.
+                            </p>
+                        )}
+                    </div>
+                </section>
+
                 {/* Mobile action bar (Amazon/Alibaba pattern): the price and
                     the primary action stay reachable while the shopper
                     scrolls the long detail page. */}
@@ -691,7 +733,7 @@ export default function ProductShow({ product }: ProductShowProps) {
                 <ProductAnchorNav items={anchors} />
 
                 {/* Reviews summary */}
-                <section id="nav-review" className="space-y-3">
+                <section id="nav-review" className="space-y-3 scroll-mt-24">
                     <h2 className="text-xl font-bold text-foreground">Reviews</h2>
                     <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
                         <div className="flex items-center gap-2">
@@ -719,7 +761,7 @@ export default function ProductShow({ product }: ProductShowProps) {
                 </section>
 
                 {/* Specifications */}
-                <section id="nav-specification" className="space-y-3">
+                <section id="nav-specification" className="space-y-3 scroll-mt-24">
                     <h2 className="text-xl font-bold text-foreground">Specifications</h2>
                     {specs.length > 0 ? (
                         <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
@@ -739,20 +781,6 @@ export default function ProductShow({ product }: ProductShowProps) {
                             This product has no specifications yet.
                         </p>
                     )}
-                </section>
-
-                {/* Description */}
-                <section id="nav-description" className="space-y-3">
-                    <h2 className="text-xl font-bold text-foreground">Description</h2>
-                    <div className="prose-sm max-w-none rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-foreground">
-                        {product.description ? (
-                            <p className="whitespace-pre-line">{product.description}</p>
-                        ) : (
-                            <p className="text-muted-foreground">
-                                The seller has not written a description for this product yet.
-                            </p>
-                        )}
-                    </div>
                 </section>
 
                 {/* Questions & answers */}
@@ -778,14 +806,18 @@ export default function ProductShow({ product }: ProductShowProps) {
                     title="Related items"
                     testId="product-related-items"
                     products={related}
+                    seeAllHref={relatedHref}
+                    seeAllLabel={`See more in ${product.category ?? 'products'}`}
                 />
 
                 {/* More to love */}
-                <div id="nav-moretolove">
+                <div id="nav-moretolove" className="scroll-mt-24">
                     <ProductRail
                         title="More to love"
                         testId="product-more-to-love"
                         products={moreToLove}
+                        seeAllHref={moreToLoveHref}
+                        seeAllLabel="See more top rated"
                     />
                 </div>
             </div>

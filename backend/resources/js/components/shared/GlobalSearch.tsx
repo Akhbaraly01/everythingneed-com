@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { useLanguage } from '@/lib/use-language';
 import PictureSearch from '@/components/shared/PictureSearch';
+import SearchBrandLogo from '@/components/brand/SearchBrandLogo';
 import {
     Loader2,
     ShoppingBag,
@@ -173,12 +174,20 @@ export default function GlobalSearch({
         <div ref={boxRef} className={`relative min-w-0 flex-1 ${className}`}>
             <form
                 role="search"
-                className="flex items-center gap-1 rounded-full border-2 border-primary/40 bg-background pl-4 pr-1 transition-colors focus-within:border-primary"
+                className="flex items-center gap-1 rounded-full border-2 border-primary/40 bg-background pl-2 pr-1 transition-colors focus-within:border-primary sm:pl-4"
                 onSubmit={(e) => {
                     e.preventDefault();
                     submit(q);
                 }}
             >
+                {/* The official search logo sits inside the field. Decorative
+                    (the input carries the label) and hidden on very small
+                    screens so the keyword field keeps the space. */}
+                <SearchBrandLogo
+                    height={26}
+                    title={null}
+                    className="hidden xs:block sm:block"
+                />
                 <Search
                     className="pointer-events-none hidden h-4 w-4 shrink-0 text-muted-foreground sm:block"
                     aria-hidden="true"

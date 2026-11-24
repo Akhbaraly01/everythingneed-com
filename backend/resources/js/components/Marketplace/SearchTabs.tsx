@@ -10,6 +10,7 @@ import {
     Briefcase,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/use-language';
+import SearchBrandLogo from '@/components/brand/SearchBrandLogo';
 
 export type ContentTab = 'all' | 'products' | 'needs' | 'healthcare' | 'learning' | 'services';
 export type SortOption = 'default' | 'price_low' | 'price_high' | 'rating' | 'name';
@@ -82,7 +83,12 @@ export default function SearchTabs({
         <div className="space-y-3" data-testid="home-search-tabs">
             {!hideSearchBar && (
             <div className="flex gap-2">
-                <div className="search-capsule flex-1">
+                <div className="search-capsule flex items-center gap-2 flex-1">
+                    <SearchBrandLogo
+                        height={28}
+                        title={null}
+                        className="hidden sm:block"
+                    />
                     <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <input
                         type="search"
@@ -142,7 +148,7 @@ export default function SearchTabs({
             </div>
             )}
 
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-2">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}

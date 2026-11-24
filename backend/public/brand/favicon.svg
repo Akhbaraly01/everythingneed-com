@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="en-orbit" x1="6" y1="14" x2="58" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3d3d"/>
+      <stop offset="22%" stop-color="#ff8a00"/>
+      <stop offset="44%" stop-color="#25c02f"/>
+      <stop offset="66%" stop-color="#00b7f0"/>
+      <stop offset="86%" stop-color="#1b3fd6"/>
+      <stop offset="100%" stop-color="#ff3d3d"/>
+    </linearGradient>
+    <linearGradient id="en-letter" x1="18" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd200"/>
+      <stop offset="38%" stop-color="#ff8a00"/>
+      <stop offset="70%" stop-color="#ff3d00"/>
+      <stop offset="100%" stop-color="#0a56c9"/>
+    </linearGradient>
+    <linearGradient id="en-globe" x1="22" y1="10" x2="46" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2ea3f5"/>
+      <stop offset="55%" stop-color="#0b4fc4"/>
+      <stop offset="100%" stop-color="#062a86"/>
+    </linearGradient>
+    <linearGradient id="en-star" x1="48" y1="6" x2="58" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd200"/>
+      <stop offset="100%" stop-color="#ff6a00"/>
+    </linearGradient>
+    <radialGradient id="en-sphere" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0%" stop-color="#7fd4ff"/>
+      <stop offset="55%" stop-color="#1189e8"/>
+      <stop offset="100%" stop-color="#0a3f9e"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="32" cy="27" r="16.5" fill="url(#en-globe)"/>
+  <g stroke="#8fd8ff" stroke-width="0.9" stroke-linecap="round" opacity="0.55" fill="none">
+    <ellipse cx="32" cy="27" rx="16.5" ry="6.6"/>
+    <ellipse cx="32" cy="27" rx="16.5" ry="11.6"/>
+    <ellipse cx="32" cy="27" rx="7" ry="16.5"/>
+    <ellipse cx="32" cy="27" rx="12.6" ry="16.5"/>
+    <path d="M15.5 27h33"/>
+  </g>
+  <g fill="#3fbf4f" opacity="0.9">
+    <path d="M24 15.5c2.6-1.4 5.6-1.2 7.6.6 1.6 1.5 1.4 3.4-.4 4.3-2.1 1-4.7.2-6.2-1.3-1.2-1.2-1.9-2.7-1-3.6Z"/>
+    <path d="M35 30c2.4-1.6 5.6-1.4 7.4.6 1.5 1.7.8 3.8-1.4 4.6-2.4.9-5.2-.3-6.4-2.1-1-1.5-.8-2.4.4-3.1Z"/>
+  </g>
+  <path d="M53 5.5l1.9 5.1 5.1 1.9-5.1 1.9L53 19.5l-1.9-5.1L46 12.5l5.1-1.9L53 5.5Z" fill="url(#en-star)"/>
+  <circle cx="45.5" cy="17.5" r="5.2" fill="url(#en-sphere)"/>
+  <path d="M20.5 27.2c0-6.7 5.2-11.8 11.8-11.8 6.2 0 10.6 4 10.6 9.3 0 4.4-3 7.4-7.6 7.4H24.6c.9 4.4 4.4 7.6 9.3 7.6 3.2 0 6-1.3 8-3.6l4.2 3.4c-3 3.5-7.3 5.4-12.4 5.4-8 0-13.2-5.4-13.2-17.7Z" fill="url(#en-letter)"/>
+  <path d="M24.3 27.6h9.9c2.4 0 3.9-1.2 3.9-3.1 0-2-1.7-3.4-4.2-3.4-3 0-5.6 1.6-6.8 4.2-.6 1.4-2.3 1.4-2.8.2Z" fill="#0b4fc4" opacity="0.92"/>
+  <path d="M7.5 30.5c0-10.8 11-19.5 24.6-19.5 12.6 0 22.4 7.6 24.2 17.4" stroke="url(#en-orbit)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M56.3 33.5c0 10.8-11 19.5-24.6 19.5-12.6 0-22.4-7.6-24.2-17.4" stroke="url(#en-orbit)" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.92"/>
+</svg>

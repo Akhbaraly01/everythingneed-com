@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
+import { BrandMark } from '@/components/brand/BrandLogo';
 
 interface GuestLayoutProps {
     children: ReactNode;
@@ -11,8 +12,11 @@ export default function GuestLayout({ children }: GuestLayoutProps) {
             <nav className="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 items-center justify-between">
-                        <Link href="/" className="text-xl font-bold text-gray-900 dark:text-white">
-                            EverythingNeed
+                        <Link href="/" className="flex items-center gap-2">
+                            <BrandMark size={30} title={null} />
+                            <span className="text-xl font-bold text-gray-900 dark:text-white">
+                                EverythingNeed
+                            </span>
                         </Link>
                         <div className="flex items-center gap-4">
                             <Link

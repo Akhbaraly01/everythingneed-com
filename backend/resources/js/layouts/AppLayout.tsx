@@ -11,6 +11,7 @@ import WorkspaceSwitcher from '@/components/workspace/WorkspaceSwitcher';
 import AppSidebarNav from '@/components/navigation/AppSidebarNav';
 import SupportChatWidget from '@/components/support/SupportChatWidget';
 import { getInitials } from '@/lib/utils';
+import { BrandMark } from '@/components/brand/BrandLogo';
 import { useLanguage } from '@/lib/use-language';
 import {
     LogOut,
@@ -71,8 +72,11 @@ function AppLayoutShell({ children, title }: AppLayoutProps) {
                     <div className="glass-3 fixed inset-y-0 left-0 z-modal w-72 border-r border-border/60">
                         <div className="flex h-full flex-col">
                             <div className="flex items-center justify-between p-4">
-                                <Link href="/dashboard" className="text-xl font-bold text-foreground">
-                                    EverythingNeed
+                                <Link href="/dashboard" className="flex items-center gap-2">
+                                    <BrandMark size={28} title={null} />
+                                    <span className="text-xl font-bold text-foreground">
+                                        EverythingNeed
+                                    </span>
                                 </Link>
                                 <button type="button" aria-label={t('console.closeMenu')} onClick={() => setSidebarOpen(false)} className="tap-safe rounded-full p-2 text-muted-foreground hover:bg-muted">
                                     <X className="h-6 w-6" />
@@ -93,8 +97,11 @@ function AppLayoutShell({ children, title }: AppLayoutProps) {
                 <div className="flex min-h-0 flex-1 flex-col border-r border-border/60 bg-card">
                     <div className="flex flex-1 flex-col overflow-y-auto pt-5 pb-4">
                         <div className="flex flex-shrink-0 items-center px-4">
-                            <Link href="/dashboard" className="text-xl font-bold text-foreground">
-                                EverythingNeed
+                            <Link href="/dashboard" className="flex items-center gap-2">
+                                <BrandMark size={32} title={null} />
+                                <span className="text-xl font-bold text-foreground">
+                                    EverythingNeed
+                                </span>
                             </Link>
                         </div>
                         <AppSidebarNav className="mt-8 flex-1 space-y-1 overflow-y-auto px-3" />

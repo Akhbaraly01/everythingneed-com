@@ -7,6 +7,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -111,6 +112,26 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => $e->getMessage(),
                     'error' => $e->getErrorCode(),
                 ], $e->getStatusCode());
+        });
+
+        // Defect fix: a 429 reaching the generic web handler below becomes
+        // redirect()->back(), which self-loops on direct entries (no Referer)
+        // and keeps the homepage down until the bucket decays. The global
+        // limiter answers directly now; keep this as a safety net for any
+        // other thrower of TooManyRequestsHttpException.
+        $exceptions->renderable(function (TooManyRequestsHttpException $e, $request) {
+            $seconds = max(1, (int) ($e->getHeaders()['Retry-After'] ?? 60));
+            $message = 'Too many requests. Please try again in '.$seconds.' seconds.';
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'message' => $message,
+                    'retry_after' => $seconds,
+                ], 429)->withHeaders(['Retry-After' => $seconds]);
+            }
+
+            return response()->view('errors.throttled', ['seconds' => $seconds], 429)
+                ->withHeaders(['Retry-After' => $seconds]);
         });
 
         $exceptions->renderable(function (Throwable $e, $request) {

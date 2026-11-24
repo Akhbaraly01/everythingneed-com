@@ -16,6 +16,7 @@ import LocaleCurrencySwitcher from '@/components/i18n/LocaleCurrencySwitcher';
 import GlobalSearch from '@/components/shared/GlobalSearch';
 import AppSidebarNav from '@/components/navigation/AppSidebarNav';
 import { getInitials } from '@/lib/utils';
+import BrandMark from '@/components/brand/BrandLogo';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useCartDrawer } from '@/components/cart/CartDrawerContext';
 import type { SiteNav, SiteNavItem } from '@/types';
@@ -206,14 +207,22 @@ export default function Header({
 
                     <Link
                         href="/"
-                        className="hidden shrink-0 items-center gap-1.5 lg:flex"
+                        className="flex shrink-0 items-center gap-2 lg:flex"
                         aria-label={siteName}
                     >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-                            {siteName.charAt(0).toUpperCase()}
-                        </span>
-                        <span className="max-w-[140px] truncate text-sm font-bold text-foreground">
-                            {siteName}
+                        {/* System logo: the vector brand mark + the wordmark.
+                            The mark is code-based so it stays crisp at every
+                            size and reads correctly in light and dark mode.
+                            On phones only the emblem shows so the search
+                            field keeps the row. */}
+                        <BrandMark size={32} title={null} />
+                        <span className="hidden min-w-0 flex-col leading-none sm:flex">
+                            <span className="max-w-[140px] truncate text-sm font-bold text-foreground">
+                                {siteName}
+                            </span>
+                            <span className="mt-0.5 hidden text-[10px] font-medium tracking-wide text-muted-foreground xl:block">
+                                Live &middot; Work &middot; Learn &middot; Grow &middot; Enjoy
+                            </span>
                         </span>
                     </Link>
 
@@ -331,8 +340,11 @@ export default function Header({
                     >
                         <div className="flex h-full flex-col overflow-y-auto p-4">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="max-w-[180px] truncate text-sm font-bold text-foreground">
-                                    {siteName}
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <BrandMark size={28} title={null} />
+                                    <span className="max-w-[180px] truncate text-sm font-bold text-foreground">
+                                        {siteName}
+                                    </span>
                                 </span>
                                 <button
                                     ref={closeButtonRef}

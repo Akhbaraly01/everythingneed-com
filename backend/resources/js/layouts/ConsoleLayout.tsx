@@ -7,6 +7,7 @@ import type { WorkspaceProps } from '@/types';
 import type { ConsoleNavItem } from '@/config/consoleNavigation';
 import { canViewAdminPath, matchesNavPath } from '@/config/consoleNavigation';
 import WorkspaceSwitcher from '@/components/workspace/WorkspaceSwitcher';
+import { BrandMark } from '@/components/brand/BrandLogo';
 import { Menu, X, ChevronDown, User, Settings, LogOut, ShieldCheck } from 'lucide-react';
 
 interface ConsoleLayoutProps {
@@ -131,8 +132,11 @@ export default function ConsoleLayout({ children, title, nav, kind }: ConsoleLay
                     <div className="glass-3 fixed inset-y-0 left-0 z-modal w-72 border-r border-border/60">
                         <div className="flex h-full flex-col">
                             <div className="flex items-center justify-between p-4">
-                                <Link href={brandHref} className="text-xl font-bold text-foreground">
-                                    {kind === 'admin' ? adminBrand : t('console.providerBrand', { defaultValue: 'EverythingNeed Provider' })}
+                                <Link href={brandHref} className="flex min-w-0 items-center gap-2">
+                                    <BrandMark size={28} title={null} />
+                                    <span className="truncate text-xl font-bold text-foreground">
+                                        {kind === 'admin' ? adminBrand : t('console.providerBrand', { defaultValue: 'EverythingNeed Provider' })}
+                                    </span>
                                 </Link>
                                 <button type="button" aria-label={t('console.closeMenu', { defaultValue: 'Close menu' })} onClick={() => setSidebarOpen(false)} className="tap-safe rounded-full p-2 text-muted-foreground hover:bg-muted">
                                     <X className="h-6 w-6" />
@@ -154,8 +158,11 @@ export default function ConsoleLayout({ children, title, nav, kind }: ConsoleLay
                 <div className="flex min-h-0 flex-1 flex-col border-r border-border/60 bg-card">
                     <div className="flex flex-1 flex-col overflow-y-auto pt-5 pb-4">
                         <div className="flex flex-shrink-0 items-center px-4">
-                            <Link href={brandHref} className="text-xl font-bold text-foreground">
-                                {kind === 'admin' ? adminBrand : t('console.providerBrand', { defaultValue: 'EverythingNeed Provider' })}
+                            <Link href={brandHref} className="flex min-w-0 items-center gap-2">
+                                <BrandMark size={32} title={null} />
+                                <span className="truncate text-xl font-bold text-foreground">
+                                    {kind === 'admin' ? adminBrand : t('console.providerBrand', { defaultValue: 'EverythingNeed Provider' })}
+                                </span>
                             </Link>
                         </div>
                         <div className="mt-8 flex-1">{navList}</div>

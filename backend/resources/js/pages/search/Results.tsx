@@ -7,6 +7,7 @@ import {
     Tag, ClipboardList, Stethoscope, Award, Sprout, Hammer,
 } from 'lucide-react';
 import Image from '@/components/shared/Image';
+import SearchBrandLogo from '@/components/brand/SearchBrandLogo';
 import { useEffect, useState } from 'react';
 
 interface SearchResult {
@@ -148,13 +149,16 @@ export default function SearchResults() {
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Search</h1>
                 <form onSubmit={handleSearch} className="flex gap-2">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <span className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
+                            <SearchBrandLogo height={22} title={null} className="hidden sm:block" />
+                            <Search className="h-4 w-4 text-gray-400" />
+                        </span>
                         <input
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Search products, services, needs, doctors, courses..."
-                            className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 sm:pl-16 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             autoFocus
                         />
                     </div>
@@ -163,7 +167,10 @@ export default function SearchResults() {
                     </button>
                 </form>
 
-                <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Search result types">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Search result types">
+                    {/* The official search logo leads the result-type filter.
+                        Decorative - the tabs carry the meaning. */}
+                    <SearchBrandLogo height={24} title={null} className="hidden sm:block" />
                     {TABS.map((tab) => (
                         <button
                             key={tab.key}

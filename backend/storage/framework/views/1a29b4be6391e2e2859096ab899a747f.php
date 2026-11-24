@@ -149,6 +149,13 @@
     <link rel="canonical" href="<?php echo e($seoCanonical); ?>">
 
     
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon-64.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png">
+    <link rel="mask-icon" href="/brand/favicon.svg" color="#0b4fc4">
+
+    
     <meta property="og:site_name" content="<?php echo e(config('app.name', 'EverythingNeed')); ?>">
     <meta property="og:type" content="<?php echo e($seoType); ?>">
     <meta property="og:title" content="<?php echo e($seoTitle); ?>">

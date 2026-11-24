@@ -1,5 +1,6 @@
 /node_modules
 /public/build
+/public/build_old/
 /public/hot
 /public/i18n
 /public/storage
