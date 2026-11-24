@@ -36,6 +36,7 @@ export default function AgricultureProducts() {
         <AppLayout title="Agriculture Products">
             <Head title="Agriculture Products" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Agriculture Products</h1>
                 
                 {subcategories.length > 0 && (
                     <div className="flex flex-wrap gap-2">

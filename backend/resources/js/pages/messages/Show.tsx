@@ -90,6 +90,7 @@ export default function MessageThread({ conversation, initialMessages }: Props) 
         <AppLayout title={otherName}>
             <Head title={`Chat — ${otherName}`} />
             <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-3xl flex-col px-4 py-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Show</h1>
                 {/* Header */}
                 <div className="mb-3 flex items-center gap-3">
                     <Link href="/messages" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 hover:bg-gray-50 dark:border-gray-600 dark:text-white">

@@ -10,6 +10,7 @@ class ProductsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(\Core\Services\Contracts\ProductQueryInterface::class, \Modules\Products\Services\ProductQueryService::class);
+        $this->app->bind(\Core\Services\Contracts\ProductRatingInterface::class, \Modules\Products\Services\ProductRatingService::class);
     }
 
     public function boot(): void

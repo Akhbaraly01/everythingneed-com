@@ -21,6 +21,11 @@ class MedicineController extends Controller
             $query->where('category', $request->category);
         }
 
+        // Req 30: filter by classification (OTC / Rx / Controlled)
+        if ($request->has('classification')) {
+            $query->where('classification', $request->classification);
+        }
+
         $medicines = $query->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 15));
 
@@ -63,6 +68,8 @@ class MedicineController extends Controller
             'vendor_id' => 'nullable|uuid|exists:vendors,id',
             'image_url' => 'nullable|url|max:500',
             'requires_prescription' => 'nullable|boolean',
+            'classification' => 'nullable|string|in:OTC,Rx,Controlled',
+            'active_ingredient' => 'nullable|string|max:255',
         ]);
 
         // The legacy `stock` alias maps onto the real stock_quantity column.
@@ -70,6 +77,10 @@ class MedicineController extends Controller
             $validated['stock_quantity'] = $validated['stock'];
         }
         unset($validated['stock']);
+
+        // Req 30: the regulatory tier is authoritative; a client that only
+        // sends the legacy boolean still gets a coherent tier.
+        $this->normalizeClassification($validated);
 
         $medicine = Medicine::create($validated);
 
@@ -101,6 +112,8 @@ class MedicineController extends Controller
             'vendor_id' => 'nullable|uuid|exists:vendors,id',
             'image_url' => 'nullable|url|max:500',
             'requires_prescription' => 'sometimes|boolean',
+            'classification' => 'nullable|string|in:OTC,Rx,Controlled',
+            'active_ingredient' => 'nullable|string|max:255',
         ]);
 
         if (!isset($validated['stock_quantity']) && isset($validated['stock'])) {
@@ -111,6 +124,11 @@ class MedicineController extends Controller
         if ($validated === []) {
             return response()->json(['message' => 'No changes provided'], 422);
         }
+
+        // Keep classification and the legacy prescription flag coherent.
+        // Without this, Medicine::saving would reset a boolean-only edit to
+        // whatever the (unchanged) tier implies.
+        $this->normalizeClassification($validated, $medicine);
 
         $medicine->update($validated);
 
@@ -168,5 +186,37 @@ class MedicineController extends Controller
         }
 
         return response()->json(['message' => 'Medicine deleted']);
+    }
+
+    /**
+     * Req 30 — single source of truth for the regulatory tier.
+     *
+     * `classification` drives `requires_prescription` everywhere (the model's
+     * saving hook enforces the same rule). Older clients still send only the
+     * boolean, so derive a tier from it instead of allowing a stale OTC
+     * default to silently clear a prescription requirement. Controlled
+     * substances can never be downgraded through a boolean-only edit.
+     */
+    private function normalizeClassification(array &$validated, ?Medicine $existing = null): void
+    {
+        $hasTier = array_key_exists('classification', $validated) && $validated['classification'] !== null;
+
+        if (! $hasTier) {
+            if ($existing !== null && $existing->classification === Medicine::CLASSIFICATION_CONTROLLED) {
+                $validated['classification'] = Medicine::CLASSIFICATION_CONTROLLED;
+            } elseif (array_key_exists('requires_prescription', $validated)) {
+                $validated['classification'] = (bool) $validated['requires_prescription']
+                    ? Medicine::CLASSIFICATION_RX
+                    : Medicine::CLASSIFICATION_OTC;
+            } else {
+                return; // Nothing tier-related changed.
+            }
+        }
+
+        $validated['requires_prescription'] = in_array(
+            $validated['classification'],
+            [Medicine::CLASSIFICATION_RX, Medicine::CLASSIFICATION_CONTROLLED],
+            true,
+        );
     }
 }

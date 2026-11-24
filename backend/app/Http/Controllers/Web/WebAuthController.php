@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\OtpRequestRequest;
+use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Requests\WebForgotPasswordRequest;
 use App\Http\Requests\WebLoginRequest;
 use App\Http\Requests\WebRegisterRequest;
 use App\Http\Requests\WebResetPasswordRequest;
+use App\Services\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +24,7 @@ use Illuminate\Support\Facades\Password;
 
 class WebAuthController extends Controller
 {
+    public function __construct(private OtpService $otp) {}
     public function showLogin(): Response
     {
         return Inertia::render('auth/Login');
@@ -52,6 +58,8 @@ class WebAuthController extends Controller
             return redirect()->to('/2fa/challenge');
         }
 
+        // Direct login (testing mode): skip OTP and create the web session
+        // immediately so credentials go straight to the role-aware landing page.
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -104,6 +112,14 @@ class WebAuthController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
+            'user_metadata' => [
+                'location' => [
+                    'country' => $data['country'] ?? null,
+                    'state' => $data['state'] ?? null,
+                    'city' => $data['city'] ?? null,
+                    'address' => $data['address'] ?? null,
+                ],
+            ],
         ]);
 
         // Paused verification mail (MAIL_ENABLED=false): auto-verify so new
@@ -117,10 +133,25 @@ class WebAuthController extends Controller
             'role' => 'user',
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        // Two-step registration: send OTP to the new account's email before
+        // creating the web session.
+        $contact = $user->email;
+        $pendingToken = Str::random(60);
+        cache()->put("otp_register:{$pendingToken}", [
+            'user_id' => $user->id,
+            'contact' => $contact,
+            'purpose' => 'register',
+        ], 300);
 
-        return redirect()->to($this->landingFor($user));
+        try {
+            $this->otp->request($contact, 'register');
+        } catch (\Throwable $e) {
+            Log::warning('OTP request failed during registration: ' . $e->getMessage());
+        }
+
+        $this->auditAuth('auth.register_otp_sent', $user->id, ['email' => $user->email]);
+
+        return redirect()->to('/auth/otp-verify?token=' . urlencode($pendingToken) . '&purpose=register');
     }
 
     public function logout(Request $request): RedirectResponse

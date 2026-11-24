@@ -13,7 +13,20 @@ interface Plan {
     description?: string;
     price: number;
     interval: string;
-    features: string[];
+    features: string[] | string | null;
+}
+
+function planFeatures(plan: Plan): string[] {
+    if (Array.isArray(plan.features)) return plan.features;
+    if (typeof plan.features === 'string') {
+        try {
+            const parsed: unknown = JSON.parse(plan.features);
+            return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+        } catch {
+            return [];
+        }
+    }
+    return [];
 }
 
 interface ActiveSubscription {
@@ -90,6 +103,7 @@ export default function SubscriptionsIndex() {
         <AppLayout title="Subscriptions">
             <Head title="Subscriptions" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Subscriptions</h1>
                 
                 <p className="text-sm text-gray-500">Choose a plan that works for you</p>
 
@@ -156,7 +170,7 @@ export default function SubscriptionsIndex() {
                                     <span className="text-sm text-gray-500">/{plan.interval}</span>
                                 </div>
                                 <ul className="mt-4 space-y-2">
-                                    {(plan.features ?? []).map((f, i) => (
+                                    {planFeatures(plan).map((f, i) => (
                                         <li key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                                             <Check className="h-4 w-4 text-green-500" /> {f}
                                         </li>

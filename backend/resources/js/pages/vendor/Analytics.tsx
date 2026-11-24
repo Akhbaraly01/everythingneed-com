@@ -80,6 +80,7 @@ export default function VendorAnalytics() {
         <AppLayout title="Vendor Analytics">
             <Head title="Vendor Analytics" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor Analytics</h1>
                 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {cards.map((c) => (

@@ -117,6 +117,7 @@ export default function FoodCheckout() {
                 
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Food Checkout</h1>
                     <h2 className="font-semibold text-gray-900 dark:text-white">Delivery Details</h2>
                     <div>
                         <label htmlFor="food-delivery-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Delivery Address</label>

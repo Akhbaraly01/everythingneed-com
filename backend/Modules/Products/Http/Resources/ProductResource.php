@@ -16,6 +16,8 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'category' => $this->category,
             'subcategory' => $this->subcategory,
+            'brand_id' => $this->brand_id,
+            'condition' => $this->condition ?? \Modules\Products\Support\ProductDiscoveryFilters::CONDITION_NEW,
             'price' => $this->price,
             'compare_price' => $this->compare_price,
             'currency' => $this->currency ?? \Core\Support\Currencies::default(),
@@ -35,6 +37,8 @@ class ProductResource extends JsonResource
             'approved_at' => $this->approved_at,
             'rating' => $this->rating,
             'reviews_count' => $this->reviews_count,
+            'view_count' => (int) ($this->view_count ?? 0),
+            'trending_score' => (float) ($this->trending_score ?? 0),
             'vendor' => [
                 'id' => $this->vendor?->id,
                 'store_name' => $this->vendor?->store_name,

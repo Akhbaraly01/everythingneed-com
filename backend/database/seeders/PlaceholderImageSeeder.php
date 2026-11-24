@@ -48,12 +48,12 @@ class PlaceholderImageSeeder extends Seeder
         $this->fillSquares('restaurants', 'image_url', 'seed/restaurants', 'RESTAURANT', 'food');
         $this->fillSquares('courses', 'thumbnail_url', 'seed/courses', 'COURSE', 'book');
         $this->fillSquares('medicines', 'image_url', 'seed/medicines', 'PHARMACY', 'pill');
-        $this->fillSquares('need_items', 'image_url', 'seed/needs', 'REQUEST', 'bag');
-        $this->fillJsonSquares('need_requests', 'images', 'seed/need-requests', 'REQUEST', 'bag');
+        $this->fillSquares('need_items', 'image_url', 'seed/needs', 'REQUEST', 'bag', true, $this->needArtResolver());
+        $this->fillJsonSquares('need_requests', 'images', 'seed/need-requests', 'REQUEST', 'bag', $this->needArtResolver());
         $this->fillJsonSquares('properties', 'images', 'seed/properties', 'PROPERTY', 'house');
         // Admin-created service catalogue rows ship image-less; their cards
         // on /services and the building-services rail fell back to icons.
-        $this->fillSquares('service_definitions', 'image_url', 'seed/services', 'SERVICE', 'wrench');
+        $this->fillSquares('service_definitions', 'image_url', 'seed/services', 'SERVICE', 'wrench', true, $this->serviceArtResolver());
         // Community-aid campaigns: cover art keeps doctor, course and aid
         // cards visually distinct in the healthcare rail.
         $this->fillJsonSquares('aid_requests', 'images', 'seed/aid', 'AID', 'heart');
@@ -73,6 +73,7 @@ class PlaceholderImageSeeder extends Seeder
         string $eyebrow,
         string $glyph,
         bool $withText = true,
+        ?callable $artResolver = null,
     ): void {
         if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
             return;
@@ -87,7 +88,10 @@ class PlaceholderImageSeeder extends Seeder
             }
 
             $title = $this->rowTitle($row);
-            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $eyebrow, $glyph, $withText);
+            [$rowEyebrow, $rowGlyph] = $artResolver
+                ? $artResolver($row)
+                : [$eyebrow, $glyph];
+            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $rowEyebrow, $rowGlyph, $withText);
 
             if ($image === null) {
                 continue;
@@ -96,13 +100,19 @@ class PlaceholderImageSeeder extends Seeder
             $relative = $folder.'/'.$row->id.'.'.$image['ext'];
             Storage::disk('public')->put($relative, $image['bytes']);
             DB::table($table)->where('id', $row->id)->update([$column => '/storage/'.$relative]);
-            $this->mediaRow($relative, $title, $folder, $eyebrow, $image, $photo !== null);
+            $this->mediaRow($relative, $title, $folder, $rowEyebrow, $image, $photo !== null);
         }
     }
 
     /** Fill a json-array image column (properties, need requests, aid). */
-    private function fillJsonSquares(string $table, string $column, string $folder, string $eyebrow, string $glyph): void
-    {
+    private function fillJsonSquares(
+        string $table,
+        string $column,
+        string $folder,
+        string $eyebrow,
+        string $glyph,
+        ?callable $artResolver = null,
+    ): void {
         if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
             return;
         }
@@ -118,7 +128,10 @@ class PlaceholderImageSeeder extends Seeder
             }
 
             $title = $this->rowTitle($row);
-            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $eyebrow, $glyph, true);
+            [$rowEyebrow, $rowGlyph] = $artResolver
+                ? $artResolver($row)
+                : [$eyebrow, $glyph];
+            $image = $this->resolveImage($folder, (string) $row->id, $photo, $title, $rowEyebrow, $rowGlyph, true);
 
             if ($image === null) {
                 continue;
@@ -127,8 +140,108 @@ class PlaceholderImageSeeder extends Seeder
             $relative = $folder.'/'.$row->id.'.'.$image['ext'];
             Storage::disk('public')->put($relative, $image['bytes']);
             DB::table($table)->where('id', $row->id)->update([$column => json_encode(['/storage/'.$relative])]);
-            $this->mediaRow($relative, $title, $folder, $eyebrow, $image, $photo !== null);
+            $this->mediaRow($relative, $title, $folder, $rowEyebrow, $image, $photo !== null);
         }
+    }
+
+    /**
+     * Category-aware artwork for need items and need requests.
+     *
+     * Every building and transport vertical gets its own eyebrow + glyph so
+     * a Building Services page shows design drawings, materials, trucks and
+     * tools instead of one generic parcel icon.
+     *
+     * @return callable(object): array{0: string, 1: string}
+     */
+    private function needArtResolver(): callable
+    {
+        return function (object $row): array {
+            $slug = $this->categorySlugFor($row, 'need_categories');
+
+            return $this->verticalArt($slug, 'REQUEST', 'bag');
+        };
+    }
+
+    /**
+     * Category-aware artwork for the fixed-price service catalogue.
+     *
+     * @return callable(object): array{0: string, 1: string}
+     */
+    private function serviceArtResolver(): callable
+    {
+        return function (object $row): array {
+            $slug = $this->categorySlugFor($row, 'service_categories');
+
+            return $this->verticalArt($slug, 'SERVICE', 'wrench');
+        };
+    }
+
+    /**
+     * Resolve the taxonomy slug a row hangs under (need_items.category_id ->
+     * need_categories.slug, service_definitions.category_id ->
+     * service_categories.slug). Returns '' when it cannot be resolved.
+     */
+    private function categorySlugFor(object $row, string $taxonomyTable): string
+    {
+        $categoryId = $row->category_id ?? null;
+
+        if (! is_string($categoryId) || $categoryId === '') {
+            return '';
+        }
+
+        try {
+            if (! Schema::hasTable($taxonomyTable)) {
+                return '';
+            }
+
+            return (string) (DB::table($taxonomyTable)->where('id', $categoryId)->value('slug') ?? '');
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /**
+     * Eyebrow + glyph for a vertical slug.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function verticalArt(string $slug, string $fallbackEyebrow, string $fallbackGlyph): array
+    {
+        $map = [
+            // Building & construction
+            'building-architectural-design' => ['DESIGN', 'ruler'],
+            'building-materials' => ['MATERIALS', 'box'],
+            'building-contractors' => ['CONTRACTOR', 'hammer'],
+            'building-trades' => ['TRADES', 'wrench'],
+            'building-renovation-repair' => ['RENOVATION', 'hammer'],
+            'building-interior-exterior-design' => ['INTERIOR', 'sofa'],
+            'building-property-inspection' => ['INSPECTION', 'book'],
+            'building-equipment-rental' => ['EQUIPMENT', 'truck'],
+            'building-emergency-repair' => ['EMERGENCY', 'wrench'],
+            'building-services' => ['BUILDING', 'hammer'],
+            // Transport & logistics
+            'passenger-transport' => ['RIDE', 'car'],
+            'moving-services' => ['MOVING', 'truck'],
+            'delivery-logistics' => ['DELIVERY', 'box'],
+            'vehicle-equipment-hire' => ['HIRE', 'car'],
+            'flight-services' => ['FLIGHT', 'plane'],
+            'transportation' => ['TRANSPORT', 'truck'],
+            'transport' => ['TRANSPORT', 'truck'],
+            'moving-packing' => ['MOVING', 'truck'],
+            'courier' => ['DELIVERY', 'box'],
+            // Services taxonomy children (fixed-price catalogue)
+            'architectural-design' => ['DESIGN', 'ruler'],
+            'building-materials' => ['MATERIALS', 'box'],
+            'building-contractors' => ['CONTRACTOR', 'hammer'],
+            'building-trades' => ['TRADES', 'wrench'],
+            'renovation-repair' => ['RENOVATION', 'hammer'],
+            'interior-exterior-design' => ['INTERIOR', 'sofa'],
+            'property-inspection' => ['INSPECTION', 'book'],
+            'construction-equipment-rental' => ['EQUIPMENT', 'truck'],
+            'maintenance-emergency-repair' => ['EMERGENCY', 'wrench'],
+        ];
+
+        return $map[$slug] ?? [$fallbackEyebrow, $fallbackGlyph];
     }
 
     /** Wide, text-free backdrops for the CMS banner slider. */
@@ -316,11 +429,18 @@ class PlaceholderImageSeeder extends Seeder
         return '';
     }
 
-    /** id + image column + whichever title/name columns the table has. */
+    /** id + image column + title/name + taxonomy link columns. */
     private function selectableColumns(string $table, string $column): array
     {
         $columns = ['id', $column];
         foreach (['title', 'name'] as $label) {
+            if (Schema::hasColumn($table, $label)) {
+                $columns[] = $label;
+            }
+        }
+
+        // The category link drives the category-aware artwork.
+        foreach (['category_id', 'service_category_id'] as $label) {
             if (Schema::hasColumn($table, $label)) {
                 $columns[] = $label;
             }

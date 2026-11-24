@@ -252,6 +252,7 @@ export default function LearnWatch({ post_id }: { post_id: string }) {
         <AppLayout title={post ? post.title : 'Post'}>
             <Head title={post ? post.title : 'Knowledge post'} />
             <div className="mx-auto max-w-3xl px-3 py-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Report this post</h1>
                 <Link
                     href="/learn/feed"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-indigo-600"

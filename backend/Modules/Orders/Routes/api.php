@@ -16,7 +16,10 @@ use Modules\Orders\Http\Controllers\DisputeController;
 
 Route::prefix('api')->middleware('auth:sanctum')->group(function () {
     Route::get('/product-orders', [ProductOrderController::class, 'index']);
-    Route::post('/product-orders', [ProductOrderController::class, 'store']);
+    // G13: order creation reserves stock and creates financial records, so
+    // it gets an explicit per-actor cap on top of the global mutating limiter.
+    Route::post('/product-orders', [ProductOrderController::class, 'store'])
+        ->middleware('throttle:10,1');
     Route::get('/product-orders/{id}/tracking', [ProductOrderController::class, 'tracking']);
     Route::get('/orders/{id}/tracking', [ProductOrderController::class, 'tracking']);
     Route::get('/product-orders/{id}', [ProductOrderController::class, 'show']);

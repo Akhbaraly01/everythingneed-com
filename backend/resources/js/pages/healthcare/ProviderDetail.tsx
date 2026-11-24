@@ -43,6 +43,7 @@ export default function ProviderDetail({ provider_id }: ProviderDetailProps) {
         <AppLayout title="Provider">
             <Head title="Provider" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Provider</h1>
                 <Link href="/healthcare/providers" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← All providers
                 </Link>

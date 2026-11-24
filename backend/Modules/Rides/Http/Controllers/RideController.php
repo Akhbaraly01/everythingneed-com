@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 class RideController extends Controller
 {
     /**
-     * N-38: public fare estimate before booking. Stateless — computes a
-     * ±band range from coordinates; never persists and never binds the
+     * N-38: public fare estimate before booking. Stateless â€” computes a
+     * Â±band range from coordinates; never persists and never binds the
      * final fare (drivers confirm that on completion).
      */
     public function estimate(\Illuminate\Http\Request $request): JsonResponse
@@ -23,7 +23,7 @@ class RideController extends Controller
             'pickup_lng' => ['required', 'numeric', 'between:-180,180'],
             'dropoff_lat' => ['required', 'numeric', 'between:-90,90'],
             'dropoff_lng' => ['required', 'numeric', 'between:-180,180'],
-            'ride_type' => ['nullable', 'string', 'in:economy,comfort,premium'],
+            'ride_type' => ['nullable', 'string', 'in:economy,standard,fast,drop,premium'],
         ]);
 
         $estimate = \Modules\Rides\Services\FareEstimator::estimate(
@@ -35,9 +35,7 @@ class RideController extends Controller
         );
 
         return response()->json([
-            'data' => $estimate + [
-                'note' => 'Estimate only — the final fare is confirmed by the driver.',
-            ],
+            'data' => $estimate,
         ]);
     }
 
@@ -56,12 +54,14 @@ class RideController extends Controller
                 'dropoff_address' => 'required|string|max:500',
                 'dropoff_lat' => 'required|numeric|between:-90,90',
                 'dropoff_lng' => 'required|numeric|between:-180,180',
-                'ride_type' => 'required|string|in:economy,comfort,premium',
+                'ride_type' => 'required|string|in:economy,standard,fast,drop,premium',
                 // The vehicle the rider picked on the booking page.
                 // /api/rides/available hands out driver rows, so this id
                 // identifies the driver whose car was chosen - the request
                 // is bound to that driver instead of being dropped.
                 'vehicle_id' => 'nullable|string|max:64',
+                // The transport vertical this ride belongs to.
+                'service_type' => 'nullable|string|max:50',
                 // N-37 scheduled rides: optional future timestamp, max 30 days out.
                 'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
             ]);
@@ -92,7 +92,9 @@ class RideController extends Controller
                 // the rider sees who the request went to and the driver sees
                 // the request in their own ride list.
                 'driver_id' => $driver?->id,
+                'assigned_vehicle_id' => $driver?->vehicle?->id,
                 'vehicle_type' => $driver?->vehicle_type,
+                'service_type' => $validated['service_type'] ?? null,
                 'status' => 'requested',
             ]);
         } else {
@@ -107,6 +109,7 @@ class RideController extends Controller
                 'description' => 'nullable|string|max:2000',
                 'scheduled_date' => 'nullable|date|after_or_equal:today',
                 'scheduled_for' => 'nullable|date|after:now|before:' . now()->addDays(30)->toIso8601String(),
+                'service_type' => 'nullable|string|max:50',
             ]);
 
             $ride = Ride::create([
@@ -115,11 +118,24 @@ class RideController extends Controller
                 'dropoff_address' => $validated['dropoff_address'],
                 'description' => $validated['description'] ?? null,
                 'vehicle_type' => $validated['vehicle_type'] ?? null,
+                'service_type' => $validated['service_type'] ?? null,
                 'scheduled_for' => $validated['scheduled_for']
                     ?? ($validated['scheduled_date'] ?? null),
                 'status' => 'requested',
             ]);
         }
+
+        \Modules\Rides\Services\TransportBookingService::recordEvent(
+            $ride,
+            (string) $request->user()->id,
+            'requested',
+            null,
+            Ride::STATUS_REQUESTED,
+            [
+                'service_type' => $ride->service_type,
+                'vehicle_type' => $ride->vehicle_type,
+            ],
+        );
 
         return response()->json([
             'message' => 'Ride requested successfully',
@@ -157,10 +173,17 @@ class RideController extends Controller
                 abort(response()->json(['message' => 'This ride was requested for another driver'], 409));
             }
 
-            $ride->update([
-                'driver_id' => $driver->id,
-                'status' => 'accepted',
-            ]);
+            \Modules\Rides\Services\TransportBookingService::transition(
+                $ride,
+                Ride::STATUS_ACCEPTED,
+                (string) $request->user()->id,
+                'accepted',
+                [
+                    'driver_id' => $driver->id,
+                    // The vehicle that will actually serve the ride.
+                    'assigned_vehicle_id' => $ride->assigned_vehicle_id ?? $driver->vehicle?->id,
+                ],
+            );
 
             $this->notify(
                 (string) $ride->user_id,
@@ -201,13 +224,20 @@ class RideController extends Controller
             'duration_minutes' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $ride->update([
-            'status' => Ride::STATUS_COMPLETED,
-            'fare' => $validated['fare'] ?? $ride->fare,
-            'distance_km' => $validated['distance_km'] ?? $ride->distance_km,
-            'duration_minutes' => $validated['duration_minutes'] ?? $ride->duration_minutes,
-            'completed_at' => now(),
-        ]);
+        \Modules\Rides\Services\TransportBookingService::transition(
+            $ride,
+            Ride::STATUS_COMPLETED,
+            (string) $request->user()->id,
+            'completed',
+            [
+                'fare' => $validated['fare'] ?? $ride->fare,
+                'distance_km' => $validated['distance_km'] ?? $ride->distance_km,
+                'duration_minutes' => $validated['duration_minutes'] ?? $ride->duration_minutes,
+                'completed_at' => now(),
+            ],
+            ['fare' => $validated['fare'] ?? $ride->fare],
+        );
+
         $driver->increment('total_rides');
 
         $this->notify(
@@ -245,7 +275,13 @@ class RideController extends Controller
             return response()->json(['message' => "Ride cannot be cancelled from status '{$ride->status}'"], 422);
         }
 
-        $ride->update(['status' => Ride::STATUS_CANCELLED]);
+        \Modules\Rides\Services\TransportBookingService::transition(
+            $ride,
+            Ride::STATUS_CANCELLED,
+            (string) $request->user()->id,
+            'cancelled',
+            ['cancelled_at' => now(), 'cancelled_by' => $isRider ? 'customer' : 'driver'],
+        );
 
         return response()->json([
             'message' => 'Ride cancelled',
@@ -265,7 +301,7 @@ class RideController extends Controller
 
     public function show(Request $request, string $id): JsonResponse
     {
-        $ride = Ride::with(['driver', 'user'])->find($id);
+        $ride = Ride::with(['driver', 'vehicle', 'user', 'events' => fn ($q) => $q->orderBy('created_at')])->find($id);
 
         if (!$ride) {
             throw new NotFoundException('Ride', $id);
@@ -330,7 +366,7 @@ class RideController extends Controller
     public function adminIndex(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'string', 'in:all,requested,accepted,in_progress,completed,cancelled'],
+            'status' => ['nullable', 'string', 'in:all,'.implode(',', Ride::STATUSES)],
             'search' => ['nullable', 'string', 'max:120'],
             'page'   => ['nullable', 'integer', 'min:1'],
         ]);

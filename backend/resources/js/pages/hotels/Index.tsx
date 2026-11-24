@@ -37,6 +37,7 @@ export default function Hotels({ hotels, filters = {} }: HotelsProps) {
             <Head title="Hotels" />
 
             <div className="mb-6 space-y-3">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Hotels</h1>
                 <form
                     onSubmit={(e) => { e.preventDefault(); apply({ q, city, min_stars: minStars }); }}
                     className="flex flex-col gap-3 sm:flex-row"
@@ -92,6 +93,9 @@ export default function Hotels({ hotels, filters = {} }: HotelsProps) {
             {hotels.data.length === 0 ? (
                 <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                     <p className="text-gray-500">No hotels match your search.</p>
+                    <Link href="/needs/request?category=hotels" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                        Request Your Need
+                    </Link>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -108,6 +112,13 @@ export default function Hotels({ hotels, filters = {} }: HotelsProps) {
                     ))}
                 </div>
             )}
+
+            <div className="mt-8 rounded-lg border border-indigo-200 bg-indigo-50 p-6 text-center dark:border-indigo-800 dark:bg-indigo-900/20">
+                <p className="text-sm text-gray-600 dark:text-gray-300">Can't find what you're looking for?</p>
+                <Link href="/needs/request?category=hotels" className="mt-2 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                    Request Your Need
+                </Link>
+            </div>
         </AppLayout>
     );
 }

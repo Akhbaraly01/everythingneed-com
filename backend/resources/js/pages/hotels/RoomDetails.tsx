@@ -47,6 +47,7 @@ export default function RoomDetails({ hotel_id, room_id }: { hotel_id?: string; 
         <AppLayout title={room.room_type}>
             <Head title={`${room.room_type} - ${hotel.name}`} />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Room Details</h1>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     
                     <p className="text-gray-500">{hotel.name} • {hotel.city} • {'★'.repeat(hotel.star_rating)}</p>

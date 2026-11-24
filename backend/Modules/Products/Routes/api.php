@@ -15,6 +15,10 @@ Route::prefix('api')->group(function () {
         ->middleware('auth:sanctum');
     Route::get('/products/{id}', [ProductController::class, 'show']);
 
+    // G2 + G3: fire-and-forget product view tracking (no auth required —
+    // guests are tracked by session fingerprint).
+    Route::post('/products/{id}/view', [ProductController::class, 'recordView']);
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/products', [ProductController::class, 'store']);
         Route::post('/vendor/products', [ProductController::class, 'store']);

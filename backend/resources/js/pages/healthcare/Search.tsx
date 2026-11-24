@@ -65,6 +65,7 @@ export default function HealthcareSearch() {
         <AppLayout title="Search Healthcare">
             <Head title="Search Healthcare" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Search Healthcare</h1>
                 
 
                 <form onSubmit={search} className="flex gap-2">

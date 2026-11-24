@@ -27,6 +27,13 @@ interface SavedAddress {
     is_default?: boolean;
 }
 
+interface PaymentMethod {
+    id: string;
+    label: string;
+    enabled: boolean;
+    available?: number;
+}
+
 const MANUAL = 'manual';
 
 function formatAddress(address: SavedAddress): string {
@@ -50,6 +57,11 @@ export default function PharmacyCart() {
     const [manualAddress, setManualAddress] = useState('');
     const [addressError, setAddressError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([
+        { id: 'card', label: 'Card', enabled: true },
+    ]);
+    const [paymentMethod, setPaymentMethod] = useState('card');
+    const [paymentMode, setPaymentMode] = useState('');
 
     useEffect(() => {
         try {
@@ -70,6 +82,23 @@ export default function PharmacyCart() {
                 if (preferred) setAddressChoice(preferred.id);
             })
             .catch(() => setAddresses([]));
+    }, []);
+
+    useEffect(() => {
+        api.get<{ data: { mode?: string; methods?: PaymentMethod[] } }>('/api/payments/methods')
+            .then((res) => {
+                const methods = res.data?.methods ?? [];
+                setPaymentMode(res.data?.mode ?? '');
+                if (methods.length > 0) {
+                    setPaymentMethods(methods);
+                    const firstEnabled = methods.find((method) => method.enabled);
+                    if (firstEnabled) setPaymentMethod(firstEnabled.id);
+                }
+            })
+            .catch(() => {
+                // Keep the card default; the charge endpoint reports anything
+                // that is genuinely unavailable.
+            });
     }, []);
 
     const updateQty = (medicineId: string, qty: number) => {
@@ -108,14 +137,33 @@ export default function PharmacyCart() {
         setAddressError('');
         setBlockedByPrescription(false);
         setSubmitting(true);
+        let createdOrderId: string | null = null;
         try {
             const res = await api.post<{ data: { id: string } }>('/api/pharmacy/orders', {
                 items: items.map((i) => ({ medicine_id: i.medicine_id, quantity: i.quantity })),
                 delivery_address: deliveryAddress,
             });
+            createdOrderId = res.data.id;
+
+            // Payment is captured before the cart is cleared. If the charge
+            // fails the pending order is cancelled (releasing reserved
+            // stock) and the cart stays intact for a retry.
+            await api.post('/api/payments/charge', {
+                amount: subtotal,
+                method: paymentMethod,
+                idempotency_key: `pharmacy-order-${createdOrderId}`,
+            });
+
             localStorage.removeItem('pharmacy_cart');
-            router.visit(`/pharmacy/orders/${res.data.id}/confirmation`);
+            router.visit(`/pharmacy/orders/${createdOrderId}/confirmation?paid=1`);
         } catch (e) {
+            if (createdOrderId) {
+                try {
+                    await api.post(`/api/pharmacy/orders/${createdOrderId}/cancel`);
+                } catch {
+                    // The order remains pending for support to reconcile.
+                }
+            }
             const message = errorMessage(e, 'Failed to place order');
             // L-H-4: the server gates Rx medicines behind an active
             // prescription — surface the path to fix it instead of a bare toast.
@@ -131,6 +179,7 @@ export default function PharmacyCart() {
             <Head title="Pharmacy Cart" />
 
             <div className="max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Pharmacy Cart</h1>
                 <Link href="/pharmacy" className="text-sm text-gray-500 hover:text-gray-700">&larr; Back to Pharmacy</Link>
 
                 {items.length === 0 ? (
@@ -187,8 +236,8 @@ export default function PharmacyCart() {
                                     Get a prescription from a doctor, or upload an existing one — then place your order.
                                 </p>
                                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-medium underline">
-                                    <Link href="/pharmacy/prescription-upload">Upload a prescription</Link>
-                                    <Link href="/healthcare/prescriptions">My prescriptions</Link>
+                                    <Link href="/healthcare/pharmaceutical-services">Upload a prescription</Link>
+                                    <Link href="/healthcare/pharmaceutical-services">Pharmaceutical Services</Link>
                                     <Link href="/healthcare/doctors">Book a consultation</Link>
                                 </div>
                             </div>
@@ -265,6 +314,48 @@ export default function PharmacyCart() {
                         </div>
 
                         <div className="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
+                            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Payment method</h2>
+                            <div className="mt-3 space-y-2">
+                                {paymentMethods.map((method) => (
+                                    <label
+                                        key={method.id}
+                                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border p-3 text-sm ${
+                                            paymentMethod === method.id
+                                                ? 'border-indigo-500 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-900/20'
+                                                : 'border-gray-200 dark:border-gray-700'
+                                        } ${method.enabled ? '' : 'cursor-not-allowed opacity-60'}`}
+                                    >
+                                        <span className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                                            <input
+                                                type="radio"
+                                                name="payment_method"
+                                                value={method.id}
+                                                checked={paymentMethod === method.id}
+                                                disabled={!method.enabled}
+                                                onChange={() => setPaymentMethod(method.id)}
+                                                className="text-indigo-600"
+                                            />
+                                            {method.label}
+                                            {method.id === 'wallet' && method.available !== undefined && (
+                                                <span className="text-xs text-gray-500">
+                                                    (balance {formatPrice(method.available)})
+                                                </span>
+                                            )}
+                                        </span>
+                                        {!method.enabled && (
+                                            <span className="text-xs text-gray-400">Unavailable</span>
+                                        )}
+                                    </label>
+                                ))}
+                            </div>
+                            {paymentMode === 'sandbox' && (
+                                <p className="mt-2 text-xs text-gray-500">
+                                    Sandbox mode: card payments are simulated and no real money is charged.
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
                             <div className="flex justify-between text-lg font-bold">
                                 <span>Total</span><span>{formatPrice(subtotal)}</span>
                             </div>
@@ -273,7 +364,7 @@ export default function PharmacyCart() {
                                 disabled={submitting}
                                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-lg font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                {submitting ? 'Placing order...' : 'Place Order'} <ArrowRight className="h-5 w-5" />
+                                {submitting ? 'Processing payment...' : 'Pay & place order'} <ArrowRight className="h-5 w-5" />
                             </button>
                         </div>
                     </div>

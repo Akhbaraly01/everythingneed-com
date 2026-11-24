@@ -93,6 +93,7 @@ export default function AppointmentsPage() {
             <Head title="My Appointments" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Appointments</h1>
                 <div className="flex items-center justify-between">
                     
                     <Link href="/healthcare/doctors" className={buttonClasses('primary', 'sm')}>
@@ -102,7 +103,7 @@ export default function AppointmentsPage() {
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/healthcare/bookings" className="font-medium text-indigo-600 hover:underline">← Health Bookings</Link>
                     <Link href="/healthcare/records" className="font-medium text-indigo-600 hover:underline">Health Records</Link>
-                    <Link href="/healthcare/prescriptions" className="font-medium text-indigo-600 hover:underline">My Prescriptions</Link>
+                    <Link href="/healthcare/pharmaceutical-services" className="font-medium text-indigo-600 hover:underline">Pharmaceutical Services</Link>
                 </div>
 
                 <div className="flex gap-2">

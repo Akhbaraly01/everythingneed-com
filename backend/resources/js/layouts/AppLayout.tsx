@@ -9,6 +9,7 @@ import CompareDrawer from '@/components/compare/CompareDrawer';
 import PushNotificationPrompt from '@/components/notifications/PushNotificationPrompt';
 import WorkspaceSwitcher from '@/components/workspace/WorkspaceSwitcher';
 import AppSidebarNav from '@/components/navigation/AppSidebarNav';
+import SupportChatWidget from '@/components/support/SupportChatWidget';
 import { getInitials } from '@/lib/utils';
 import { useLanguage } from '@/lib/use-language';
 import {
@@ -39,6 +40,7 @@ export default function AppLayout(props: AppLayoutProps) {
             <GlobalCartDrawer />
             <CompareDrawer />
             <PushNotificationPrompt />
+            <SupportChatWidget />
         </CartDrawerProvider>
     );
 }

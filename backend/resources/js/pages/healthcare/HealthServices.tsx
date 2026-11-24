@@ -15,10 +15,10 @@ const SECTIONS = [
     { name: 'Health Bookings', href: '/healthcare/bookings', blurb: 'Appointments, labs, medicines, home visits and custom requests in one place.' },
     { name: 'Healthcare Aid', href: '/healthcare/aid', blurb: 'Community-funded assistance for medical needs.' },
     { name: 'Laboratory', href: '/healthcare/labs', blurb: 'Lab test panels, bookings and results follow-up.' },
-    { name: 'Pharmacy', href: '/healthcare/pharmacy', blurb: 'Medicines, prescriptions and order tracking.' },
+    { name: 'Pharmacy storefront', href: '/healthcare/pharmacy', blurb: 'Browse the full medicine catalogue and order tracking.' },
     { name: 'Health Providers', href: '/healthcare/providers', blurb: 'Directory of doctors, labs and pharmacies.' },
     { name: 'Documentation', href: '/healthcare/documents', blurb: 'User guides: videos, documents and prevention guides.' },
-    { name: 'My Prescriptions', href: '/healthcare/prescriptions', blurb: 'Prescriptions issued from your consultations.' },
+    { name: 'Pharmaceutical Services', href: '/healthcare/pharmaceutical-services', blurb: 'Shop affordable medicines, request a list, or upload a prescription.' },
 ];
 
 export default function HealthServices() {
@@ -38,6 +38,7 @@ export default function HealthServices() {
         <AppLayout title="Health Services">
             <Head title="Health Services" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Health Services</h1>
                 
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

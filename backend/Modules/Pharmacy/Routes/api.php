@@ -11,6 +11,7 @@ Route::prefix('api')->group(function () {
         Route::get('/prescriptions/{id}', [\Modules\Pharmacy\Http\Controllers\PrescriptionController::class, 'show']);
         Route::post('/prescriptions/{id}/order', [\Modules\Pharmacy\Http\Controllers\PrescriptionController::class, 'order']);
         Route::post('/pharmacy/prescriptions', [PharmacyOrderController::class, 'storePrescription']);
+        Route::post('/pharmacy/medicine-requests', [PharmacyOrderController::class, 'storeMedicineRequest']);
         Route::post('/medicines', [MedicineController::class, 'store'])->middleware('permission:pharmacy.medicines.manage');
         Route::put('/medicines/{id}', [MedicineController::class, 'update'])->middleware('permission:pharmacy.medicines.manage');
         Route::delete('/medicines/{id}', [MedicineController::class, 'destroy'])->middleware('permission:pharmacy.medicines.manage');

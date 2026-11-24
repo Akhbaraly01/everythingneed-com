@@ -240,23 +240,50 @@ class DeliveryController extends Controller
 
     public function rates(Request $request): JsonResponse
     {
-        $baseRate = (float) config('services.delivery.base_rate', 5.99);
-        $perKmRate = (float) config('services.delivery.per_km_rate', 0.85);
-        $currency = config('services.delivery.currency', 'USD');
+        $tiers = config('rides.delivery.tiers', [
+            'same-day' => ['base' => 8.99, 'per_km' => 1.20, 'per_kg' => 0.15, 'minimum' => 8.99, 'label' => 'Same Day', 'description' => 'Delivered within hours, same day'],
+            'express' => ['base' => 6.99, 'per_km' => 0.95, 'per_kg' => 0.12, 'minimum' => 6.99, 'label' => 'Express', 'description' => 'Fast delivery, within a few hours'],
+            'standard' => ['base' => 4.99, 'per_km' => 0.75, 'per_kg' => 0.08, 'minimum' => 4.99, 'label' => 'Standard', 'description' => 'Reliable delivery within 24-48 hours'],
+            'economy' => ['base' => 2.99, 'per_km' => 0.50, 'per_kg' => 0.05, 'minimum' => 2.99, 'label' => 'Economy', 'description' => 'Most affordable, 2-5 day delivery'],
+        ]);
 
+        $currency = config('rides.delivery.currency', 'USD');
         $distanceKm = $request->filled('distance_km')
             ? max(0.0, (float) $request->distance_km)
+            : null;
+        $weightKg = $request->filled('weight_kg')
+            ? max(0.0, (float) $request->weight_kg)
+            : null;
+        $sizeFactor = (float) (config('rides.delivery.size_factors.' . ($request->get('size', 'medium')), 1.0));
+
+        $requestedTier = $request->get('tier', 'standard');
+        $tier = $tiers[$requestedTier] ?? $tiers['standard'];
+
+        $baseRate = (float) $tier['base'];
+        $perKmRate = (float) $tier['per_km'];
+        $perKgRate = (float) ($tier['per_kg'] ?? 0);
+        $minimum = (float) $tier['minimum'];
+
+        $distanceCost = $distanceKm !== null ? $distanceKm * $perKmRate : 0;
+        $weightCost = $weightKg !== null ? $weightKg * $perKgRate : 0;
+        $raw = ($baseRate + $distanceCost + $weightCost) * $sizeFactor;
+        $estimatedTotal = $distanceKm !== null
+            ? round(max($minimum, $raw), 2)
             : null;
 
         return response()->json([
             'data' => [
                 'currency' => $currency,
+                'tier' => $requestedTier,
+                'tier_label' => $tier['label'] ?? ucfirst($requestedTier),
                 'base_rate' => $baseRate,
                 'per_km_rate' => $perKmRate,
-                'estimated_total' => $distanceKm !== null
-                    ? round($baseRate + ($distanceKm * $perKmRate), 2)
-                    : null,
+                'per_kg_rate' => $perKgRate,
+                'size_factor' => $sizeFactor,
+                'minimum' => $minimum,
+                'estimated_total' => $estimatedTotal,
                 'distance_km' => $distanceKm,
+                'weight_kg' => $weightKg,
             ],
         ]);
     }

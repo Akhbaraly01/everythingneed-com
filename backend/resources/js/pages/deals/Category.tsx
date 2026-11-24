@@ -58,6 +58,7 @@ export default function DealsCategory({ category }: Props) {
             <Head title={`${category.name} - Deals`} />
 
             <div className="mx-auto max-w-5xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">No deals in this category yet</h1>
                 <Link href="/deals" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
                     <ArrowLeft className="h-4 w-4" />
                     All deals

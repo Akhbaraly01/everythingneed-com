@@ -33,6 +33,8 @@ export default function AdminMedia() {
     const [showPicker, setShowPicker] = useState(false);
     const [deleteFor, setDeleteFor] = useState<LibraryItem | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const [missing, setMissing] = useState<{ counts: { products: number; banners: number; total: number }; products: Array<{ id: string; name?: string | null; image_url: string; reason: string }>; banners: Array<{ id: string; title?: string | null; position?: string | null; image_url: string; reason: string }> } | null>(null);
+    const [missingLoading, setMissingLoading] = useState(false);
 
     useEffect(() => {
         setLoading(true);
@@ -90,6 +92,18 @@ export default function AdminMedia() {
 
     const copyUrl = async (item: LibraryItem) => {
         await copyText(libraryUrl(item));
+    };
+
+    const loadMissing = async () => {
+        setMissingLoading(true);
+        try {
+            const res = await api.get<{ data: NonNullable<typeof missing> }>('/api/admin/media/missing');
+            setMissing(res.data);
+        } catch (e) {
+            toast.error(errorMessage(e, 'Failed to run the missing-media report'));
+        } finally {
+            setMissingLoading(false);
+        }
     };
 
     const remove = async (item: LibraryItem) => {
@@ -158,6 +172,34 @@ export default function AdminMedia() {
                         </button>
                     </div>
                 )}
+
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-200">Missing images report</h2>
+                            <p className="text-xs text-amber-800 dark:text-amber-300">Products and banners whose image is empty or points at a deleted file.</p>
+                        </div>
+                        <button onClick={loadMissing} disabled={missingLoading}
+                            className="rounded-lg border border-amber-400 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:text-amber-200 dark:hover:bg-amber-900">
+                            {missingLoading ? 'Checking…' : 'Run report'}
+                        </button>
+                    </div>
+                    {missing && (
+                        <div className="mt-3 text-xs text-amber-900 dark:text-amber-200">
+                            <p className="font-medium">{missing.counts.total} item(s) need attention — {missing.counts.products} product(s), {missing.counts.banners} banner(s).</p>
+                            {(missing.products.length > 0 || missing.banners.length > 0) && (
+                                <ul className="mt-2 max-h-40 list-disc space-y-1 overflow-y-auto pl-5">
+                                    {missing.products.slice(0, 20).map((p) => (
+                                        <li key={p.id}><a href="/admin/products" className="underline hover:no-underline">{p.name ?? p.id}</a> — {p.reason} image</li>
+                                    ))}
+                                    {missing.banners.slice(0, 10).map((b) => (
+                                        <li key={b.id}><a href="/admin/cms" className="underline hover:no-underline">{b.title ?? b.id}</a> ({b.position ?? 'banner'}) — {b.reason}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    )}
+                </div>
 
                 <form onSubmit={(e) => { e.preventDefault(); load(); }} className="flex gap-2">
                     <div className="relative max-w-sm flex-1">

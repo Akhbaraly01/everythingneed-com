@@ -58,6 +58,7 @@ export default function HealthcareRecords({ tickets, consultations, prescription
         <AppLayout title="My health records">
             <Head title="My health records" />
             <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My health records</h1>
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/healthcare/bookings" className="font-medium text-indigo-600 hover:underline">← Health Bookings</Link>
                     <Link href="/healthcare/appointments" className="font-medium text-indigo-600 hover:underline">My Appointments</Link>
@@ -132,7 +133,7 @@ export default function HealthcareRecords({ tickets, consultations, prescription
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
                             <Pill className="h-4 w-4 text-teal-500" /> Prescriptions
                         </h2>
-                        <Link href="/healthcare/prescriptions" className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400">
+                        <Link href="/healthcare/pharmaceutical-services" className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400">
                             View all
                         </Link>
                     </div>

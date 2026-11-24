@@ -33,6 +33,15 @@ return [
             // Production must set DB_SSLMODE=require with the CA deployed;
             // prefer keeps local/test PostgreSQL working without TLS.
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Perf: the local PG handshake costs ~150-190ms per connection
+            // (round-trip stalls on the loopback auth exchange). Persistent
+            // PDO reuses the socket across requests in the same worker
+            // process; statements themselves run in 1-5ms. A stale pool
+            // after a PostgreSQL restart surfaces as a lost-connection
+            // error and is retried once by the connector.
+            'options' => [
+                PDO::ATTR_PERSISTENT => true,
+            ],
         ],
         'mysql' => [
             'driver' => 'mysql',

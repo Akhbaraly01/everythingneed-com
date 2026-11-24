@@ -5,8 +5,10 @@ namespace Modules\Products\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\Products\Services\ProductService;
 use Modules\Products\Services\ProductRecommendationService;
+use Modules\Products\Services\TrendingService;
 use Modules\Products\Http\Requests\StoreProductRequest;
 use Modules\Products\Http\Resources\ProductResource;
+use Modules\Products\Entities\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,11 +17,31 @@ class ProductController extends Controller
     public function __construct(
         private ProductService $productService,
         private ProductRecommendationService $recommendations,
+        private TrendingService $trendingService,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         $filters = $request->only(['search', 'category', 'vendor_id', 'brand_id', 'is_active', 'sort']);
+
+        // G5: /api/products?featured=true|false|1|0 surfaces the admin's
+        // pinned products. Normalise before it reaches ProductService so
+        // the string "false" is not treated as truthy.
+        if ($request->has('featured')) {
+            $filters['featured'] = filter_var(
+                $request->query('featured'),
+                FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE
+            ) ?? false;
+        }
+
+        // G1: normalise the discovery filters once, identically on the API
+        // and the Inertia catalogue page. Invalid/clamped values are dropped
+        // here so no raw query-string value can reach the builder.
+        $filters = array_merge(
+            $filters,
+            \Modules\Products\Support\ProductDiscoveryFilters::fromRequest($request)
+        );
 
         // Public catalogue: only live products (archived/hidden/draft rows must
         // never leak into storefront listings). The products console managers
@@ -31,8 +53,8 @@ class ProductController extends Controller
 
         $products = $this->productService->getProducts(
             $filters,
-            $request->get('page', 1),
-            $request->get('per_page', 15)
+            max(1, (int) $request->get('page', 1)),
+            max(1, min(100, (int) $request->get('per_page', 15)))
         );
 
         return response()->json([
@@ -43,6 +65,9 @@ class ProductController extends Controller
                 'per_page' => $products->perPage(),
                 'total' => $products->total(),
             ],
+            // Bounded facet metadata so a client can build real filter UI
+            // without a second discovery endpoint.
+            'facets' => $this->productService->facets(),
         ]);
     }
 
@@ -59,17 +84,78 @@ class ProductController extends Controller
             || $user->hasRole('platform_ops');
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $product = $this->productService->getProduct($id);
 
-        if (!$product) {
+        // G15: a product that the public listing hides must not be reachable
+        // by guessing its UUID on the detail endpoint. Catalogue managers
+        // and the owning vendor keep access so the admin/vendor consoles can
+        // still edit archived or unapproved rows.
+        if (!$product || !$this->canViewProduct($request, $product)) {
             return response()->json(['message' => 'Product not found'], 404);
         }
 
         return response()->json([
             'data' => new ProductResource($product),
         ]);
+    }
+
+    private function canViewProduct(Request $request, Product $product): bool
+    {
+        if ($product->is_active && $product->approved_at !== null) {
+            return true;
+        }
+
+        $user = $request->user();
+        if ($user === null) {
+            return false;
+        }
+
+        if ($this->isCatalogueManager($request)) {
+            return true;
+        }
+
+        return $product->vendor_id !== null
+            && $user->vendor !== null
+            && (string) $product->vendor_id === (string) $user->vendor->id;
+    }
+
+    /**
+     * G2 + G3: record a product detail view.
+     *
+     * Fire-and-forget from the frontend: records in recently_viewed
+     * (per user or anonymous session), fires a product_view analytics
+     * event, and bumps the denormalised view_count. The trending_score
+     * is refreshed on schedule, not per-request.
+     *
+     * Returns 204 so the client doesn't need to handle a body.
+     */
+    public function recordView(Request $request, string $id): JsonResponse
+    {
+        $product = $this->productService->getProduct($id);
+
+        if (!$product || !$this->canViewProduct($request, $product)) {
+            return response()->json(null, 204);
+        }
+
+        $userId = $request->user()?->id;
+        $sessionId = $this->sessionFingerprint($request);
+
+        $this->trendingService->recordView($id, $userId, $sessionId);
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * Stable per-session fingerprint for anonymous trending/recently-viewed.
+     */
+    private function sessionFingerprint(Request $request): string
+    {
+        $ip = $request->ip() ?? '0.0.0.0';
+        $ua = mb_substr($request->userAgent() ?? '', 0, 200);
+
+        return substr(hash('sha256', $ip . '|' . $ua), 0, 64);
     }
 
     /**
@@ -118,6 +204,8 @@ class ProductController extends Controller
             $data['publication_state'] = 'draft';
             $data['is_active'] = false;
             $data['approved_at'] = null;
+            // Merchandising flags are catalogue-admin decisions, never vendor-set.
+            unset($data['featured']);
         }
 
         $product = $this->productService->create($data);
@@ -154,6 +242,7 @@ class ProductController extends Controller
             'description' => 'sometimes|nullable|string|max:2000',
             'category' => 'sometimes|string|max:100',
             'subcategory' => 'sometimes|nullable|string|max:100',
+            'condition' => 'sometimes|string|in:'.implode(',', \Modules\Products\Support\ProductDiscoveryFilters::CONDITIONS),
             'sku' => 'sometimes|nullable|string|max:64',
             'price' => 'sometimes|numeric|min:0',
             'compare_price' => 'sometimes|nullable|numeric|min:0',
@@ -182,7 +271,7 @@ class ProductController extends Controller
 
         $payload = collect($request->all())
             ->only([
-                'name', 'slug', 'description', 'category', 'subcategory', 'sku',
+                'name', 'slug', 'description', 'category', 'subcategory', 'condition', 'sku',
                 'price', 'compare_price', 'currency', 'tax_rate', 'discount_percent',
                 'featured', 'publication_state', 'specifications', 'attributes',
                 'shipping', 'image_url', 'images', 'video_url', 'production_video_url',
@@ -194,9 +283,10 @@ class ProductController extends Controller
 
         // Publication controls are admin-only (spec 37): a vendor owner must
         // not be able to self-publish or hide via update - submissions stay in
-        // the approval queue until an admin decides.
+        // the approval queue until an admin decides. Merchandising flags
+        // (featured) are catalogue-admin decisions for the same reason.
         if (!$this->isAdmin($request)) {
-            unset($payload['publication_state'], $payload['is_active']);
+            unset($payload['publication_state'], $payload['is_active'], $payload['featured']);
         }
 
         // The publication state drives marketplace visibility (spec 37).
@@ -294,7 +384,10 @@ class ProductController extends Controller
      */
     public function homeFeed(Request $request): JsonResponse
     {
-        $perPage = max(1, min(48, (int) $request->get('per_page', 12)));
+        // Keep this ceiling in lockstep with HomePageController::productsPerBatch()
+        // (4..100). A lower cap here would make the first paint (up to 100)
+        // inconsistent with every subsequent "See More" batch.
+        $perPage = max(1, min(100, (int) $request->get('per_page', 12)));
 
         $products = $this->productService->getActiveProducts(
             max(1, (int) $request->get('page', 1)),

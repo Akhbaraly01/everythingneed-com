@@ -1,8 +1,9 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 import { api } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
 import { useEffect, useState } from 'react';
-import {User, Star, Clock, Briefcase} from 'lucide-react';
+import {User, Star, Clock, Briefcase, BadgeCheck} from 'lucide-react';
 import Image from '@/components/shared/Image';
 
 interface Worker {
@@ -18,8 +19,17 @@ interface Worker {
     is_available: boolean;
 }
 
+interface Review {
+    id: string;
+    rating: number;
+    comment?: string | null;
+    is_verified_purchase: boolean;
+    created_at: string;
+}
+
 export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
     const [worker, setWorker] = useState<Worker | null>(null);
+    const [reviews, setReviews] = useState<Review[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -28,6 +38,9 @@ export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
                 .then((res) => setWorker(res.data))
                 .catch(() => {})
                 .finally(() => setLoading(false));
+            api.get<{ data: Review[] }>(`/api/reviews?reviewable_type=worker&reviewable_id=${worker_id}`)
+                .then((res) => setReviews(Array.isArray(res.data) ? res.data.filter((r) => r.is_verified_purchase) : []))
+                .catch(() => setReviews([]));
         } else {
             setLoading(false);
         }
@@ -51,7 +64,7 @@ export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
                             />
                         </div>
                         <div>
-                            
+                            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{worker.full_name}</h1>
                             <p className="text-gray-500 capitalize">{worker.worker_type}</p>
                             <div className="mt-2 flex items-center gap-4 text-sm">
                                 <span className="flex items-center gap-1 text-yellow-500"><Star className="h-4 w-4" /> {worker.rating || 'New'}</span>
@@ -74,6 +87,36 @@ export default function WorkerProfile({ worker_id }: { worker_id?: string }) {
                 >
                     Book This Worker
                 </Link>
+
+                <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                    <h2 className="font-semibold text-gray-900 dark:text-white">Verified reviews</h2>
+                    {reviews.length === 0 ? (
+                        <p className="mt-2 text-sm text-gray-500">No verified reviews yet.</p>
+                    ) : (
+                        <div className="mt-3 space-y-4">
+                            {reviews.map((review) => (
+                                <div key={review.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0 dark:border-gray-700">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-0.5">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <Star
+                                                    key={star}
+                                                    className={`h-4 w-4 ${star <= review.rating ? 'text-amber-500' : 'text-gray-300'}`}
+                                                    fill={star <= review.rating ? 'currentColor' : 'none'}
+                                                />
+                                            ))}
+                                        </span>
+                                        <span className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
+                                            <BadgeCheck className="h-3.5 w-3.5" /> Verified booking
+                                        </span>
+                                    </div>
+                                    {review.comment && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">{review.comment}</p>}
+                                    <p className="mt-1 text-xs text-gray-400">{formatDate(review.created_at)}</p>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
         </AppLayout>
     );

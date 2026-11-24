@@ -73,6 +73,10 @@ class LabController extends Controller
             'appointment_date' => 'required|date|after_or_equal:today',
             'appointment_time' => 'required|date_format:H:i',
             'notes'            => 'nullable|string|max:1000',
+            'country'          => 'nullable|string|max:255',
+            'state'            => 'nullable|string|max:255',
+            'city'             => 'nullable|string|max:255',
+            'address'          => 'nullable|string|max:1000',
         ]);
 
         $booking = $this->bookLabTest->execute(array_merge(

@@ -270,22 +270,36 @@ class AdminCmsController extends Controller
     {
         $data = $request->validated();
 
-        $id = (string) Str::uuid();
-        DB::table('cms_banners')->insert([
-            'id' => $id,
+        // Phase 16 (G4): persist every CMS-controlled merchandising field,
+        // not just the legacy five. Unknown keys can never reach the insert
+        // because $data comes from validated() only.
+        $columns = [
+            'subtitle', 'cta_label', 'mobile_image_url', 'alt_text',
+            'gradient', 'icon', 'image_position', 'background',
+            'starts_at', 'ends_at', 'status',
+        ];
+        $row = [
+            'id' => (string) Str::uuid(),
             'title' => $data['title'],
             'position' => $data['position'] ?? 'homepage',
             'image_url' => $data['image_url'] ?? null,
             'link_url' => $data['link_url'] ?? null,
             'sort_order' => $data['sort_order'] ?? 0,
             'is_active' => $data['is_active'] ?? true,
+            'status' => $data['status'] ?? 'published',
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+        foreach ($columns as $column) {
+            if ($column !== 'status' && array_key_exists($column, $data)) {
+                $row[$column] = $data[$column];
+            }
+        }
+        DB::table('cms_banners')->insert($row);
 
         return response()->json([
             'message' => 'Banner created',
-            'data' => DB::table('cms_banners')->find($id),
+            'data' => DB::table('cms_banners')->find($row['id']),
         ], 201);
     }
 

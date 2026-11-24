@@ -175,9 +175,21 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($e instanceof NotFoundHttpException) {
-                // Web context: redirect back so Inertia receives a valid response.
+                // Web context: redirect to a stable workspace landing instead of
+                // back(), which self-loops on direct entries and Inertia reloads.
                 if (!$request->expectsJson() && !($request->is('api/*'))) {
-                    return redirect()->back()->with('error', 'The requested resource was not found.');
+                    if (!$request->user()) {
+                        return redirect()->to('/')->with('error', 'The requested resource was not found.');
+                    }
+
+                    try {
+                        $landing = app(\Core\Services\Contracts\WorkspaceResolverInterface::class)
+                            ->landingPath($request->user());
+                    } catch (\Throwable) {
+                        $landing = '/dashboard';
+                    }
+
+                    return redirect()->to($landing)->with('error', 'The requested resource was not found.');
                 }
 
                 $disclose = config('app.debug') && !app()->isProduction();

@@ -6,6 +6,12 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\BuildingServices\Entities\BuildingServiceBooking;
+use Modules\BuildingServices\Entities\ServiceWorker;
+use Modules\BuildingServices\Http\Resources\BuildingServiceBookingResource;
+use Modules\BuildingServices\Http\Resources\ServiceWorkerResource;
+use Modules\Needs\Entities\NeedRequest;
+use Modules\Products\Entities\Product;
 
 class ServiceRequestsPageController extends Controller
 {
@@ -14,7 +20,7 @@ class ServiceRequestsPageController extends Controller
      */
     public function requests(Request $request): Response
     {
-        $requests = \Modules\Needs\Entities\NeedRequest::with(['offers', 'category:id,name'])
+        $requests = NeedRequest::with(['offers', 'category:id,name'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('created_at')
             ->paginate(12);
@@ -33,7 +39,7 @@ class ServiceRequestsPageController extends Controller
 
     public function agriculture(Request $request): Response
     {
-        $query = \Modules\Products\Entities\Product::query()
+        $query = Product::query()
             ->where('is_active', true)
             ->where('category', 'ilike', '%agric%')
             ->with('vendor:id,store_name,rating');
@@ -55,22 +61,35 @@ class ServiceRequestsPageController extends Controller
 
     public function buildingServices(Request $request): Response
     {
-        $services = \Illuminate\Support\Facades\DB::table('service_workers')
-            ->where('is_available', true)
+        $services = ServiceWorker::where('is_available', true)
             ->orderByDesc('rating')
-            ->get();
+            ->get()
+            ->map(fn ($worker) => (new ServiceWorkerResource($worker))->toArray($request))
+            ->values();
 
         $myBookings = $request->user()
-            ? \Illuminate\Support\Facades\DB::table('building_service_bookings')
+            ? BuildingServiceBooking::with('worker')
                 ->where('user_id', $request->user()->id)
                 ->orderByDesc('created_at')
                 ->limit(10)
                 ->get()
+                ->map(fn ($booking) => (new BuildingServiceBookingResource($booking))->toArray($request))
+                ->values()
             : collect();
 
         return Inertia::render('building-services/Index', [
             'services' => $services,
             'myBookings' => $myBookings,
         ]);
+    }
+
+    public function workerJobs(): Response
+    {
+        return Inertia::render('building-services/WorkerJobs');
+    }
+
+    public function workerRegister(): Response
+    {
+        return Inertia::render('building-services/WorkerRegister');
     }
 }

@@ -39,6 +39,7 @@ export default function TasksIndex({ tasks, filters }: Props) {
         <AppLayout title="Task Center">
             <Head title="Task Center" />
             <div className="mx-auto max-w-5xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Task Center</h1>
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100">

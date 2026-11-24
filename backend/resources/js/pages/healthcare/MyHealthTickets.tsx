@@ -87,6 +87,7 @@ export default function MyHealthTickets() {
             <Head title="My Appointments" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Appointments</h1>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Health Tickets</h2>
                     <Link

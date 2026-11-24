@@ -55,6 +55,63 @@ class PharmacyOrderController extends Controller
     }
 
     /**
+     * Request medicines as a free-text list, optionally with a photo/PDF.
+     *
+     * Prices are confirmed by the pharmacy after review, so the order starts
+     * at zero. A real prescription row is created so the request appears in
+     * the patient's history and in the admin prescriptions console.
+     */
+    public function storeMedicineRequest(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.name' => 'required|string|max:200',
+            'items.*.quantity' => 'nullable|integer|min:1|max:100',
+            'items.*.dosage' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:1000',
+            'delivery_address' => 'nullable|string|max:500',
+            'prescription' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+        ]);
+
+        $path = $request->hasFile('prescription')
+            ? $request->file('prescription')->store('prescriptions', 'public')
+            : null;
+
+        $items = collect($validated['items'])
+            ->map(fn (array $item): array => array_filter([
+                'name' => trim($item['name']),
+                'quantity' => (int) ($item['quantity'] ?? 1),
+                'dosage' => isset($item['dosage']) ? trim($item['dosage']) : null,
+            ], fn ($value) => $value !== null && $value !== ''))
+            ->values()
+            ->all();
+
+        $prescription = Prescription::create([
+            'code' => 'RX-'.strtoupper(Str::random(8)),
+            'patient_id' => $request->user()->id,
+            'items' => $items,
+            'status' => Prescription::STATUS_ACTIVE,
+            'notes' => collect([
+                $validated['notes'] ?? null,
+                'Medicine request submitted for pharmacist review',
+                $path ? 'Attached: '.$path : null,
+            ])->filter()->implode(' - '),
+        ]);
+
+        $order = MedicineOrder::create([
+            'user_id' => $request->user()->id,
+            'order_number' => 'MED-'.strtoupper(Str::random(8)),
+            'delivery_address' => $validated['delivery_address'] ?? 'Address on file',
+            'prescription_url' => $path,
+            'prescription_id' => $prescription->id,
+            'total_amount' => 0,
+            'status' => 'pending',
+        ]);
+
+        return response()->json(['data' => $order], 201);
+    }
+
+    /**
      * The current user's medicine orders.
      */
     public function orders(Request $request): JsonResponse
@@ -72,7 +129,10 @@ class PharmacyOrderController extends Controller
     public function show(Request $request, string $id): JsonResponse
     {
         $order = MedicineOrder::where('user_id', $request->user()->id)
-            ->with('items')
+            ->with([
+                'items.medicine:id,name,strength,dosage_form',
+                'prescription:id,code,items,status',
+            ])
             ->find($id);
 
         if (!$order) {

@@ -27,6 +27,11 @@ Route::prefix('api')->group(function () {
         Route::post('/tickets/{id}/assign-department', [TicketController::class, 'assignDepartment'])
             ->middleware('permission:support.tickets.assign');
         Route::post('/tickets/{id}/close', [TicketController::class, 'close']);
+        // Customer self-service: reopen a closed/resolved ticket or mark
+        // a ticket as resolved. These use updateStatus internally but
+        // provide simpler POST endpoints for the chat widget.
+        Route::post('/tickets/{id}/reopen', [TicketController::class, 'reopen']);
+        Route::post('/tickets/{id}/resolve', [TicketController::class, 'resolve']);
         Route::post('/tickets/{id}/escalate', [TicketController::class, 'escalate'])
             ->middleware('permission:support.tickets.escalate');
         Route::post('/tickets/{id}/satisfaction', [TicketController::class, 'satisfaction']);

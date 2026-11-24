@@ -1,35 +1,41 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Modules\Admin\Http\Controllers\AdminStatsController;
-use Modules\Admin\Http\Controllers\AdminUserController;
-use Modules\Admin\Http\Controllers\AdminVendorController;
-use Modules\Admin\Http\Controllers\AdminOrderController;
-use Modules\Admin\Http\Controllers\AdminAuditController;
-use Modules\Admin\Http\Controllers\AdminSettingsController;
-use Modules\Admin\Http\Controllers\AdminFinanceController;
-use Modules\Admin\Http\Controllers\AdminAnalyticsController;
-use Modules\Admin\Http\Controllers\AdminReportController;
-use Modules\Admin\Http\Controllers\AdminCmsController;
-use Modules\Admin\Http\Controllers\AdminPageBuilderController;
-use Modules\Admin\Http\Controllers\AdminNavigationController;
-use Modules\Admin\Http\Controllers\AdminMediaController;
-use Modules\Admin\Http\Controllers\AdminDynamicModuleController;
-use Modules\Admin\Http\Controllers\AdminCmsFormController;
-use Modules\Admin\Http\Controllers\AdminSupportController;
-use Modules\Admin\Http\Controllers\AdminRbacController;
-use Modules\Admin\Http\Controllers\AdminProductApprovalController;
-use Modules\Admin\Http\Controllers\AdminDepartmentController;
-use Modules\Admin\Http\Controllers\AdminHomeSectionController;
-use Modules\Admin\Http\Controllers\AdminBrandController;
-use Modules\Admin\Http\Controllers\AdminKycController;
-use Modules\Admin\Http\Controllers\AdminNeedsArbitrationController;
-use Modules\Admin\Http\Controllers\AdminNeedsController;
 use App\Http\Controllers\Api\AdminAgricultureController;
 use App\Http\Controllers\Api\AdminDealsController;
 use App\Http\Controllers\Api\AdminDomainController;
 use App\Http\Controllers\Api\AdminMessagingController;
 use App\Http\Middleware\EnsureAccountActive;
+use Illuminate\Support\Facades\Route;
+use Modules\Admin\Http\Controllers\AdminAnalyticsController;
+use Modules\Admin\Http\Controllers\AdminApprovalRequestController;
+use Modules\Admin\Http\Controllers\AdminAuditController;
+use Modules\Admin\Http\Controllers\AdminBrandController;
+use Modules\Admin\Http\Controllers\AdminCmsController;
+use Modules\Admin\Http\Controllers\AdminCmsFormController;
+use Modules\Admin\Http\Controllers\AdminCostGuideController;
+use Modules\Admin\Http\Controllers\AdminDepartmentController;
+use Modules\Admin\Http\Controllers\AdminDynamicModuleController;
+use Modules\Admin\Http\Controllers\AdminFinanceController;
+use Modules\Admin\Http\Controllers\AdminFlashSaleController;
+use Modules\Admin\Http\Controllers\AdminHomeQuickLinkController;
+use Modules\Admin\Http\Controllers\AdminHomeSectionController;
+use Modules\Admin\Http\Controllers\AdminKycController;
+use Modules\Admin\Http\Controllers\AdminMediaController;
+use Modules\Admin\Http\Controllers\AdminMediaReportController;
+use Modules\Admin\Http\Controllers\AdminNavigationController;
+use Modules\Admin\Http\Controllers\AdminNeedsArbitrationController;
+use Modules\Admin\Http\Controllers\AdminNeedsController;
+use Modules\Admin\Http\Controllers\AdminOrderController;
+use Modules\Admin\Http\Controllers\AdminPageBuilderController;
+use Modules\Admin\Http\Controllers\AdminProductApprovalController;
+use Modules\Admin\Http\Controllers\AdminRbacController;
+use Modules\Admin\Http\Controllers\AdminReportController;
+use Modules\Admin\Http\Controllers\AdminSettingsController;
+use Modules\Admin\Http\Controllers\AdminStatsController;
+use Modules\Admin\Http\Controllers\AdminSupportController;
+use Modules\Admin\Http\Controllers\AdminUserController;
+use Modules\Admin\Http\Controllers\AdminVendorController;
+use Modules\Orders\Http\Controllers\ReturnRequestController;
 
 /*
 |--------------------------------------------------------------------------
@@ -153,7 +159,7 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
     Route::get('/reports/export', [AdminReportController::class, 'export'])
         ->middleware('permission:reports.reports.export');
 
-// CMS management
+    // CMS management
     Route::get('/cms/pages', [AdminCmsController::class, 'pages'])
         ->can('manageCms');
     Route::post('/cms/pages', [AdminCmsController::class, 'createPage'])
@@ -196,6 +202,27 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
     Route::delete('/home-sections/{id}', [AdminHomeSectionController::class, 'destroy'])
         ->middleware(['role:super_admin', 'permission:cms.home.manage'])
         ->can('manageCms');
+
+    // Phase 16 / G8: admin-owned homepage quick-link icons.
+    Route::get('/home/quick-links', [AdminHomeQuickLinkController::class, 'index'])
+        ->middleware('permission:cms.home.view')->can('manageCms');
+    Route::post('/home/quick-links', [AdminHomeQuickLinkController::class, 'store'])
+        ->middleware('permission:cms.home.manage')->can('manageCms');
+    Route::put('/home/quick-links/reorder', [AdminHomeQuickLinkController::class, 'reorder'])
+        ->middleware('permission:cms.home.manage')->can('manageCms');
+    Route::put('/home/quick-links/{id}', [AdminHomeQuickLinkController::class, 'update'])
+        ->middleware('permission:cms.home.manage')->can('manageCms');
+    Route::delete('/home/quick-links/{id}', [AdminHomeQuickLinkController::class, 'destroy'])
+        ->middleware(['role:super_admin', 'permission:cms.home.manage'])->can('manageCms');
+
+    // Phase 16 / G9: genuine time-limited flash sales.
+    Route::get('/flash-sales', [AdminFlashSaleController::class, 'index'])
+        ->middleware('permission:deals.deals.view');
+    Route::post('/flash-sales/{id}/schedule', [AdminFlashSaleController::class, 'schedule'])
+        ->middleware('permission:deals.deals.manage');
+    Route::post('/flash-sales/{id}/cancel', [AdminFlashSaleController::class, 'cancel'])
+        ->middleware('permission:deals.deals.manage');
+
     Route::get('/cms/announcements', [AdminCmsController::class, 'announcements'])
         ->can('manageCms');
     Route::post('/cms/announcements', [AdminCmsController::class, 'createAnnouncement'])
@@ -246,6 +273,9 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
 
     // Media library (Wave C - spec S44/S86; W1 adds the permission-gated
     // shared-library upload alongside the personal /api/upload endpoint)
+    Route::get('/media/missing', [AdminMediaReportController::class, 'missing'])
+        ->middleware('permission:media.view')
+        ->can('manageCms');
     Route::get('/media', [AdminMediaController::class, 'index'])
         ->middleware('permission:media.view')
         ->can('manageCms');
@@ -411,6 +441,8 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
     // authority; a role gains/loses these surfaces through its matrix rows.
     Route::get('/pharmacy/orders', [AdminDomainController::class, 'pharmacyOrders'])
         ->middleware('permission:pharmacy.overview.view');
+    Route::get('/building/bookings/export', [AdminDomainController::class, 'exportBuildingBookings'])
+        ->middleware('permission:building_services.overview.view');
     Route::get('/building/bookings', [AdminDomainController::class, 'buildingBookings'])
         ->middleware('permission:building_services.overview.view');
     Route::get('/disputes', [AdminDomainController::class, 'disputes'])
@@ -482,11 +514,10 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
         ->middleware('permission:messaging.conversations.manage');
 
     // RMA return queue (approve issues the gateway refund via RefundPayment)
-    Route::get('/returns', [\Modules\Orders\Http\Controllers\ReturnRequestController::class, 'adminIndex'])
+    Route::get('/returns', [ReturnRequestController::class, 'adminIndex'])
         ->middleware('permission:orders.orders.view');
-    Route::put('/returns/{id}', [\Modules\Orders\Http\Controllers\ReturnRequestController::class, 'decide'])
+    Route::put('/returns/{id}', [ReturnRequestController::class, 'decide'])
         ->middleware('permission:orders.orders.refund');
-
 
     // Needs moderation console (P0 admin needs console)
     Route::prefix('needs')->middleware('permission:needs.overview.view')->group(function () {
@@ -551,13 +582,13 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
             ->middleware('permission:needs.overview.manage');
 
         // N-29 cost guides (admin CRUD; reuse needs.listings.* permissions)
-        Route::get('/cost-guides', [\Modules\Admin\Http\Controllers\AdminCostGuideController::class, 'index'])
+        Route::get('/cost-guides', [AdminCostGuideController::class, 'index'])
             ->middleware('permission:needs.listings.view');
-        Route::post('/cost-guides', [\Modules\Admin\Http\Controllers\AdminCostGuideController::class, 'store'])
+        Route::post('/cost-guides', [AdminCostGuideController::class, 'store'])
             ->middleware('permission:needs.listings.manage');
-        Route::put('/cost-guides/{id}', [\Modules\Admin\Http\Controllers\AdminCostGuideController::class, 'update'])
+        Route::put('/cost-guides/{id}', [AdminCostGuideController::class, 'update'])
             ->middleware('permission:needs.listings.manage');
-        Route::delete('/cost-guides/{id}', [\Modules\Admin\Http\Controllers\AdminCostGuideController::class, 'destroy'])
+        Route::delete('/cost-guides/{id}', [AdminCostGuideController::class, 'destroy'])
             ->middleware('permission:needs.listings.manage');
 
         // Disputes (needs-scoped)
@@ -584,14 +615,14 @@ Route::prefix('api/admin')->middleware(['api', 'auth:sanctum', EnsureAccountActi
 
     // Generic approval engine (W4) — gate mirrors the /admin/approvals page
     // role group; per-step approver roles are enforced inside the engine.
-    Route::get('/approval-requests', [\Modules\Admin\Http\Controllers\AdminApprovalRequestController::class, 'index'])
+    Route::get('/approval-requests', [AdminApprovalRequestController::class, 'index'])
         ->middleware('permission:products.products.approve');
-    Route::post('/approval-requests', [\Modules\Admin\Http\Controllers\AdminApprovalRequestController::class, 'store'])
+    Route::post('/approval-requests', [AdminApprovalRequestController::class, 'store'])
         ->middleware('permission:products.products.approve');
-    Route::get('/approval-requests/{id}', [\Modules\Admin\Http\Controllers\AdminApprovalRequestController::class, 'show'])
+    Route::get('/approval-requests/{id}', [AdminApprovalRequestController::class, 'show'])
         ->middleware('permission:products.products.approve');
-    Route::post('/approval-requests/{id}/approve', [\Modules\Admin\Http\Controllers\AdminApprovalRequestController::class, 'approve'])
+    Route::post('/approval-requests/{id}/approve', [AdminApprovalRequestController::class, 'approve'])
         ->middleware('permission:products.products.approve');
-    Route::post('/approval-requests/{id}/reject', [\Modules\Admin\Http\Controllers\AdminApprovalRequestController::class, 'reject'])
+    Route::post('/approval-requests/{id}/reject', [AdminApprovalRequestController::class, 'reject'])
         ->middleware('permission:products.products.approve');
 });

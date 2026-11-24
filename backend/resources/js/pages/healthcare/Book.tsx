@@ -5,6 +5,9 @@ import { toast } from 'sonner';
 import { formatPrice } from '@/lib/currency';
 import { Button } from '@/components/shared/Button';
 import ImageUploadField from '@/components/shared/ImageUploadField';
+import ConsultationIntake, { EMPTY_INTAKE, type IntakeValue } from '@/components/healthcare/ConsultationIntake';
+import { questionsFor } from '@/lib/healthcareIntake';
+import { LocationPicker, LocationValue } from '@/components/shared/LocationPicker';
 import { ArrowLeft, CalendarDays, Clock3, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from '@/components/shared/Image';
@@ -26,6 +29,7 @@ interface Doctor {
     rating?: number;
     consultation_fee?: number;
     virtual_fee?: number;
+    virtual_center_fee?: number | null;
     home_visit_fee?: number;
     years_experience?: number;
 }
@@ -64,8 +68,14 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedTime, setSelectedTime] = useState('');
     const [consultationType, setConsultationType] = useState<ConsultationType>('in_person');
-    const [reason, setReason] = useState('');
+    const [intake, setIntake] = useState<IntakeValue>(EMPTY_INTAKE);
     const [images, setImages] = useState<string[]>([]);
+    const [location, setLocation] = useState<LocationValue>({
+        country: '',
+        state: '',
+        city: '',
+        address: '',
+    });
     const [submitting, setSubmitting] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [booked, setBooked] = useState<{ id: string } | null>(null);
@@ -74,8 +84,16 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
         if (consultationType === 'virtual') {
             return doctor.virtual_fee ?? doctor.consultation_fee;
         }
+        if (consultationType === 'virtual_at_center') {
+            return doctor.virtual_center_fee != null
+                ? Number(doctor.virtual_center_fee)
+                : doctor.virtual_fee ?? doctor.consultation_fee;
+        }
         if (consultationType === 'home_visit') {
             return doctor.home_visit_fee ?? doctor.consultation_fee;
+        }
+        if (consultationType === 'self_service') {
+            return doctor.virtual_fee ?? doctor.consultation_fee;
         }
 
         return doctor.consultation_fee;
@@ -124,16 +142,31 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
 
     const handleBook = async () => {
         if (!selectedDate || !selectedTime) return;
+        if (!intake.condition) {
+            toast.error('Select the main reason for this visit.');
+            return;
+        }
+        const missing = questionsFor(intake.condition)
+            .filter((question) => question.required && !intake.answers[question.key]);
+        if (missing.length > 0) {
+            toast.error(`Answer: ${missing[0].label}`);
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await api.post<{ data: { id: string } }>('/api/appointments', {
                 doctor_id: doctor.id,
                 appointment_date: selectedDate,
                 appointment_time: selectedTime,
-                symptoms: reason.trim() || 'Consultation request',
-                description: reason.trim() || undefined,
+                symptoms: intake.condition,
+                description: intake.notes.trim() || undefined,
+                intake,
                 consultation_type: consultationType,
                 images: images.length > 0 ? images : undefined,
+                country: location.country || undefined,
+                state: location.state || undefined,
+                city: location.city || undefined,
+                address: location.address || undefined,
             });
             setBooked(res.data);
         } catch (e) {
@@ -199,16 +232,7 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
                             title={t('healthcareBooking.payTitle', { defaultValue: 'Pay consultation fee' })}
                             onPaid={() => router.visit(`/healthcare/appointments/${booked.id}`)}
                         />
-                        <Button
-                            onClick={() => router.visit(`/healthcare/appointments/${booked.id}`)}
-                            variant="outline"
-                            size="lg"
-                            fullWidth
-                        >
-                            {t('healthcareBooking.payLater', {
-                                defaultValue: 'Pay later - manage from Appointments',
-                            })}
-                        </Button>
+
                     </>
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
@@ -237,7 +261,9 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
                                 {([
                                     ['in_person', t('healthcareBooking.inPerson', { defaultValue: 'In person' }), doctor.consultation_fee],
                                     ['virtual', t('healthcareBooking.virtual', { defaultValue: 'Virtual' }), doctor.virtual_fee ?? doctor.consultation_fee],
+                                    ['virtual_at_center', t('healthcareBooking.virtualAtCenter', { defaultValue: 'Virtual at Center' }), doctor.virtual_center_fee != null ? Number(doctor.virtual_center_fee) : doctor.virtual_fee ?? doctor.consultation_fee],
                                     ['home_visit', t('healthcareBooking.homeVisit', { defaultValue: 'Home visit' }), doctor.home_visit_fee ?? doctor.consultation_fee],
+                                    ['self_service', t('healthcareBooking.selfService', { defaultValue: 'Self Service (Video Call)' }), doctor.virtual_fee ?? doctor.consultation_fee],
                                 ] as const).map(([value, label, amount]) => (
                                     <Button
                                         key={value}
@@ -262,15 +288,10 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
                         </p>
 
                         <div className="mt-4">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                {t('healthcareBooking.reason', { defaultValue: 'Reason for visit' })}
-                            </label>
-                            <textarea
-                                value={reason}
-                                onChange={(e) => setReason(e.target.value)}
-                                rows={2}
-                                placeholder={t('healthcareBooking.reasonPlaceholder', { defaultValue: 'Optional...' })}
-                                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700"
+                            <ConsultationIntake
+                                value={intake}
+                                onChange={setIntake}
+                                title={t('healthcareBooking.reason', { defaultValue: 'Reason for visit' })}
                             />
                         </div>
 
@@ -286,6 +307,15 @@ export default function DoctorBooking({ doctor, availability }: DoctorBookingPro
                                     defaultValue:
                                         'Attach photos of the affected area or a previous prescription to help the doctor prepare.',
                                 })}
+                            />
+                        </div>
+
+                        <div className="mt-4">
+                            <LocationPicker
+                                value={location}
+                                onChange={setLocation}
+                                label="Consultation location"
+                                required
                             />
                         </div>
 

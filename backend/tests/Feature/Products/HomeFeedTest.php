@@ -47,8 +47,9 @@ class HomeFeedTest extends TestCase
         $this->assertCount(8, $page2);
         $this->assertEmpty(array_intersect($page1, $page2));
 
-        // Absurd sizes clamp to the 1..48 window.
+        // Absurd sizes clamp to the 1..100 window (aligned with
+        // HomePageController::productsPerBatch so "See More" matches first paint).
         $this->assertCount(20, $this->getJson('/api/home/feed?per_page=999')->json('data'));
-        $this->assertSame(48, $this->getJson('/api/home/feed?per_page=999')->json('meta.per_page'));
+        $this->assertSame(100, $this->getJson('/api/home/feed?per_page=999')->json('meta.per_page'));
     }
 }

@@ -167,7 +167,13 @@ class ChatController extends Controller
 
         $conversation->touch();
 
-        broadcast(new ChatMessageSent($message))->toOthers();
+        // Best-effort realtime push: a stopped Reverb server must never break
+        // message persistence. Clients fall back to the authed API.
+        try {
+            broadcast(new ChatMessageSent($message))->toOthers();
+        } catch (\Throwable) {
+            // Realtime is best-effort.
+        }
 
         return response()->json(['data' => $message], 201);
     }

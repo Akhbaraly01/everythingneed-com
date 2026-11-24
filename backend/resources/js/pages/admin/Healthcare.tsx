@@ -111,6 +111,10 @@ interface ServiceRequest {    id: string;
     preferred_date?: string | null;
     location?: string | null;
     status: 'open' | 'contacted' | 'scheduled' | 'closed' | 'cancelled';
+    metadata?: {
+        location?: { country?: string; state?: string; city?: string; address?: string };
+        intake?: { condition_category?: string; body_area?: string; duration?: string; severity?: string; notes?: string; red_flags?: string[] };
+    } | null;
     admin_note?: string | null;
     created_at: string;
     patient?: { id?: string; name?: string | null; email?: string | null } | null;
@@ -1166,6 +1170,16 @@ const submitDoctor = async (e: FormEvent) => {
                                             <p className="font-medium text-gray-900 dark:text-white">{r.title}</p>
                                             <p className="font-mono text-xs text-gray-500">{r.request_number} • {r.category}</p>
                                             <p className="max-w-xs text-xs text-gray-600 dark:text-gray-300">{r.details}</p>
+                                            {r.metadata?.location && (
+                                                <p className="mt-1 max-w-xs text-xs text-gray-500">
+                                                    Location: {[r.metadata.location.address, r.metadata.location.city, r.metadata.location.state, r.metadata.location.country].filter(Boolean).join(', ')}
+                                                </p>
+                                            )}
+                                            {r.metadata?.intake && (
+                                                <p className="mt-1 max-w-xs text-xs text-gray-500">
+                                                    Intake: {[r.metadata.intake.condition_category, r.metadata.intake.body_area, r.metadata.intake.duration, r.metadata.intake.severity].filter(Boolean).join(' · ')}
+                                                </p>
+                                            )}
                                             {r.admin_note && (
                                                 <p className="mt-1 max-w-xs rounded bg-indigo-50 p-1.5 text-xs text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-300">
                                                     Note: {r.admin_note}

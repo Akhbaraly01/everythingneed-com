@@ -33,6 +33,7 @@ export default function LabShow({ test_id }: LabShowProps) {
         <AppLayout title="Lab Test">
             <Head title="Lab Test" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Lab Test</h1>
                 <Link href="/healthcare/labs" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← All lab tests
                 </Link>

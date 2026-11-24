@@ -9,6 +9,7 @@ import { CartDrawerProvider } from '@/components/cart/CartDrawerContext';
 import GlobalCartDrawer from '@/components/cart/GlobalCartDrawer';
 import CompareDrawer from '@/components/compare/CompareDrawer';
 import PushNotificationPrompt from '@/components/notifications/PushNotificationPrompt';
+import SupportChatWidget from '@/components/support/SupportChatWidget';
 
 interface SocialLinks {
     facebook?: string | null;
@@ -67,6 +68,9 @@ function MarketplaceShell({
             <Footer socialLinks={{ ...sharedSocials, ...socialLinks }} appLinks={{ ...sharedApps, ...appLinks }} />
             <BottomNav />
             <FloatingChat />
+            {/* G16: ticket-based human support, offset above the AI assistant.
+                The widget self-hides for guests (tickets require auth). */}
+            <SupportChatWidget placement="marketplace" />
             <FloatingCart count={effectiveCartCount} />
             <GlobalCartDrawer />
             <CompareDrawer />

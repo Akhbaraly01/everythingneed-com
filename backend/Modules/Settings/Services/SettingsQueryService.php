@@ -29,6 +29,24 @@ class SettingsQueryService extends BaseService implements SettingsQueryInterface
         });
     }
 
+    /**
+     * Typed coercion for known keys. Unknown keys pass through unchanged.
+     * Values are always strings by the time they reach the database.
+     */
+    private function coerceValue(string $key, mixed $value): string
+    {
+        if (is_array($value)) {
+            return (string) json_encode($value);
+        }
+
+        $raw = (string) $value;
+
+        return match ($key) {
+            'home.products_per_batch' => (string) max(4, min(100, (int) $raw)),
+            default => $raw,
+        };
+    }
+
     public function updateMany(array $items, ?string $actorId): void
     {
         // $actorId must be captured: PHP closures do not inherit scope.
@@ -39,9 +57,15 @@ class SettingsQueryService extends BaseService implements SettingsQueryInterface
             ->pluck('value', 'key')
             ->all();
 
+        // Typed coercion per known key (unknown keys pass through as-is);
+        // values are strings by the time they reach the DB and the audit log.
+        foreach ($items as $idx => $item) {
+            $items[$idx]['value'] = $this->coerceValue((string) $item['key'], $item['value']);
+        }
+
         DB::transaction(function () use ($items, $actorId) {
             foreach ($items as $item) {
-                $value = is_array($item['value']) ? json_encode($item['value']) : (string) $item['value'];
+                $value = $item['value'];
                 $exists = DB::table('system_settings')->where('key', $item['key'])->exists();
 
                 if ($exists) {
@@ -64,11 +88,14 @@ class SettingsQueryService extends BaseService implements SettingsQueryInterface
         });
 
         Cache::forget(self::CACHE_KEY_SETTINGS);
+        // The homepage caches this key under its own name; an admin edit must not
+        // serve the stale batch size for up to the TTL.
+        Cache::forget('home_products_per_batch');
 
-        // Per-key before/after rows (spec §66: configuration changes with
+        // Per-key before/after rows (spec A66: configuration changes with
         // before/after values). Unchanged keys are not audited.
         foreach ($items as $item) {
-            $newValue = is_array($item['value']) ? json_encode($item['value']) : (string) $item['value'];
+            $newValue = (string) $item['value'];
             $oldValue = $previous[$item['key']] ?? null;
 
             if ($oldValue !== null && (string) $oldValue === $newValue) {

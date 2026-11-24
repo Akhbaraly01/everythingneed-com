@@ -74,6 +74,7 @@ export default function DoctorReviews({ doctor_id }: ReviewsProps) {
         <AppLayout title="Doctor Reviews">
             <Head title="Doctor Reviews" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Doctor Reviews</h1>
                 <Link href={`/healthcare/doctors/${doctor_id}`} className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← Back to {doctor?.full_name ?? 'doctor'}
                 </Link>

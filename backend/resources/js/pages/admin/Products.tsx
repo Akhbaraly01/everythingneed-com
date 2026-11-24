@@ -18,6 +18,7 @@ interface Product {
     description?: string;
     category?: string;
     subcategory?: string;
+    condition?: string;
     price: number;
     compare_price?: number | null;
     currency?: string;
@@ -59,6 +60,7 @@ interface ProductForm {
     description: string;
     category: string;
     subcategory: string;
+    condition: string;
     sku: string;
     price: string;
     compare_price: string;
@@ -89,6 +91,7 @@ const emptyForm: ProductForm = {
     description: '',
     category: '',
     subcategory: '',
+    condition: 'new',
     sku: '',
     price: '',
     compare_price: '',
@@ -268,6 +271,7 @@ export default function AdminProducts() {
             description: p.description ?? '',
             category: p.category ?? '',
             subcategory: p.subcategory ?? '',
+            condition: p.condition ?? 'new',
             sku: p.sku ?? '',
             price: String(p.price),
             compare_price: p.compare_price != null ? String(p.compare_price) : '',
@@ -342,6 +346,7 @@ export default function AdminProducts() {
             description: form.description.trim() || undefined,
             category: form.category.trim(),
             subcategory: form.subcategory.trim() || undefined,
+            condition: form.condition || 'new',
             sku: form.sku.trim() || undefined,
             price: Number(form.price),
             compare_price: form.compare_price === '' ? undefined : Number(form.compare_price),
@@ -634,8 +639,8 @@ export default function AdminProducts() {
                                     </div>
                                 )}
 
-                                {/* Publication state + featured (spec 37) */}
-                                <div className="grid grid-cols-2 gap-3">
+                                {/* Publication state + condition + featured (spec 37 / G1) */}
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                     <div>
                                         <label htmlFor="product-state" className="mb-1 block text-xs font-medium text-gray-500">Publication state</label>
                                         <select
@@ -648,6 +653,20 @@ export default function AdminProducts() {
                                             <option value="published">Published</option>
                                             <option value="hidden">Hidden</option>
                                             <option value="archived">Archived</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label htmlFor="product-condition" className="mb-1 block text-xs font-medium text-gray-500">Condition</label>
+                                        <select
+                                            id="product-condition"
+                                            value={form.condition}
+                                            onChange={(e) => setForm({ ...form, condition: e.target.value })}
+                                            className={field}
+                                        >
+                                            <option value="new">New</option>
+                                            <option value="used">Used</option>
+                                            <option value="refurbished">Refurbished</option>
+                                            <option value="for_parts">For parts</option>
                                         </select>
                                     </div>
                                     <div className="flex items-end pb-1.5">

@@ -86,6 +86,19 @@ class PermissionSeeder extends Seeder
         'modules.view', 'modules.manage',
         // Admin-defined service catalogue (spec 39/100).
         'services.overview.view', 'services.overview.manage',
+        // Merchant Services & Supply — B2B procurement (Phase D).
+        'merchants.accounts.view', 'merchants.accounts.manage',
+        'merchants.catalog.view',
+        'merchants.orders.view', 'merchants.orders.manage',
+        'procurement.requests.view', 'procurement.requests.manage',
+        'procurement.quotes.view', 'procurement.quotes.manage',
+        'suppliers.manage', 'suppliers.quotes.manage',
+        // Transportation vertical — vehicle sales & services.
+        'vehicles.listings.view', 'vehicles.listings.create', 'vehicles.listings.update', 'vehicles.listings.delete',
+        'vehicles.enquiries.view', 'vehicles.enquiries.create', 'vehicles.enquiries.manage', 'vehicles.enquiries.delete',
+        'vehicles.inspections.view', 'vehicles.inspections.create', 'vehicles.inspections.manage', 'vehicles.inspections.delete',
+        'vehicles.repairs.view', 'vehicles.repairs.create', 'vehicles.repairs.manage', 'vehicles.repairs.delete',
+        'vehicles.admin.view', 'vehicles.admin.approve',
     ];
 
     /**
@@ -118,7 +131,8 @@ class PermissionSeeder extends Seeder
             'delivery.*', 'inventory.*', 'categories.*', 'deals.*', 'subscriptions.*', 'payments.*', 'brands.*',
             'analytics.*', 'support.*', 'cms.*', 'finance.*', 'settings.*', 'departments.*', 'reports.*',
             'kyc.*',
-            'navigation.*', 'forms.*', 'media.*', 'modules.*', 'services.*',
+            'navigation.*', 'forms.*', 'media.*', 'modules.*', 'services.*', 'vehicles.*',
+            'merchants.*', 'procurement.*', 'suppliers.*',
         ],
         // L2 — domain console owners.
         'orders_admin' => ['orders.*', 'delivery.*'],
@@ -161,6 +175,16 @@ class PermissionSeeder extends Seeder
         'pharmacy_admin' => ['pharmacy.*', 'healthcare.overview.view'],
         'kyc_reviewer' => ['kyc.*'],
         'learning_reviewer' => ['learn.posts.review'],
+        // B2B merchant buyer (Phase D). Assigned automatically when a
+        // merchant profile is created or verified; least privilege only.
+        'merchant' => [
+            'merchants.catalog.view',
+            'merchants.orders.view', 'merchants.orders.manage',
+            'merchants.accounts.view', 'merchants.accounts.manage',
+            'procurement.requests.view', 'procurement.requests.manage',
+            'procurement.quotes.view', 'procurement.quotes.manage',
+            'delivery.deliveries.view',
+        ],
         'worker' => [],
         'user' => [],
     ];

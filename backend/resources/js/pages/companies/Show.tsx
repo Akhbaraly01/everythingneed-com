@@ -55,6 +55,7 @@ export default function CompanyShow({ company_slug }: ShowProps) {
         <AppLayout title={company?.name ?? 'Company'}>
             <Head title={company?.name ?? 'Company'} />
             <div className="mx-auto max-w-4xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Show</h1>
                 {loading ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800"><p className="text-gray-500">Loading…</p></div>
                 ) : error || !company ? (

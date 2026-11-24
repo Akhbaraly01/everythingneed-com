@@ -49,7 +49,7 @@ export default function Image({
                 </span>
             );
         }
-        return <img src={fallbackSrc} alt={alt} loading="lazy" className={className} {...rest} />;
+        return <img src={fallbackSrc} alt={alt} loading="lazy" decoding="async" className={className} {...rest} />;
     }
 
     return (
@@ -57,6 +57,7 @@ export default function Image({
             src={src}
             alt={alt}
             loading="lazy"
+            decoding="async"
             onError={handleError}
             onLoad={onLoad}
             className={className}

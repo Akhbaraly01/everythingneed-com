@@ -8,30 +8,51 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Products\Entities\Product;
+use Modules\Products\Services\ProductService;
+use Modules\Products\Support\ProductDiscoveryFilters;
 use Modules\Reviews\Services\ProductReviewFeed;
 
 class ProductsPageController extends Controller
 {
-    public function __construct(private ProductReviewFeed $reviews) {}
+    public function __construct(
+        private ProductReviewFeed $reviews,
+        private ProductService $productService,
+    ) {}
 
     public function index(Request $request): Response
     {
+        // G1: the same normaliser + scope as /api/products, so the Inertia
+        // catalogue and the JSON API can never disagree about a filter.
+        $discovery = ProductDiscoveryFilters::fromRequest($request);
+
         $query = Product::where('is_active', true)
             // Same guard as the API: never surface unapproved submissions.
             ->whereNotNull('approved_at');
 
-        if ($category = trim((string) $request->query('category'))) {
+        $category = trim((string) $request->query('category'));
+        if ($category !== '') {
             $query->where('category', 'ilike', $category);
         }
 
-        if ($search = trim((string) $request->query('search'))) {
+        $search = trim((string) $request->query('search'));
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'ilike', "%{$search}%")
                     ->orWhere('description', 'ilike', "%{$search}%");
             });
         }
 
-        $products = $query->applySort($request->query('sort'))
+        $brandId = trim((string) $request->query('brand_id'));
+        if ($brandId !== '' && preg_match('/^[0-9a-f-]{36}$/i', $brandId)) {
+            $query->where('brand_id', $brandId);
+        } else {
+            $brandId = '';
+        }
+
+        $sort = $request->query('sort');
+
+        $products = $query->applyDiscoveryFilters($discovery)
+            ->applySort(is_string($sort) ? $sort : null)
             ->paginate(20)
             ->withQueryString();
 
@@ -47,7 +68,21 @@ class ProductsPageController extends Controller
                     'total' => $products->total(),
                 ],
             ],
-            'filters' => $request->only(['category', 'search', 'sort']),
+            // Only ever echo back normalised values, so the filter UI cannot
+            // be seeded with an invalid or injected query-string token.
+            'filters' => [
+                'category' => $category !== '' ? $category : null,
+                'search' => $search !== '' ? $search : null,
+                'sort' => is_string($sort) && $sort !== '' ? $sort : null,
+                'brand_id' => $brandId !== '' ? $brandId : null,
+                'subcategory' => $discovery['subcategory'] ?? null,
+                'condition' => isset($discovery['condition']) ? implode(',', $discovery['condition']) : null,
+                'min_price' => $discovery['min_price'] ?? null,
+                'max_price' => $discovery['max_price'] ?? null,
+                'min_rating' => $discovery['min_rating'] ?? null,
+                'in_stock' => $discovery['in_stock'] ?? false,
+            ],
+            'facets' => $this->productService->facets(),
         ]);
     }
 

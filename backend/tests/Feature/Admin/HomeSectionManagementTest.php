@@ -59,7 +59,8 @@ class HomeSectionManagementTest extends TestCase
         $this->actingAs($this->admin, 'sanctum');
 
         $list = $this->getJson('/api/admin/home-sections')->assertOk();
-        $this->assertCount(14, $list->json('data'));
+        // Phase 16 added the flash-deals section (15 seeded slugs).
+        $this->assertCount(15, $list->json('data'));
         $first = $list->json('data.0');
 
         // Toggle off.
@@ -115,13 +116,13 @@ class HomeSectionManagementTest extends TestCase
         $this->seed(HomePageSectionsSeeder::class);
         $this->seed(HomePageSectionsSeeder::class);
 
-        $this->assertSame(14, DB::table('home_page_sections')->whereNull('deleted_at')->count());
+        $this->assertSame(15, DB::table('home_page_sections')->whereNull('deleted_at')->count());
         $this->assertSame(
             ['featured', 'deals', 'services'],
             DB::table('home_page_sections')->orderBy('order')->limit(3)->pluck('slug')->all()
         );
         $this->assertSame(
-            '12',
+            '48',
             DB::table('system_settings')->where('key', 'home.products_per_batch')->value('value')
         );
     }
@@ -135,8 +136,8 @@ class HomeSectionManagementTest extends TestCase
 
         $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
             $page->component('Home/Index')
-                ->has('homeSections', 14)
-                ->where('productsPerBatch', 12)
+                ->has('homeSections', 15)
+                ->where('productsPerBatch', 48)
                 ->has('products.data', 3)
                 ->has('sections.featured')
                 ->where('seo.robots', 'index,follow')

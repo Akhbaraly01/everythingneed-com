@@ -27,6 +27,7 @@ export default function WalletTransactionPage({ transaction_id }: TransactionPro
         <AppLayout title="Transaction">
             <Head title="Transaction" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Transaction</h1>
                 <Link href="/wallet" className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     <ArrowLeft className="h-4 w-4" /> Back to Wallet
                 </Link>

@@ -81,6 +81,7 @@ export default function PaymentMethods() {
         <AppLayout title="Payment Methods">
             <Head title="Payment Methods" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Payment Methods</h1>
                 
                 <p className="text-sm text-gray-500">
                     Only references are stored here (type, brand, last four) — full card details stay

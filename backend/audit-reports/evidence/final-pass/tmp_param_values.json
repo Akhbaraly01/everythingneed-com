@@ -1,0 +1,230 @@
+{
+    "bookings": [],
+    "chat_messages": [
+        "38b36034-451b-480b-8ccf-3a235af876d4",
+        "5049384f-d0c3-4bd2-8409-77568ce5b7c3",
+        "6fea39df-b76b-411a-9877-058fbd4bce3d"
+    ],
+    "need_requests": [
+        "0cf5a8e3-f6be-42d4-87d2-9f5f884e3723",
+        "1dac1391-249a-4f89-9cf3-fc91dfeb70cb",
+        "2667b0f8-2909-4379-b4d8-2a3582e595bc"
+    ],
+    "orders": [],
+    "support_tickets": [],
+    "vendor_withdrawals": [],
+    "users": [
+        "00e880d1-91e8-4bfd-819a-1e72fe5d16b0",
+        "01a2fa06-d944-490f-8b9c-0a9afe71d390",
+        "03720b7b-f712-4b02-92e4-134b228327bf"
+    ],
+    "vendors": [
+        "3c4d3fec-0e32-4ea6-9dfc-3c2fc32ecdee",
+        "87145731-96dc-41dd-9f34-3b2fc7db78e1",
+        "89a39dbc-8eb2-49d0-a402-972745d4d2ca"
+    ],
+    "building_service_bookings": [
+        "c26bd44c-5f9e-4fb2-8e14-1d1af8a5b4d3"
+    ],
+    "service_workers": [
+        "1d57bd0a-c8cf-4f38-9914-084de3cc7f67",
+        "2bdcd99b-8a48-4d36-b64a-4b525bfdebe3",
+        "47780370-617c-4922-8d08-8b95d81792e3"
+    ],
+    "categories": [
+        "books",
+        "clothing",
+        "electronics"
+    ],
+    "user_certificates": [
+        "CERT-VJPAKK4IEX"
+    ],
+    "user_certificate_ids": [
+        "6da4acf9-b666-47d9-adda-30f027975af5"
+    ],
+    "companies": [
+        "accra-tech-hub"
+    ],
+    "need_items": [
+        "0df128fe-4e4a-44e5-b307-e388c7bf4377",
+        "0e6ff038-524e-432f-9483-2fff9c9fb260",
+        "0e90e659-bc04-41a4-a8d3-3b329cf6f244"
+    ],
+    "need_item_slugs": [
+        "3d-exterior-rendering",
+        "airport-assistance",
+        "airport-transfer-private-car"
+    ],
+    "need_categories": [
+        "agricultural-services",
+        "building-architectural-design",
+        "building-contractors"
+    ],
+    "flights": [
+        "00cae7d6-4066-4b52-ad6c-cec3b26c5bdd",
+        "066de3eb-454f-43e0-aac1-b5785d34fe1b",
+        "0761f1ea-73ff-4ec6-bf5d-9c4f2ab6820d"
+    ],
+    "flight_orders_pnr": [],
+    "flight_orders": [],
+    "restaurants": [
+        "0fdc33ca-33b1-4f28-8fbd-cba98639eec5",
+        "2420b6a8-fdab-4a13-a0d3-24e3b39e47d1",
+        "37c0f9d5-e9b3-404b-a2bf-25ccc9dbba2c"
+    ],
+    "food_orders": [
+        "d41367ef-95d6-4a17-8061-ff56c4a3cf83"
+    ],
+    "cms_forms": [],
+    "aid_requests": [
+        "01fac220-f8ae-48f4-bf61-53515f234aa7",
+        "b90f3cd2-d186-4a47-b111-4801006da351",
+        "d921acb3-01e3-48db-ab15-2659748432d8"
+    ],
+    "consultations": [],
+    "doctors": [
+        "29303ce4-9be7-4930-b3a6-655aa7eb1f31",
+        "397db35b-3fd0-4a20-92fe-584b65ca4f93",
+        "6ef53e26-a411-4edf-a56a-42e6e743d7a6"
+    ],
+    "lab_tests": [
+        "27c3f97f-9908-4ed8-9a3d-e2d206285655",
+        "3b582ce9-5049-476f-838e-8c9e655095f2",
+        "6feefa37-97b2-47fa-8fa1-ab06519c3b20"
+    ],
+    "lab_bookings": [
+        "95f70794-9533-4b3f-bc56-be14405d2a07"
+    ],
+    "medicines": [
+        "063739ba-c96f-44c2-b936-5b4562962d14",
+        "0ce5ce8d-697b-45d9-8c09-e5d7c66911dd",
+        "12920a50-c555-47d4-bb3d-6dd89aa9ed04"
+    ],
+    "healthcare_centers": [
+        "4530665d-b03f-4c21-8da6-0d8e8c4d82e2",
+        "8428ff59-94cc-4730-b359-23ffa1e4031d",
+        "ae9e9483-bd59-4de6-a35c-beb2fbbc62d2"
+    ],
+    "specialties": [
+        "Cardiology",
+        "Clinical Pharmacy",
+        "Community Health"
+    ],
+    "hotels": [
+        "25b3e46d-a569-4785-ba76-1c8c2aad28f5",
+        "2dd97411-47b6-40d3-ab40-61ccac567454",
+        "6c6d3495-dcbc-4fe6-8333-f83a2ae65313"
+    ],
+    "hotel_rooms": [
+        "1f1dc890-7914-42fb-b7db-35b9daf439e6",
+        "2936b978-e712-455a-9e19-303e6c398a46",
+        "66d7da56-0610-4949-9c82-5a527dd58434"
+    ],
+    "hotel_reservations": [
+        "382cf184-2f2f-4133-9cba-023d62239df2",
+        "575c5e1f-24c7-4d30-bab6-31d0202c18a4",
+        "67b6bc15-75b7-47d1-a2fb-a4dc9769e0d0"
+    ],
+    "job_posts": [
+        "08264749-e17e-4a37-81ee-0245b146f61f",
+        "119618b4-e790-45dc-b9e0-7e12cc99843c",
+        "13292680-d41c-4309-a0d5-a008eb883efb"
+    ],
+    "job_applications": [
+        "5c7feae7-5757-4c59-a5f9-135818ac321a"
+    ],
+    "worker_profiles": [
+        "19120438-8edc-432d-a2a5-ffb5638b511b",
+        "7c58c85e-20b7-4fcf-850a-ceb25cd148b2",
+        "9ad1ccb5-f59b-4bd6-9562-fe0980f6bbc8"
+    ],
+    "courses": [
+        "8450714d-32dd-416a-bcde-b3763c87decc",
+        "a630161b-58da-419e-99d5-5ac0d6ce3586",
+        "b412aa80-11ae-466a-a75b-bce8693a39c2"
+    ],
+    "course_lessons": [
+        "14f1725e-cefb-4dad-9ac1-2bddf675bd75",
+        "19bc960b-e4d6-418c-802d-0c6191a56649",
+        "2297fe54-6dc8-4e0b-b50c-ddd411fdf549"
+    ],
+    "quizzes": [
+        "9a77d71e-5a56-4ce9-b363-98933aad7182"
+    ],
+    "chat_conversations": [
+        "5f93e290-db10-49ee-974b-f76643bc5f4a"
+    ],
+    "need_cost_guides": [],
+    "cms_pages": [
+        "about-everythingneed",
+        "faqs",
+        "privacy-policy"
+    ],
+    "medicine_orders": [
+        "1d81386d-757c-40de-a1e3-f784fe02c266",
+        "43b99a8c-6712-401d-b7e1-dcc941a2702b",
+        "564d2077-52b3-412d-b3c4-7aa632336c17"
+    ],
+    "products_slugs": [
+        "12mm-reinforcement-steel-12m",
+        "4k-action-camera",
+        "55-inch-smart-tv"
+    ],
+    "products_ids": [
+        "0794fd26-d4e9-49cf-b700-22b43f5d8227",
+        "14f954bb-60ad-4ecf-a43e-4cb80eb8857f",
+        "1bc091e4-0cb0-4fcd-a889-3cef1c522b57"
+    ],
+    "properties": [
+        "14f633ca-44ad-4ae5-b5d9-5840d8ee1cde",
+        "153ea411-e3b8-437a-92b7-efc890d24f72",
+        "1bd42bc5-edf5-4dfe-a1db-357e0ae1cd50"
+    ],
+    "rides": [
+        "13348328-82b6-4fa6-b4d4-e233d3ad116a",
+        "19d94575-9156-4da4-a616-dd9e834edd3d",
+        "8b7d9f05-2a4e-4910-8620-5c364efa6f75"
+    ],
+    "vehicles": [
+        "003cd324-a692-4cb3-a425-278e59b7a565",
+        "0e978c20-27a5-43b4-894c-0e23161d1a54",
+        "1a8889c6-fb3c-4200-b5bc-d0eb539f7669"
+    ],
+    "task_posts": [
+        "270a29c5-c658-45b1-ae81-53f257af91d4",
+        "4dbf2c03-6ff5-4365-a23c-beb4e06c672e",
+        "78ce7c92-51ba-4a0d-bd47-57c98fd55537"
+    ],
+    "tickets": [
+        "b32d11d8-a7ed-49af-ad0a-25cf6957796a"
+    ],
+    "vendor_orders": [],
+    "vendor_services": [],
+    "service_definitions": [
+        "0101d3bb-5da4-4931-a31c-8e6b2a784939",
+        "0ad4b408-4ee1-4594-9c86-5b532f33e854",
+        "138a0df1-5c4c-44a4-bdf3-2515e40ec295"
+    ],
+    "wallet_transactions": [],
+    "geo_names": [
+        "'A'ala",
+        "'Ab\u0101s \u0100b\u0101d",
+        "'\u0100kra"
+    ],
+    "geo_codes": [
+        "AD",
+        "AE",
+        "AF"
+    ],
+    "reset_tokens": [],
+    "service_bookings": [],
+    "rental_bookings": [],
+    "need_bookings": [],
+    "merchant_orders": [],
+    "wallets": [
+        "03269be2-5755-46fe-87a0-bbdaf2ab871b",
+        "04aad15c-775e-4e1a-bac1-348a7ba57523",
+        "04c811fa-86a3-4bbf-b139-df2eefa6aac4"
+    ],
+    "vendor_commissions": []
+}

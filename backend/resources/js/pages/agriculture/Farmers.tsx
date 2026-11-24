@@ -28,6 +28,7 @@ export default function AgricultureFarmers() {
         <AppLayout title="Farmers">
             <Head title="Farmers" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Farmers</h1>
                 
 
                 {loading ? (

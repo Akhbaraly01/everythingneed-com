@@ -23,24 +23,20 @@ class SavedSearchMatcher
     {
         $builder = NeedRequest::query()
             ->whereIn('status', NeedRequest::OPEN_STATUSES)
-            ->where(function ($w) use ($viewerId) {
-                $w->where('visibility', NeedRequest::VISIBILITY_PUBLIC);
-                if ($viewerId !== null) {
-                    $w->orWhereJsonContains('invited_provider_ids', $viewerId);
-                }
-            });
+            ->visibleTo($viewerId);
 
         if ($cursor !== null) {
             $builder->where('created_at', '>', $cursor);
         }
 
         if (! empty($query['category_id'])) {
-            $builder->where('category_id', $query['category_id']);
+            $rollup = NeedCategory::rollupIdsForId((string) $query['category_id']);
+            $builder->whereIn('category_id', $rollup !== [] ? $rollup : [(string) $query['category_id']]);
         }
 
         if (! empty($query['category_slug'])) {
-            $category = NeedCategory::where('slug', $query['category_slug'])->first();
-            $builder->where('category_id', $category?->id);
+            $rollup = NeedCategory::rollupIdsForSlug((string) $query['category_slug']);
+            $builder->whereIn('category_id', $rollup !== [] ? $rollup : ['__no_such_category__']);
         }
 
         if (! empty($query['q'])) {

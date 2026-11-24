@@ -3,6 +3,8 @@
 namespace Modules\Needs\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Core\Services\Contracts\SignedStorageServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +29,7 @@ class WorkroomController extends Controller
 
     private const MIMES = [
         'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
+        'mp4', 'mov', 'avi', 'mkv', 'webm',
         'pdf', 'txt', 'csv', 'md', 'zip',
         'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
     ];
@@ -52,7 +55,7 @@ class WorkroomController extends Controller
         foreach ($files as $file) {
             $uploaderIds[] = $file->uploader_id;
         }
-        $uploaders = \App\Models\User::whereIn('id', array_unique($uploaderIds))
+        $uploaders = User::whereIn('id', array_unique($uploaderIds))
             ->get(['id', 'name'])
             ->keyBy(fn ($u) => (string) $u->id);
 
@@ -146,7 +149,7 @@ class WorkroomController extends Controller
             return response()->json(['message' => 'File no longer exists'], 404);
         }
 
-        $url = app(\Core\Services\Contracts\SignedStorageServiceInterface::class)
+        $url = app(SignedStorageServiceInterface::class)
             ->generateSignedUrl($file->path, $file->disk, 15, [
                 'entity_type' => 'need_file',
                 'entity_id' => $file->id,

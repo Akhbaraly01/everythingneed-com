@@ -22,28 +22,34 @@ test('transport quote request: address-only form submits and tracks', async ({
     await webLogin(page, CUSTOMER);
     await page.goto('/transportation/custom-request', { waitUntil: 'domcontentloaded' });
 
+    await page.getByTestId('cr-lane').selectOption('moving-services');
     await page.getByTestId('cr-pickup').fill('12 Independence Ave, Accra');
     await page.getByTestId('cr-dropoff').fill('Tema Harbour Gate 3');
-    await page.getByTestId('cr-vehicle').selectOption('truck');
-    await page.getByTestId('cr-description').fill('Playwright quote chain: two pallets of tiles.');
+    await page.getByTestId('cr-vehicle').selectOption('Truck');
+    await page.getByTestId('cr-weight').fill('450');
+    await page.getByTestId('cr-notes').fill('Playwright quote chain: two pallets of tiles.');
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     await page.getByTestId('cr-date').fill(tomorrow);
     await page.getByTestId('cr-submit').click();
 
-    // Lands on the tracking page showing the quote-pending state instead of
-    // the toast error that used to fire on the permanent 422.
+    // Lands on the tracking page showing the booked state instead of the
+    // toast error that used to fire on the permanent 422.
     await page.waitForURL(/\/transportation\/tracking\/[0-9a-f-]+/, { timeout: 30000 });
-    await expect(page.getByText('Quote pending — our team will confirm the price')).toBeVisible();
+    await expect(page.getByTestId('booking-status')).toHaveText('requested');
     await expect(page.getByText('Playwright quote chain: two pallets of tiles.')).toBeVisible();
 
     // The row exists with the request details and no coordinates.
     const rideId = page.url().split('/').pop()!;
     const ride = await (
-        await request.get(`/api/rides/${rideId}`, { headers: { Authorization: `Bearer ${token}` } })
+        await request.get(`/api/transport/bookings/${rideId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
     ).json();
     expect(ride.data.status).toBe('requested');
+    expect(ride.data.service_type).toBe('moving-services');
     expect(ride.data.pickup_lat).toBeNull();
-    expect(ride.data.vehicle_type).toBe('truck');
+    expect(ride.data.vehicle_type).toBe('Truck');
+    expect(ride.data.cargo_weight_kg).toBe(450);
 });
 
 test('building provider chain: request chosen provider -> linked row -> detail page', async ({

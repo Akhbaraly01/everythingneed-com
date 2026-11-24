@@ -18,8 +18,14 @@ interface FareEstimate {
     duration_minutes: number;
     fare_min: number;
     fare_max: number;
+    fare: number;
     currency: string;
     ride_type: string;
+    tier: { key: string; label: string; multiplier: number; minimum: number };
+    surge: number;
+    booking_fee: number;
+    base_fare: number;
+    per_km: number;
     note: string;
 }
 
@@ -114,6 +120,7 @@ export default function RideBooking() {
         <AppLayout title="Book a Ride">
             <Head title="Book a Ride" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Book a Ride</h1>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     
                     <div>
@@ -146,10 +153,13 @@ export default function RideBooking() {
                             onChange={(e) => setForm({ ...form, ride_type: e.target.value })}
                             className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
                         >
-                            <option value="economy">Economy</option>
-                            <option value="comfort">Comfort</option>
-                            <option value="premium">Premium</option>
+                            <option value="economy">Economy — Affordable everyday rides</option>
+                            <option value="standard">Standard — Comfortable sedan</option>
+                            <option value="fast">Fast — Quick pickup, priority dispatch</option>
+                            <option value="drop">Drop — Drop-off only, shortest route</option>
+                            <option value="premium">Premium — Luxury vehicles</option>
                         </select>
+                        <p className="mt-1 text-xs text-gray-500">Choose the level of service that fits your trip.</p>
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Schedule (optional)</label>
@@ -262,9 +272,15 @@ export default function RideBooking() {
                             <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
                                 Estimated fare: ${estimate.fare_min.toFixed(2)} – ${estimate.fare_max.toFixed(2)} {estimate.currency}
                             </p>
-                            <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">
-                                {estimate.distance_km} km · ~{estimate.duration_minutes} min · {estimate.ride_type}
-                            </p>
+                            <div className="mt-2 space-y-1 text-xs text-blue-700 dark:text-blue-300">
+                                <p>Service: <span className="font-semibold">{estimate.tier?.label ?? estimate.ride_type}</span> · {estimate.distance_km} km · ~{estimate.duration_minutes} min</p>
+                                <p>Base ${estimate.base_fare.toFixed(2)} + ${estimate.per_km.toFixed(2)}/km · Booking fee ${estimate.booking_fee.toFixed(2)}</p>
+                                {estimate.surge > 1 && (
+                                    <p className="font-medium text-amber-700 dark:text-amber-300">
+                                        ⚡ Surge ×{estimate.surge.toFixed(2)} applied (peak demand)
+                                    </p>
+                                )}
+                            </div>
                             <p className="mt-1 text-xs text-blue-700/80 dark:text-blue-300/80">{estimate.note}</p>
                         </div>
                     )}

@@ -153,32 +153,39 @@ class JobSeekersSeeder extends Seeder
         ];
 
         foreach ($workers as $data) {
-            $user = User::factory()->create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-            ]);
-            UserRole::create(['user_id' => $user->id, 'role' => 'worker']);
+            $user = User::firstOrCreate(
+                ['email' => $data['email']],
+                [
+                    'name' => $data['name'],
+                    'password' => bcrypt('Password1'),
+                    'email_verified_at' => now(),
+                    'is_active' => true,
+                ]
+            );
+            UserRole::firstOrCreate(['user_id' => $user->id, 'role' => 'worker']);
 
-            WorkerProfile::create([
-                'user_id' => $user->id,
-                'headline' => $data['headline'],
-                'bio' => $data['bio'],
-                'category' => $data['category'],
-                'skills' => $data['skills'],
-                'experience' => $data['experience'],
-                'education' => $data['education'],
-                'portfolio' => $data['portfolio'],
-                'hourly_rate' => $data['hourly_rate'],
-                'daily_rate' => $data['daily_rate'],
-                'currency' => 'USD',
-                'availability' => $data['availability'],
-                'city' => $data['city'],
-                'country' => $data['country'],
-                'rating_avg' => $data['rating_avg'],
-                'rating_count' => $data['rating_count'],
-                'completed_jobs' => $data['completed_jobs'],
-                'is_verified' => $data['is_verified'],
-            ]);
+            WorkerProfile::firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'headline' => $data['headline'],
+                    'bio' => $data['bio'],
+                    'category' => $data['category'],
+                    'skills' => $data['skills'],
+                    'experience' => $data['experience'],
+                    'education' => $data['education'],
+                    'portfolio' => $data['portfolio'],
+                    'hourly_rate' => $data['hourly_rate'],
+                    'daily_rate' => $data['daily_rate'],
+                    'currency' => 'USD',
+                    'availability' => $data['availability'],
+                    'city' => $data['city'],
+                    'country' => $data['country'],
+                    'rating_avg' => $data['rating_avg'],
+                    'rating_count' => $data['rating_count'],
+                    'completed_jobs' => $data['completed_jobs'],
+                    'is_verified' => $data['is_verified'],
+                ]
+            );
         }
     }
 }

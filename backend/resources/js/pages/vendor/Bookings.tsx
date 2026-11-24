@@ -37,6 +37,7 @@ export default function VendorBookings() {
         <AppLayout title="Vendor bookings">
             <Head title="Bookings" />
             <div className="mx-auto max-w-5xl space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor bookings</h1>
                 <VendorTabs />
 
                 <div>

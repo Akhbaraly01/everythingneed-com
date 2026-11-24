@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {X, GitCompareArrows, Star, Trash2, ChevronLeft} from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
@@ -26,10 +26,17 @@ const MAX_COMPARE = 3;
 
 export default function CompareDrawer() {
     const { t } = useLanguage();
+    const { auth } = usePage().props as { auth?: { user?: unknown } };
+    const isAuthed = Boolean(auth?.user);
     const [items, setItems] = useState<CompareProduct[]>([]);
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const fetchCompare = useCallback(async () => {
+        if (!isAuthed) {
+            // Guests have no server-side compare list; skip the 401 GET.
+            setItems([]);
+            return;
+        }
         try {
             const res = await api.get<{ data: CompareRow[] }>('/api/compare');
             const products = (res.data ?? [])
@@ -40,7 +47,7 @@ export default function CompareDrawer() {
         } catch {
             setItems([]);
         }
-    }, []);
+    }, [isAuthed]);
 
     useEffect(() => {
         void fetchCompare();

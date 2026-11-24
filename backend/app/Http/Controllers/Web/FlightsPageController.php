@@ -81,6 +81,7 @@ class FlightsPageController extends Controller
     {
         $bookings = Booking::with('user:id,name')
             ->where('user_id', $request->user()->id)
+            ->where('service_type', 'flight')
             ->orderByDesc('created_at')
             ->paginate(12);
 

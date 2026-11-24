@@ -44,6 +44,7 @@ export default function VendorOrders({ orders }: Props) {
         <AppLayout title="Vendor orders">
             <Head title="Incoming orders" />
             <div className="mx-auto max-w-5xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor orders</h1>
                 <div className="mb-6 flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100"><ShoppingCart className="h-6 w-6 text-blue-600" /></span>
                     <div>

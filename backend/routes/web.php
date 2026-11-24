@@ -50,53 +50,76 @@ Route::post('/locale', [\App\Http\Controllers\Web\LocaleController::class, 'upda
     ->name('locale.update');
 
 // Web (Inertia) authentication & controllers
-use App\Http\Controllers\Web\WebAuthController;
-use App\Http\Controllers\Web\VerificationController;
-use App\Http\Controllers\Web\JobSeekersPageController;
+use App\Http\Controllers\SignedStorageController;
+use App\Http\Controllers\Web\AdminDetailPageController;
+use App\Http\Controllers\Web\AdminPageController;
+use App\Http\Controllers\Web\CartPageController;
+use App\Http\Controllers\Web\CheckoutPageController;
+use App\Http\Controllers\Web\CmsPageController;
 use App\Http\Controllers\Web\FlightsPageController;
-use App\Http\Controllers\Web\TasksPageController;
-use App\Http\Controllers\Web\MessagingPageController;
-use App\Http\Controllers\Web\VendorPortalPageController;
+use App\Http\Controllers\Web\FoodPageController;
 use App\Http\Controllers\Web\HealthcarePageController;
+use App\Http\Controllers\Web\HomePageController;
+use App\Http\Controllers\Web\HotelsPageController;
+use App\Http\Controllers\Web\JobSeekersPageController;
+use App\Http\Controllers\Web\JobsPageController;
+use App\Http\Controllers\Web\LearnPageController;
+use App\Http\Controllers\Web\LocaleController;
+use App\Http\Controllers\Web\MessagingPageController;
+use App\Http\Controllers\Web\NeedsPageController;
+use App\Http\Controllers\Web\OrdersPageController;
+use App\Http\Controllers\Web\ProductsPageController;
+use App\Http\Controllers\Web\PropertiesPageController;
+use App\Http\Controllers\Web\ProviderPageController;
 use App\Http\Controllers\Web\ServiceCatalogPageController;
 use App\Http\Controllers\Web\ServiceRequestsPageController;
-use App\Http\Controllers\Web\AdminPageController;
-use App\Http\Controllers\Web\AdminDetailPageController;
-use App\Http\Controllers\Web\ProductsPageController;
-use App\Http\Controllers\Web\OrdersPageController;
-use App\Http\Controllers\Web\WalletPageController;
 use App\Http\Controllers\Web\SettingsPageController;
-use App\Http\Controllers\Web\JobsPageController;
-use App\Http\Controllers\Web\HotelsPageController;
-use App\Http\Controllers\Web\FoodPageController;
-use App\Http\Controllers\Web\VendorsPageController;
-use App\Http\Controllers\Web\LearnPageController;
-use App\Http\Controllers\Web\PropertiesPageController;
-use App\Http\Controllers\Web\CartPageController;
-use App\Http\Controllers\Web\CmsPageController;
-use App\Http\Controllers\Web\CheckoutPageController;
+use App\Http\Controllers\Web\TasksPageController;
 use App\Http\Controllers\Web\TicketsPageController;
-use App\Http\Controllers\Web\HomePageController;
-use App\Http\Controllers\Web\ProviderPageController;
+use App\Http\Controllers\Web\VendorPortalPageController;
+use App\Http\Controllers\Web\VendorsPageController;
+use App\Http\Controllers\Web\VerificationController;
+use App\Http\Controllers\Web\WalletPageController;
+use App\Http\Controllers\Web\WebAuthController;
+use App\Http\Controllers\Web\OtpController;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Modules\Admin\Entities\CmsForm;
+use Modules\Categories\Entities\Category;
+use Modules\Learn\Entities\Course;
+use Modules\Learn\Http\Controllers\LessonProgressController;
+use Modules\Needs\Entities\NeedCategory;
+use Modules\Needs\Entities\NeedItem;
 
 Route::middleware('guest')->group(function () {
-Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [WebAuthController::class, 'login'])->middleware(['throttle:10,1', 'turnstile']);
-// Authenticator-app challenge (web guard enforces 2FA like the API does).
-Route::get('/2fa/challenge', [WebAuthController::class, 'showChallenge'])->name('2fa.challenge');
-Route::post('/2fa/challenge', [WebAuthController::class, 'challenge'])->middleware('throttle:10,1');
-// Suspended accounts land here with an appeal path (plan Q).
-Route::get('/suspended', function () {
-    return inertia('auth/Suspended');
-})->name('suspended');
+    Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [WebAuthController::class, 'login'])->middleware(['throttle:10,1', 'turnstile']);
+    // Authenticator-app challenge (web guard enforces 2FA like the API does).
+    Route::get('/2fa/challenge', [WebAuthController::class, 'showChallenge'])->name('2fa.challenge');
+    Route::post('/2fa/challenge', [WebAuthController::class, 'challenge'])->middleware('throttle:10,1');
+    // Suspended accounts land here with an appeal path (plan Q).
+    Route::get('/suspended', function () {
+        return inertia('auth/Suspended');
+    })->name('suspended');
     Route::get('/register', [WebAuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [WebAuthController::class, 'register'])->middleware(['throttle:10,1', 'turnstile']);
+    // OTP verification page (login/register two-step).
+    Route::get('/auth/otp-verify', function () {
+        return inertia('auth/OtpVerify');
+    })->name('otp.verify');
+    // OTP (email / phone) — dev mode logs codes; real provider credentials go in .env.
+    Route::post('/api/auth/otp/request', [OtpController::class, 'request'])->middleware(['throttle:10,1']);
+    Route::post('/api/auth/otp/verify', [OtpController::class, 'verify'])->middleware(['throttle:10,1']);
+    Route::post('/api/auth/otp/resend', [OtpController::class, 'resend'])->middleware(['throttle:10,1']);
     Route::get('/forgot-password', function () {
         return inertia('auth/ForgotPassword');
     })->name('password.request');
     Route::post('/forgot-password', [WebAuthController::class, 'sendResetLink'])->middleware(['throttle:6,1', 'turnstile']);
     Route::get('/reset-password/{token}', function (string $token) {
         $email = request()->query('email');
+
         return inertia('auth/ResetPassword', ['token' => $token, 'email' => $email]);
     })->name('password.reset');
     Route::post('/reset-password', [WebAuthController::class, 'resetPassword'])->middleware('throttle:6,1');
@@ -315,7 +338,7 @@ Route::get('/scan', function () {
 })->name('scan.index');
 
 Route::get('/forms/{slug}', function (string $slug) {
-    $form = \Modules\Admin\Entities\CmsForm::where('slug', $slug)
+    $form = CmsForm::where('slug', $slug)
         ->where('status', 'published')
         ->firstOrFail();
 
@@ -453,7 +476,53 @@ Route::get('/needs/history', function () {
 Route::get('/needs/requests/{id}', function ($id) {
     return inertia('needs/Show', ['need_id' => $id]);
 })->name('needs.show')->middleware('auth');
-Route::get('/needs', [\App\Http\Controllers\Web\NeedsPageController::class, 'index'])->name('needs.index');
+Route::get('/needs', [NeedsPageController::class, 'index'])->name('needs.index');
+
+// ─── Merchant Services & Supply (Phase D — B2B procurement) ─────────────
+Route::middleware('auth')->group(function () {
+    Route::get('/merchant/dashboard', function () {
+        return inertia('merchant/Dashboard');
+    })->name('merchant.dashboard');
+    Route::get('/merchant/catalog', function () {
+        return inertia('merchant/Catalog');
+    })->name('merchant.catalog');
+    Route::get('/merchant/cart', function () {
+        return inertia('merchant/Cart');
+    })->name('merchant.cart');
+    Route::get('/merchant/orders', function () {
+        return inertia('merchant/Orders');
+    })->name('merchant.orders');
+    Route::get('/merchant/quotes', function () {
+        return inertia('merchant/Quotes');
+    })->name('merchant.quotes');
+    Route::get('/merchant/procurement', function () {
+        return inertia('merchant/Procurement');
+    })->name('merchant.procurement');
+    Route::get('/merchant/deliveries', function () {
+        return inertia('merchant/Delivery');
+    })->name('merchant.delivery');
+    Route::get('/merchant/profile', function () {
+        return inertia('merchant/Profile');
+    })->name('merchant.profile');
+});
+
+Route::middleware(['auth:sanctum'])->prefix('admin/merchant')->group(function () {
+    Route::get('/profiles', function () {
+        return inertia('admin/merchant/Profiles');
+    })->name('admin.merchant.profiles')->middleware('permission:merchants.accounts.view');
+    Route::get('/suppliers', function () {
+        return inertia('admin/merchant/Suppliers');
+    })->name('admin.merchant.suppliers')->middleware('permission:suppliers.manage');
+    Route::get('/quotes', function () {
+        return inertia('admin/merchant/Quotes');
+    })->name('admin.merchant.quotes')->middleware('permission:procurement.quotes.view');
+    Route::get('/orders', function () {
+        return inertia('admin/merchant/Orders');
+    })->name('admin.merchant.orders')->middleware('permission:merchants.orders.view');
+    Route::get('/deliveries', function () {
+        return inertia('admin/merchant/Deliveries');
+    })->name('admin.merchant.deliveries')->middleware('permission:delivery.deliveries.view');
+});
 
 // N-29 cost guides (public discovery content)
 Route::get('/needs/cost-guides', function () {
@@ -506,7 +575,12 @@ Route::get('/needs/{category}/{id}', function ($category, $id) {
     return inertia('needs/Show', ['need_id' => $id, 'category_slug' => $category]);
 })->name('needs.detail')->middleware('auth');
 
-Route::get('/needs/{slug}', [\App\Http\Controllers\Web\NeedsPageController::class, 'category'])
+// Legacy typo/stale taxonomy: "Freight Services" was renamed to the full
+// Flight Services vertical. Keep old bookmarks and indexed links working.
+Route::redirect('/needs/freight-services', '/needs/flight-services', 301);
+Route::redirect('/needs/fright-services', '/needs/flight-services', 301);
+
+Route::get('/needs/{slug}', [NeedsPageController::class, 'category'])
     ->name('needs.category');
 
 Route::get('/learn/courses', function () {
@@ -522,19 +596,19 @@ Route::get('/learn/categories', function () {
     return inertia('learn/Categories');
 })->name('learn.categories');
 
-    Route::get('/learn/categories/{slug}', function (string $slug) {
-        $name = ucwords(str_replace(['-', '_'], ' ', $slug));
+Route::get('/learn/categories/{slug}', function (string $slug) {
+    $name = ucwords(str_replace(['-', '_'], ' ', $slug));
 
-        return inertia('learn/Category', [
-            'category_slug' => $slug,
-            'seo' => [
-                'title' => "Courses in {$name}",
-                'description' => "Browse published courses in the {$name} category on EverythingNeed Learn.",
-                'canonical' => route('learn.category', ['slug' => $slug]),
-                'robots' => 'index,follow',
-            ],
-        ]);
-    })->name('learn.category');
+    return inertia('learn/Category', [
+        'category_slug' => $slug,
+        'seo' => [
+            'title' => "Courses in {$name}",
+            'description' => "Browse published courses in the {$name} category on EverythingNeed Learn.",
+            'canonical' => route('learn.category', ['slug' => $slug]),
+            'robots' => 'index,follow',
+        ],
+    ]);
+})->name('learn.category');
 
 Route::get('/learn/instructors', function () {
     return inertia('learn/Instructors');
@@ -558,35 +632,35 @@ Route::get('/learn/search', function () {
 Route::get('/learn/playlists', function () {
     return inertia('learn/Playlists');
 })->name('learn.playlists');
-    Route::get('/learn/instructors/{id}', function ($id) {
-        $id = (string) $id;
-        $name = urldecode($id);
-        $course = \Modules\Learn\Entities\Course::where('instructor_name', 'ilike', $name)->first();
-        if ($course === null && \Illuminate\Support\Str::isUuid($id)) {
-            $course = \Modules\Learn\Entities\Course::where('id', $id)->first();
-        }
-        $fullName = $course?->instructor_name;
-        if ($fullName === null && \Illuminate\Support\Str::isUuid($id)) {
-            $fullName = \App\Models\User::whereKey($id)->value('name');
-        }
+Route::get('/learn/instructors/{id}', function ($id) {
+    $id = (string) $id;
+    $name = urldecode($id);
+    $course = Course::where('instructor_name', 'ilike', $name)->first();
+    if ($course === null && Str::isUuid($id)) {
+        $course = Course::where('id', $id)->first();
+    }
+    $fullName = $course?->instructor_name;
+    if ($fullName === null && Str::isUuid($id)) {
+        $fullName = User::whereKey($id)->value('name');
+    }
 
-        return inertia('learn/InstructorProfile', [
-            'instructor_id' => $id,
-            'seo' => $fullName
-                ? [
-                    'title' => "{$fullName} — Instructor",
-                    'description' => "Browse courses and students taught by {$fullName} on EverythingNeed Learn.",
-                    'canonical' => route('learn.instructor', ['id' => $id]),
-                    'robots' => 'index,follow',
-                ]
-                : [
-                    'title' => 'Instructor',
-                    'description' => 'Instructor profile on EverythingNeed Learn.',
-                    'canonical' => route('learn.instructor', ['id' => $id]),
-                    'robots' => 'noindex,follow',
-                ],
-        ]);
-    })->name('learn.instructor');
+    return inertia('learn/InstructorProfile', [
+        'instructor_id' => $id,
+        'seo' => $fullName
+            ? [
+                'title' => "{$fullName} — Instructor",
+                'description' => "Browse courses and students taught by {$fullName} on EverythingNeed Learn.",
+                'canonical' => route('learn.instructor', ['id' => $id]),
+                'robots' => 'index,follow',
+            ]
+            : [
+                'title' => 'Instructor',
+                'description' => 'Instructor profile on EverythingNeed Learn.',
+                'canonical' => route('learn.instructor', ['id' => $id]),
+                'robots' => 'noindex,follow',
+            ],
+    ]);
+})->name('learn.instructor');
 Route::get('/learn/quiz-results', function () {
     return inertia('learn/QuizResults');
 })->name('learn.quiz-results')->middleware('auth');
@@ -614,6 +688,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/learn/certificates/{id}', function (string $id) {
         return inertia('learn/CertificateDetail', ['certificate_id' => $id]);
     })->name('learn.certificate');
+
+    // Session-authenticated certificate sheet: top-level navigation and
+    // new-tab opens authenticate via the web guard (the API route relies on
+    // Sanctum stateful Referer detection, which noreferrer links omit).
+    Route::get('/learn/certificates/{id}/download', [LessonProgressController::class, 'downloadCertificate'])
+        ->name('learn.certificate.download');
 });
 
 Route::get('/learn/{id}', [LearnPageController::class, 'show'])->name('learn.show');
@@ -680,18 +760,18 @@ Route::get('/healthcare/consultations', function () {
 Route::get('/healthcare/tickets', function () {
     return inertia('healthcare/MyHealthTickets');
 })->name('healthcare.tickets')->middleware('auth');
-    Route::get('/healthcare/labs', function () {
-        return inertia('healthcare/Labs');
-    })->name('healthcare.labs');
-    Route::get('/healthcare/videos', function () {
-        return inertia('healthcare/Content', ['kind' => 'videos']);
-    })->name('healthcare.videos');
-    Route::get('/healthcare/documents', function () {
-        return inertia('healthcare/Documentation');
-    })->name('healthcare.documents');
-    Route::get('/healthcare/guides', function () {
-        return inertia('healthcare/Content', ['kind' => 'guides']);
-    })->name('healthcare.guides');
+Route::get('/healthcare/labs', function () {
+    return inertia('healthcare/Labs');
+})->name('healthcare.labs');
+Route::get('/healthcare/videos', function () {
+    return inertia('healthcare/Content', ['kind' => 'videos']);
+})->name('healthcare.videos');
+Route::get('/healthcare/documents', function () {
+    return inertia('healthcare/Documentation');
+})->name('healthcare.documents');
+Route::get('/healthcare/guides', function () {
+    return inertia('healthcare/Content', ['kind' => 'guides']);
+})->name('healthcare.guides');
 Route::get('/healthcare/labs/{id}/book', function ($id) {
     return inertia('healthcare/LabBooking', ['test_id' => $id]);
 })->name('healthcare.lab-book')->middleware('auth');
@@ -792,7 +872,7 @@ Route::get('/deals', function () {
 
 // Spec §9: deals filtered by deal category slug.
 Route::get('/deals/category/{slug}', function ($slug) {
-    $category = \Modules\Needs\Entities\NeedCategory::where('slug', $slug)->firstOrFail();
+    $category = NeedCategory::where('slug', $slug)->firstOrFail();
 
     return inertia('deals/Category', ['category' => $category]);
 })->name('deals.category');
@@ -807,14 +887,14 @@ Route::get('/deals/{slug}', function ($slug) {
 // Spec §9: /deals/{slug} resolves a deal by canonical slug; legacy /deals/{id}
 // links 301 to the slug URL. Vertical landings (above) keep precedence.
 Route::get('/deals/{id}', function ($id) {
-    $deal = \Modules\Needs\Entities\NeedItem::where('slug', $id)->first();
+    $deal = NeedItem::where('slug', $id)->first();
 
     if ($deal) {
         return inertia('deals/Show', ['deal_id' => $deal->id]);
     }
 
     if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $id)) {
-        $legacy = \Modules\Needs\Entities\NeedItem::find($id);
+        $legacy = NeedItem::find($id);
         if ($legacy) {
             // Raw-inserted rows (historical seeds) can have a null slug;
             // never generate a canonical URL from it (500) — serve directly.
@@ -846,7 +926,7 @@ Route::get('/categories', function () {
 
 // Spec §9: canonical category URL by slug; legacy /categories/{id} 301s.
 Route::get('/categories/{key}', function ($key) {
-    $category = \Modules\Categories\Entities\Category::where('slug', $key)
+    $category = Category::where('slug', $key)
         ->when(
             preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $key),
             fn ($query) => $query->orWhere('id', $key)
@@ -894,7 +974,7 @@ Route::get('/pharmacy/cart', function () {
 })->name('pharmacy.cart');
 
 Route::middleware('auth')->group(function () {
-Route::get('/healthcare/doctors/{id}/book', [HealthcarePageController::class, 'book'])->name('healthcare.book');
+    Route::get('/healthcare/doctors/{id}/book', [HealthcarePageController::class, 'book'])->name('healthcare.book');
 
 });
 
@@ -906,13 +986,28 @@ Route::middleware('auth')->group(function () {
 });
 Route::get('/job-seekers/{id}', [JobSeekersPageController::class, 'show'])->name('job-seekers.show');
 
-// ─── Flights (Inertia deep pages) ─────────────────────────────────────────────
+// ─── Flight Services (Inertia deep pages) ─────────────────────────────────────
+// Every specific path must be registered BEFORE /flights/{id}, otherwise
+// Laravel would treat "results", "status", "check-in" etc. as a flight id.
+Route::redirect('/flight-services', '/flights', 301)->name('flight-services.alias');
 Route::get('/flights', [FlightsPageController::class, 'search'])->name('flights.search');
-Route::get('/flights/{id}', [FlightsPageController::class, 'show'])->name('flights.show');
+Route::get('/flights/results', fn () => inertia('flights/Results'))->name('flights.results');
+Route::get('/flights/status', fn () => inertia('flights/Status'))->name('flights.status');
+Route::get('/flights/calendar', fn () => inertia('flights/FareCalendar'))->name('flights.calendar');
+Route::get('/flights/manage', fn () => inertia('flights/ManageBooking'))->name('flights.manage');
+Route::get('/flights/check-in', fn () => inertia('flights/CheckIn'))->name('flights.check-in');
 Route::middleware('auth')->group(function () {
+    Route::get('/flights/book/{flight}', fn (string $flight) => inertia('flights/Checkout', ['flight_id' => $flight]))
+        ->name('flights.checkout');
+    Route::get('/flights/alerts', fn () => inertia('flights/PriceAlerts'))->name('flights.alerts');
+    Route::get('/flights/my-trips', fn () => inertia('flights/MyTrips'))->name('flights.my-trips');
+    Route::get('/flights/loyalty', fn () => inertia('flights/Loyalty'))->name('flights.loyalty');
+    Route::get('/flights/boarding-pass/{pnr}', fn (string $pnr) => inertia('flights/BoardingPass', ['pnr' => $pnr]))
+        ->name('flights.boarding-pass');
     Route::get('/flights/confirmation/{booking}', [FlightsPageController::class, 'confirmation'])->name('flights.confirmation');
     Route::get('/bookings', [FlightsPageController::class, 'myBookings'])->name('bookings.index');
 });
+Route::get('/flights/{id}', [FlightsPageController::class, 'show'])->name('flights.show');
 
 // ─── Task Center (Inertia deep pages) ─────────────────────────────────────────
 Route::get('/tasks/create', [TasksPageController::class, 'create'])->name('tasks.create')->middleware('auth');
@@ -921,6 +1016,22 @@ Route::get('/tasks/my-applications', [TasksPageController::class, 'myApplication
 Route::redirect('/tasks/{id}/submit', '/tasks/{id}', 301)->name('tasks.submit')->middleware('auth');
 Route::get('/tasks', [TasksPageController::class, 'index'])->name('tasks.index');
 Route::get('/tasks/{id}', [TasksPageController::class, 'show'])->name('tasks.show');
+
+// Req 28: legacy URL must 301-redirect even for guests (an old bookmark
+// should never be swallowed by the login redirect). Declared outside the
+// auth group; the canonical page itself still requires authentication.
+Route::redirect('/healthcare/prescriptions', '/healthcare/pharmaceutical-services', 301)
+    ->name('healthcare.prescriptions.legacy');
+
+// Legacy healthcare URL aliases — 301 redirect to canonical pages.
+Route::redirect('/healthcare/lab-console', '/healthcare/labs', 301)
+    ->name('healthcare.lab-console.legacy');
+Route::redirect('/healthcare/medical-records', '/healthcare/records', 301)
+    ->name('healthcare.medical-records.legacy');
+Route::redirect('/healthcare/services', '/healthcare/health-services', 301)
+    ->name('healthcare.services.legacy');
+Route::redirect('/healthcare/service-request', '/healthcare/appointments', 301)
+    ->name('healthcare.service-request.legacy');
 
 // ─── Messaging + Vendor portal (Inertia, auth) ────────────────────────────────
 Route::middleware('auth')->group(function () {
@@ -935,6 +1046,7 @@ Route::middleware('auth')->group(function () {
         return inertia('vendor/ProductEdit', ['product_id' => $id]);
     })->name('vendor.products.edit');
     Route::get('/vendor/products', [VendorPortalPageController::class, 'products'])->name('vendor.products');
+    Route::get('/vendor/catalog', [VendorPortalPageController::class, 'products'])->name('vendor.catalog');
     Route::get('/vendor/orders/{id}', function ($id) {
         return inertia('vendor/OrderDetails', ['order_id' => $id]);
     })->name('vendor.orders.show');
@@ -969,7 +1081,12 @@ Route::middleware('auth')->group(function () {
     })->name('vendor.settings');
 
     Route::get('/healthcare/appointments', [HealthcarePageController::class, 'appointments'])->name('healthcare.appointments');
-    Route::get('/healthcare/prescriptions', [HealthcarePageController::class, 'prescriptions'])->name('healthcare.prescriptions');
+
+    // Req 28: canonical Pharmaceutical Services page (the 301 alias above
+    // lives outside the auth group so guest bookmarks still resolve).
+    Route::get('/healthcare/pharmaceutical-services', [HealthcarePageController::class, 'prescriptions'])
+        ->name('healthcare.pharmaceutical-services');
+
     Route::get('/healthcare/records', [HealthcarePageController::class, 'records'])->name('healthcare.records');
     Route::get('/healthcare/appointments/{id}', [HealthcarePageController::class, 'appointmentDetail'])->name('healthcare.appointment.show');
     // H-D: Health Bookings hub (all bookable healthcare services) +
@@ -990,7 +1107,7 @@ Route::get('/transportation', function () {
     return inertia('transportation/Index');
 })->name('transportation.index');
 Route::get('/transportation/ride-booking', function () {
-return inertia('transportation/RideBooking');
+    return inertia('transportation/RideBooking');
 })->name('transportation.ride-booking')->middleware('auth');
 // Driver lifecycle console (register, availability, accept/complete rides)
 Route::get('/transportation/driver', function () {
@@ -998,7 +1115,7 @@ Route::get('/transportation/driver', function () {
 })->name('transportation.driver')->middleware('auth');
 // N-39 driver earnings view
 Route::get('/transportation/driver/earnings', function () {
-return inertia('transportation/DriverEarnings');
+    return inertia('transportation/DriverEarnings');
 })->name('transportation.driver.earnings')->middleware('auth');
 Route::get('/transportation/tracking/{id}', function ($id) {
     return inertia('transportation/RideTracking', ['ride_id' => $id]);
@@ -1007,10 +1124,34 @@ Route::get('/transportation/custom-request', function () {
     return inertia('transportation/CustomRequest');
 })->name('transportation.custom-request')->middleware('auth');
 
+// ─── Vehicle Sales & Services (Inertia) ─────────────────────────────────────────
+Route::get('/vehicles', function () {
+    return inertia('vehicles/Index');
+})->name('vehicles.index');
+Route::get('/vehicles/spare-parts', function () {
+    return inertia('vehicles/SpareParts');
+})->name('vehicles.spare-parts');
+Route::get('/vehicles/repair', function () {
+    return inertia('vehicles/RepairBooking');
+})->name('vehicles.repair')->middleware('auth');
+Route::get('/vehicles/{id}', function ($id) {
+    return inertia('vehicles/Show', ['vehicle_id' => $id]);
+})->name('vehicles.show');
+Route::get('/vehicles/{id}/enquiry', function ($id) {
+    return inertia('vehicles/Enquiry', ['vehicle_id' => $id]);
+})->name('vehicles.enquiry')->middleware('auth');
+Route::get('/vehicles/{id}/inspection', function ($id) {
+    return inertia('vehicles/InspectionBooking', ['vehicle_id' => $id]);
+})->name('vehicles.inspection')->middleware('auth');
+
 // ─── Building Services deep (Inertia) ───────────────────────────────────────
 Route::get('/building-services/book', function () {
     return inertia('building-services/Booking', ['worker_id' => request()->query('worker')]);
 })->name('building-services.book')->middleware('auth');
+Route::get('/building-services/worker/jobs', [ServiceRequestsPageController::class, 'workerJobs'])
+    ->name('building-services.worker-jobs')->middleware('auth');
+Route::get('/building-services/worker/register', [ServiceRequestsPageController::class, 'workerRegister'])
+    ->name('building-services.worker-register')->middleware('auth');
 // Booking management lives on the building-services index page.
 Route::redirect('/building-services/bookings', '/building-services', 301)->name('building-services.bookings')->middleware('auth');
 Route::get('/building-services/bookings/{id}', function ($id) {
@@ -1020,12 +1161,43 @@ Route::get('/building-services/workers/{id}', function ($id) {
     return inertia('building-services/WorkerProfile', ['worker_id' => $id]);
 })->name('building-services.worker');
 
+Route::get('/building-services/equipment', function () {
+    $equipment = \Modules\BuildingServices\Entities\EquipmentRental::query()
+        ->where('status', \Modules\BuildingServices\Entities\EquipmentRental::STATUS_ACTIVE)
+        ->where('is_available', true)
+        ->orderBy('name')
+        ->get();
+
+    return inertia('building-services/EquipmentRental', ['equipment' => $equipment]);
+})->name('building-services.equipment')->middleware('auth');
+
+Route::get('/building-services/materials', function () {
+    return inertia('building-services/Materials');
+})->name('building-services.materials');
+
+// Building verticals (provider directories per trade category).
+Route::get('/building-services/workers', function () {
+    return inertia('building-services/Workers');
+})->name('building-services.workers');
+Route::get('/building-services/trades', function () {
+    return inertia('building-services/Trades');
+})->name('building-services.trades');
+Route::get('/building-services/renovation', function () {
+    return inertia('building-services/Renovation');
+})->name('building-services.renovation');
+Route::get('/building-services/interior-exterior', function () {
+    return inertia('building-services/InteriorExterior');
+})->name('building-services.interior-exterior');
+Route::get('/building-services/property-inspection', function () {
+    return inertia('building-services/PropertyInspection');
+})->name('building-services.property-inspection');
+
 // ─── Agriculture deep (Inertia) ─────────────────────────────────────────────
 Route::get('/agriculture/products', function () {
-return inertia('agriculture/Products');
+    return inertia('agriculture/Products');
 })->name('agriculture.products');
 Route::get('/agriculture/farmers', function () {
-return inertia('agriculture/Farmers');
+    return inertia('agriculture/Farmers');
 })->name('agriculture.farmers');
 Route::get('/agriculture/workers', function () {
     return inertia('agriculture/Workers');
@@ -1253,6 +1425,40 @@ Route::middleware('permission:transport.overview.view,rides.overview.view')->pre
     Route::get('/transport', function () {
         return inertia('admin/Transport');
     })->name('admin.transport');
+    Route::get('/transport/drivers', function () {
+        return inertia('admin/transportation/Drivers');
+    })->name('admin.transport.drivers');
+    Route::get('/transport/rides', function () {
+        return inertia('admin/transportation/Rides');
+    })->name('admin.transport.rides');
+});
+
+// Vehicles console. The page lists vehicle listings with approve/reject
+// actions, so the gate carries the vehicle admin permissions.
+Route::middleware('permission:vehicles.admin.view,vehicles.admin.approve')->prefix('admin')->group(function () {
+    Route::get('/vehicles', function () {
+        return inertia('admin/vehicles/Index');
+    })->name('admin.vehicles');
+    Route::get('/vehicles/enquiries', function () {
+        return inertia('admin/vehicles/Enquiries');
+    })->name('admin.vehicles.enquiries');
+    Route::get('/vehicles/inspections', function () {
+        return inertia('admin/vehicles/Inspections');
+    })->name('admin.vehicles.inspections');
+    Route::get('/vehicles/repairs', function () {
+        return inertia('admin/vehicles/Repairs');
+    })->name('admin.vehicles.repairs');
+});
+
+// Building services console. The page lists workers and bookings,
+// so the gate carries the building services admin permissions.
+Route::middleware('permission:building_services.overview.view,building_services.workers.manage')->prefix('admin')->group(function () {
+    Route::get('/building-services/workers', function () {
+        return inertia('admin/building-services/Workers');
+    })->name('admin.building-services.workers');
+    Route::get('/building-services/bookings', function () {
+        return inertia('admin/building-services/Bookings');
+    })->name('admin.building-services.bookings');
 });
 
 // Jobs console. The applications tab reads /api/admin/job-applications
@@ -1394,6 +1600,43 @@ Route::middleware('permission:delivery.deliveries.view')->prefix('admin')->group
     })->name('admin.deliveries');
 });
 
+// Missing admin routes - Healthcare, Tickets, Billing, System Settings
+Route::middleware('permission:healthcare.overview.view')->prefix('admin')->group(function () {
+    Route::get('/healthcare', function () {
+        return inertia('admin/Healthcare');
+    })->name('admin.healthcare');
+});
+
+Route::middleware('permission:messaging.tickets.view')->prefix('admin')->group(function () {
+    Route::get('/tickets', function () {
+        return inertia('admin/Support');
+    })->name('admin.tickets');
+});
+
+Route::middleware('permission:payments.payments.view')->prefix('admin')->group(function () {
+    Route::get('/billing', function () {
+        return inertia('admin/Finance');
+    })->name('admin.billing');
+});
+
+Route::middleware('permission:settings.system.view')->prefix('admin')->group(function () {
+    Route::get('/system-settings', function () {
+        return inertia('admin/System');
+    })->name('admin.system-settings');
+});
+
+Route::middleware('permission:cms.guides.view')->prefix('admin')->group(function () {
+    Route::get('/guides', function () {
+        return inertia('admin/Guides');
+    })->name('admin.guides');
+});
+
+Route::middleware('permission:disputes.reviews.view')->prefix('admin')->group(function () {
+    Route::get('/disputes', function () {
+        return inertia('admin/Disputes');
+    })->name('admin.disputes');
+});
+
 // ─── Provider/worker console (Inertia, role-gated) ────────────────────────────
 Route::middleware('role:worker')->group(function () {
     Route::get('/provider', [ProviderPageController::class, 'dashboard'])->name('provider.dashboard');
@@ -1414,7 +1657,7 @@ Route::middleware('auth')->group(function () {
 // Signed stream endpoint for private files (dispute evidence, KYC docs).
 // Registered before the catch-all so the signed path never 404s; the
 // `signed` middleware rejects expired/foreign signatures up front.
-Route::get('/signed-storage/stream', [\App\Http\Controllers\SignedStorageController::class, 'stream'])
+Route::get('/signed-storage/stream', [SignedStorageController::class, 'stream'])
     ->middleware('signed')
     ->name('signed.storage.stream');
 
@@ -1423,6 +1666,20 @@ Route::get('/signed-storage/stream', [\App\Http\Controllers\SignedStorageControl
 Route::get('/p/{slug}', [CmsPageController::class, 'show'])
     ->where('slug', '[a-z0-9\-]+')
     ->name('cms.page');
+
+// ─── Generic taxonomy routing (master prompt: ~180 taxa, each with its own
+// nav route + leaf UI + per-type request form navigation) ─────────────────────
+use App\Http\Controllers\Web\TaxonomyController;
+
+Route::get('/taxa/{group}/{category}/{name}', [TaxonomyController::class, 'leaf'])
+    ->where('group', '[a-z0-9-]+')
+    ->where('category', '[a-z0-9-]+')
+    ->where('name', '[a-z0-9-]+');
+Route::get('/taxa/{group}/{category}', [TaxonomyController::class, 'category'])
+    ->where('group', '[a-z0-9-]+')
+    ->where('category', '[a-z0-9-]+');
+Route::get('/taxa/{group}', [TaxonomyController::class, 'group'])
+    ->where('group', '[a-z0-9-]+');
 
 // ─── Catch-all: Inertia 404 (no SPA redirect) ────────────────────────────────
 Route::get('/{path}', function (string $path) {
@@ -1438,6 +1695,6 @@ Route::get('/{path}', function (string $path) {
     }
 
     return inertia('errors/404')->toResponse(request())->setStatusCode(404);
-// POST-only single-segment routes must stay outside the catch-all so Laravel
-// returns a truthful 405 instead of the catch-all's 404 (spec: route audit).
+    // POST-only single-segment routes must stay outside the catch-all so Laravel
+    // returns a truthful 405 instead of the catch-all's 404 (spec: route audit).
 })->where('path', '^(?!api|up|storage|sanctum|telescope|build|logout|reset-password).*$');

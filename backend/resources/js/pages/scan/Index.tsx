@@ -143,6 +143,7 @@ export default function ScanIndex() {
         <AppLayout title="Scan">
             <Head title="Scan" />
             <div className="mx-auto max-w-2xl px-3 py-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Scan</h1>
                 
                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                     Point your camera at a QR code or enter a product code to find it instantly.

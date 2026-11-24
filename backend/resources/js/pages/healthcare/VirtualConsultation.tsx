@@ -1,5 +1,7 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
+import ConsultationIntake, { EMPTY_INTAKE, type IntakeValue } from '@/components/healthcare/ConsultationIntake';
+import { questionsFor } from '@/lib/healthcareIntake';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { Button } from '@/components/shared/Button';
 import { toast } from 'sonner';
@@ -59,6 +61,7 @@ export default function VirtualConsultation() {
     const [selectedTime, setSelectedTime] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [form, setForm] = useState({ symptoms: '', description: '' });
+    const [intake, setIntake] = useState<IntakeValue>(EMPTY_INTAKE);
     const [submitting, setSubmitting] = useState(false);
 
     const professions = ['doctor', 'nurse', 'chew', 'dentist', 'pharmacist', 'medical_laboratory_scientist', 'physiotherapist', 'optometrist', 'midwife', 'dietitian', 'psychologist', 'other'];
@@ -121,6 +124,16 @@ export default function VirtualConsultation() {
     const handleBook = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedDoctor || !selectedDate || !selectedTime) return;
+        if (!intake.condition) {
+            toast.error('Select the main reason for this visit.');
+            return;
+        }
+        const missing = questionsFor(intake.condition)
+            .filter((question) => question.required && !intake.answers[question.key]);
+        if (missing.length > 0) {
+            toast.error(`Answer: ${missing[0].label}`);
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await api.post<{ data: { id: string } }>('/api/health/tickets', {
@@ -128,10 +141,11 @@ export default function VirtualConsultation() {
                 consultation_type: 'virtual',
                 appointment_date: selectedDate,
                 appointment_time: selectedTime,
-                symptoms: form.symptoms.trim() || 'Virtual consultation request',
-                description: form.description.trim() || undefined,
+                symptoms: intake.condition,
+                description: intake.notes.trim() || form.description.trim() || undefined,
+                intake,
             });
-            router.visit(`/healthcare/booking-confirmation?id=${res.data.id}`);
+            router.visit(`/healthcare/appointments/${res.data.id}`);
         } catch (err) {
             if (err instanceof ApiError && err.status === 409) {
                 toast.error(err.message);
@@ -150,6 +164,7 @@ export default function VirtualConsultation() {
         <AppLayout title="Virtual Consultation">
             <Head title="Virtual Consultation" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Virtual Consultation</h1>
                 <div className="flex items-center gap-3">
                     <Video className="h-8 w-8 text-blue-600" />
                     <div>
@@ -281,25 +296,7 @@ export default function VirtualConsultation() {
                                 </div>
                             )}
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Symptoms</label>
-                                <input
-                                    required
-                                    value={form.symptoms}
-                                    onChange={(e) => setForm({ ...form, symptoms: e.target.value })}
-                                    className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                    placeholder="Brief description of symptoms"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Additional Details</label>
-                                <textarea
-                                    value={form.description}
-                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                    rows={3}
-                                    className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                            </div>
+                            <ConsultationIntake value={intake} onChange={setIntake} />
 
                             <Button
                                 type="submit"

@@ -9,6 +9,7 @@ use Modules\Healthcare\Http\Requests\StoreDoctorRequest;
 use Modules\Healthcare\Http\Resources\DoctorResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DoctorController extends Controller
 {
@@ -25,7 +26,8 @@ class DoctorController extends Controller
             $request->get('per_page', 15),
             $request->get('q'),
             $request->get('profession'),
-            $request->boolean('virtual')
+            $request->boolean('virtual'),
+            $request->get('consultation_type')
         );
 
         return response()->json([
@@ -36,6 +38,87 @@ class DoctorController extends Controller
                 'per_page' => $doctors->perPage(),
                 'total' => $doctors->total(),
             ],
+        ]);
+    }
+
+    /**
+     * One request for all published doctor availability in a date window.
+     * The payload is short-lived cached and invalidated when a booking is
+     * created, so the picker never makes one request per doctor.
+     */
+    public function bulkAvailability(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+            'consultation_type' => 'nullable|in:in_person,virtual,home_visit,virtual_at_center,self_service',
+            'center_id' => 'nullable|uuid|exists:healthcare_centers,id',
+            'specialty' => 'nullable|string|max:100',
+            'profession' => 'nullable|string|max:100',
+        ]);
+
+        $from = $validated['from'] ?? now()->toDateString();
+        $to = $validated['to'] ?? now()->addDays(14)->toDateString();
+        $type = $validated['consultation_type'] ?? null;
+
+        $query = \Modules\Healthcare\Entities\Doctor::query()->where('is_available', true);
+        if (! empty($validated['center_id'])) {
+            $query->where('center_id', $validated['center_id']);
+        }
+        if (! empty($validated['specialty'])) {
+            $query->where('specialization', 'ilike', "%{$validated['specialty']}%");
+        }
+        if (! empty($validated['profession'])) {
+            $query->where('profession', $validated['profession']);
+        }
+        if (in_array($type, ['virtual', 'self_service'], true)) {
+            $query->where('virtual_fee', '>', 0);
+        } elseif ($type === 'virtual_at_center') {
+            $query->where(function ($fee) {
+                $fee->where('virtual_center_fee', '>', 0)->orWhere('virtual_fee', '>', 0);
+            });
+        } elseif ($type === 'in_person') {
+            $query->where('consultation_fee', '>', 0);
+        } elseif ($type === 'home_visit') {
+            $query->where('home_visit_fee', '>', 0);
+        }
+
+        $version = (int) Cache::get('health.availability.version', 0);
+        $doctors = $query->orderBy('full_name')->limit(80)->get();
+
+        $data = $doctors->map(function ($doctor) use ($from, $to, $type, $version) {
+            $key = sprintf(
+                'health.avail.v%d.%s.%s',
+                $version,
+                $doctor->id,
+                md5(($type ?? 'all').'|'.$from.'|'.$to),
+            );
+            $calendar = Cache::remember(
+                $key,
+                now()->addSeconds(20),
+                fn () => $this->availability->calendar($doctor, $from, $to, $type)
+            );
+
+            return [
+                'id' => $doctor->id,
+                'name' => $doctor->full_name,
+                'specialty' => $doctor->specialization,
+                'profession' => $doctor->profession,
+                'qualification' => $doctor->qualification,
+                'experience_years' => $doctor->experience_years,
+                'rating' => $doctor->rating,
+                'avatar_url' => $doctor->avatar_url,
+                'consultation_fee' => $doctor->consultation_fee,
+                'virtual_fee' => $doctor->virtual_fee,
+                'virtual_center_fee' => $doctor->virtual_center_fee,
+                'home_visit_fee' => $doctor->home_visit_fee,
+                'calendar' => $calendar,
+            ];
+        });
+
+        return response()->json([
+            'data' => $data,
+            'meta' => ['from' => $from, 'to' => $to, 'count' => $data->count()],
         ]);
     }
 
@@ -82,7 +165,7 @@ class DoctorController extends Controller
         $validated = $request->validate([
             'from' => 'nullable|date_format:Y-m-d',
             'to' => 'nullable|date_format:Y-m-d',
-            'consultation_type' => 'nullable|in:in_person,virtual,home_visit',
+            'consultation_type' => 'nullable|in:in_person,virtual,home_visit,virtual_at_center,self_service',
         ]);
 
         return response()->json([
@@ -145,7 +228,7 @@ class DoctorController extends Controller
             'slots.*.slot_duration_minutes' => 'nullable|integer|min:5|max:240',
             'slots.*.buffer_minutes' => 'nullable|integer|min:0|max:120',
             'slots.*.capacity' => 'nullable|integer|min:1|max:50',
-            'slots.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,all',
+            'slots.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,virtual_at_center,all',
             'slots.*.timezone' => 'nullable|timezone',
             'slots.*.effective_from' => 'nullable|date_format:Y-m-d',
             'slots.*.effective_until' => 'nullable|date_format:Y-m-d|after_or_equal:slots.*.effective_from',
@@ -159,7 +242,7 @@ class DoctorController extends Controller
             'exceptions.*.slot_duration_minutes' => 'nullable|integer|min:5|max:240',
             'exceptions.*.buffer_minutes' => 'nullable|integer|min:0|max:120',
             'exceptions.*.capacity' => 'nullable|integer|min:1|max:50',
-            'exceptions.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,all',
+            'exceptions.*.consultation_type' => 'nullable|in:in_person,virtual,home_visit,virtual_at_center,all',
             'exceptions.*.timezone' => 'nullable|timezone',
             'exceptions.*.reason' => 'nullable|string|max:255',
             'exceptions.*.is_active' => 'nullable|boolean',

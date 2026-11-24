@@ -66,6 +66,7 @@ export default function CreateWorkRequest({ worker }: Props) {
         <AppLayout title="Request worker">
             <Head title={`Request ${worker.user?.name}`} />
             <div className="mx-auto max-w-2xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Request worker</h1>
                 <Link href={`/job-seekers/${worker.id}`} className="mb-6 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-indigo-600">
                     <ArrowLeft className="h-4 w-4" /> Back to profile
                 </Link>

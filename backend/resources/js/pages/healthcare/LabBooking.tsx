@@ -2,6 +2,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { Button } from '@/components/shared/Button';
+import { LocationPicker, LocationValue } from '@/components/shared/LocationPicker';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import {TestTube, FileText, ArrowRight} from 'lucide-react';
@@ -24,6 +25,12 @@ export default function LabBooking({ test_id }: { test_id?: string }) {
         preferred_time: '',
         notes: '',
     });
+    const [location, setLocation] = useState<LocationValue>({
+        country: '',
+        state: '',
+        city: '',
+        address: '',
+    });
 
     useEffect(() => {
         if (test_id) {
@@ -45,6 +52,10 @@ export default function LabBooking({ test_id }: { test_id?: string }) {
                 appointment_date: form.preferred_date,
                 appointment_time: form.preferred_time,
                 notes: form.notes.trim() || undefined,
+                country: location.country || undefined,
+                state: location.state || undefined,
+                city: location.city || undefined,
+                address: location.address || undefined,
             });
             router.visit(`/healthcare/lab-confirmation?id=${res.data.id}`);
         } catch (err) {
@@ -60,6 +71,7 @@ export default function LabBooking({ test_id }: { test_id?: string }) {
         <AppLayout title={`Book ${test.name}`}>
             <Head title={`Book ${test.name}`} />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Book Lab Test</h1>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-3 mb-4">
                         <TestTube className="h-6 w-6 text-blue-600" />
@@ -118,6 +130,12 @@ export default function LabBooking({ test_id }: { test_id?: string }) {
                             placeholder="Any special requirements..."
                         />
                     </div>
+                    <LocationPicker
+                        value={location}
+                        onChange={setLocation}
+                        label="Sampling location"
+                        required
+                    />
                     <Button
                         type="submit"
                         loading={submitting}

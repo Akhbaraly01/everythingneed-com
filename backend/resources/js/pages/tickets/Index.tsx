@@ -71,6 +71,7 @@ export default function TicketsIndex() {
         <AppLayout title="Support Tickets">
             <Head title="Support Tickets" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Support Tickets</h1>
                 <div className="flex items-center justify-between">
                     <p className="text-sm text-gray-500">{meta.total} ticket{meta.total !== 1 ? 's' : ''}</p>
                     <Link

@@ -3,7 +3,6 @@ import { router } from '@inertiajs/react';
 import {
     autoTranslator,
     broadcastTranslateState,
-    loadGoogleWidget,
     setGoogleLanguage,
     type AutoTranslateConfig,
 } from '@/lib/auto-translate';
@@ -47,15 +46,11 @@ export default function AutoTranslateBridge({ config }: { config: AutoTranslateC
             autoTranslator.setTarget(language);
         } else if (engine === 'google') {
             broadcastTranslateState(true);
+            // setGoogleLanguage lazy-loads the widget on the first
+            // non-source selection, so English sessions never fetch it.
             setGoogleLanguage(language, source);
         }
     }, [engine, language, source]);
-
-    useEffect(() => {
-        if (engine === 'google') {
-            loadGoogleWidget(source);
-        }
-    }, [engine, source]);
 
     useEffect(() => {
         if (engine === 'off') {

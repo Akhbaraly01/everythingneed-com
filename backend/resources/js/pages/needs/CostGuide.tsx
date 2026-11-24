@@ -41,6 +41,7 @@ export default function CostGuideDetail({ slug }: { slug: string }) {
         <AppLayout title={guide?.title || 'Cost Guide'}>
             <Head title={guide?.title || 'Cost Guide'} />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">CostGuide</h1>
                 <Link href="/needs/cost-guides" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline">
                     <ArrowLeft className="h-4 w-4" /> All cost guides
                 </Link>
@@ -83,7 +84,7 @@ export default function CostGuideDetail({ slug }: { slug: string }) {
 
                             <div className="mt-5">
                                 <Button onClick={() => { window.location.href = '/needs/request'; }} size="sm">
-                                    Post a request in {guide.category?.name || 'this category'}
+                                    Request Your Need in {guide.category?.name || 'this category'}
                                 </Button>
                             </div>
                         </div>

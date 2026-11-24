@@ -3,7 +3,6 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { NEED_STATUS_LABELS, acceptedOffer, needDetailUrl, needStatusClasses } from '@/lib/needs';
 import { Button } from '@/components/shared/Button';
-import { ProviderPicker } from '@/components/needs/ProviderPicker';
 import { useConfirm } from '@/lib/confirm';
 import {
     ArrowLeft, ArrowRight, CreditCard, Eye, MapPin, MessageSquare,
@@ -23,9 +22,6 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
     const [need, setNeed] = useState<NeedRequestDetail | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [inviteIds, setInviteIds] = useState<string[]>([]);
-    const [managingInvites, setManagingInvites] = useState(false);
-    const [savingInvites, setSavingInvites] = useState(false);
 
     const load = useCallback(() => {
         api.get<{ data: NeedRequestDetail }>(`/api/need-requests/${need_id}`)
@@ -36,10 +32,6 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
     useEffect(() => {
         load();
     }, [load]);
-
-    useEffect(() => {
-        setInviteIds(need?.invited_provider_ids ?? []);
-    }, [need?.invited_provider_ids]);
 
     const act = async (action: string) => {
         setBusy(true);
@@ -66,47 +58,12 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
         setBusy(false);
     };
 
-    // TODO 18 visibility: going public always works; invite-only is
-    // server-gated on invitees.
-    const makePublic = async () => {
-        if (!(await ask({ title: 'Make this request visible to all eligible providers?' }))) return;
-        setBusy(true);
-        setError(null);
-        try {
-            await api.post(`/api/need-requests/${need_id}/visibility`, { visibility: 'public' });
-            setManagingInvites(false);
-            load();
-        } catch (e) {
-            setError(errorMessage(e, 'Could not change visibility'));
-        }
-        setBusy(false);
-    };
-
-    const saveInvites = async () => {
-        if (inviteIds.length === 0) {
-            setError('Choose at least one provider to invite.');
-            return;
-        }
-        setSavingInvites(true);
-        setError(null);
-        try {
-            await api.post(`/api/need-requests/${need_id}/visibility`, {
-                visibility: 'invite_only',
-                invited_provider_ids: inviteIds,
-            });
-            setManagingInvites(false);
-            load();
-        } catch (e) {
-            setError(errorMessage(e, 'Could not update invited providers'));
-        }
-        setSavingInvites(false);
-    };
-
     if (!need && !error) {
         return (
             <AppLayout title="My need">
                 <Head title="My need" />
-                <div className="mx-auto max-w-3xl px-3 py-8 text-sm text-gray-500">Loading...</div>
+                <div className="mx-auto max-w-3xl px-3 py-8 text-sm text-gray-500">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My need</h1>Loading...</div>
             </AppLayout>
         );
     }
@@ -157,8 +114,6 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
         if (['paid', 'in_progress', 'fulfilled'].includes(s)) providerActions.push({ action: 'dispute', label: 'Raise dispute' });
     }
 
-    const canManageVisibility = isOwner
-        && ['draft', 'pending', 'published', 'reviewing', 'offered', 'negotiating'].includes(s);
     const allActions = [...ownerActions, ...providerActions];
 
     return (
@@ -232,70 +187,14 @@ export default function MyNeedOverview({ need_id }: { need_id: string }) {
                             )}
                         </div>
                     )}
-                    {canManageVisibility && (
-                        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-900/20">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-medium text-amber-800 dark:text-amber-200">
-                                    {need.visibility === 'invite_only'
-                                        ? `Invitation-only — visible to ${need.invited_provider_ids?.length ?? 0} invited provider(s).`
-                                        : 'Public marketplace — any eligible provider can find and bid on this request.'}
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    {need.visibility === 'invite_only' && (
-                                        <button
-                                            onClick={makePublic}
-                                            disabled={busy || savingInvites}
-                                            className="rounded border border-amber-300 px-3 py-1 text-xs font-medium hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700"
-                                        >
-                                            Make public
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => setManagingInvites((open) => !open)}
-                                        disabled={busy || savingInvites}
-                                        className="rounded border border-amber-300 px-3 py-1 text-xs font-medium hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700"
-                                    >
-                                        {managingInvites
-                                            ? 'Close'
-                                            : need.visibility === 'invite_only'
-                                                ? 'Manage invitees'
-                                                : 'Make invitation-only'}
-                                    </button>
-                                </div>
-                            </div>
-                            {managingInvites && (
-                                <div className="mt-3 rounded-lg bg-white/70 p-3 dark:bg-gray-900/40">
-                                    <ProviderPicker
-                                        selected={inviteIds}
-                                        onChange={setInviteIds}
-                                        categoryId={need.category_id ?? undefined}
-                                        disabled={savingInvites}
-                                    />
-                                    <div className="mt-3 flex flex-wrap gap-2">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            onClick={saveInvites}
-                                            loading={savingInvites}
-                                            disabled={savingInvites || inviteIds.length === 0}
-                                        >
-                                            Save invitations
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                                setManagingInvites(false);
-                                                setInviteIds(need.invited_provider_ids ?? []);
-                                            }}
-                                            disabled={savingInvites}
-                                        >
-                                            Cancel
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
+                    {isOwner && (
+                        <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm dark:border-indigo-900 dark:bg-indigo-900/20">
+                            <p className="font-medium text-indigo-800 dark:text-indigo-200">
+                                An administrator is responsible for this request.
+                            </p>
+                            <p className="mt-1 text-xs text-indigo-700 dark:text-indigo-300">
+                                Only your requirements are shown publicly if an administrator approves it. Your contact and location details stay private.
+                            </p>
                         </div>
                     )}
                 </div>

@@ -2,45 +2,29 @@
 
 namespace Modules\Messaging\Events;
 
-use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Modules\Messaging\Entities\TicketMessage;
 
-class TicketReplied implements ShouldBroadcast
+/**
+ * Domain event: a public reply was filed on a support ticket.
+ *
+ * Deliberately NOT a ShouldBroadcast event. Realtime delivery is owned by
+ * App\Events\TicketMessageSent, which the controller dispatches inside a
+ * best-effort guard and which carries the sanitised customer-facing payload.
+ * Previously this class broadcast `ticket.replied` on the same private
+ * channel, which meant (a) two pushes per reply and (b) a dead Reverb server
+ * threw out of MessagingService and turned a successful ticket reply into a
+ * 500 before the response could be returned.
+ *
+ * Its only consumer is NotifyUserOfReply (in-app notification), so a
+ * WebSocket outage can no longer affect ticket persistence or notifications.
+ */
+class TicketReplied
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable, SerializesModels;
 
     public function __construct(
         public TicketMessage $message
     ) {}
-
-    public function broadcastOn(): array
-    {
-        return [
-            new PrivateChannel('ticket.'.$this->message->ticket_id),
-        ];
-    }
-
-    public function broadcastAs(): string
-    {
-        return 'ticket.replied';
-    }
-
-    public function broadcastWith(): array
-    {
-        $createdAt = $this->message->created_at;
-
-        return [
-            'id' => $this->message->id,
-            'ticket_id' => $this->message->ticket_id,
-            'sender_id' => $this->message->sender_id,
-            'message' => $this->message->message,
-            'created_at' => $createdAt instanceof \DateTimeInterface
-                ? $createdAt->toIso8601String()
-                : $createdAt,
-        ];
-    }
 }

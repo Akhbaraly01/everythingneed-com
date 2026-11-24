@@ -46,6 +46,7 @@ export default function FinancialServices() {
         <AppLayout title="Financial Services">
             <Head title="Financial Services" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Financial Services</h1>
                 
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

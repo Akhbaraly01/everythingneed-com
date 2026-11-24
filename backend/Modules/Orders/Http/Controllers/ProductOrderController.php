@@ -8,12 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Orders\Actions\PlaceProductOrder;
 use Modules\Orders\Entities\Order;
-use Modules\Orders\Entities\OrderItem;
 use Modules\Orders\Entities\OrderTracking;
 use Modules\Orders\Events\OrderCancelled;
 use Modules\Orders\Http\Requests\PlaceProductOrderRequest;
 use Modules\Orders\Http\Requests\VendorUpdateOrderStatusRequest;
+use Modules\Checkout\Entities\Checkout;
 use Core\Services\Contracts\VendorQueryInterface;
+use Illuminate\Support\Facades\Gate;
 
 class ProductOrderController extends Controller
 {
@@ -53,6 +54,15 @@ class ProductOrderController extends Controller
 
     public function store(PlaceProductOrderRequest $request): JsonResponse
     {
+        // G11/G12: account state and order-creation rights are decided by
+        // the registered policies, not by the presence of a session alone.
+        if (! Gate::inspect('place', Checkout::class)->allowed()
+            || ! Gate::inspect('create', Order::class)->allowed()) {
+            return response()->json([
+                'message' => 'This account is not allowed to place orders.',
+            ], 403);
+        }
+
         $validated = $request->validated();
 
         try {
@@ -95,7 +105,8 @@ class ProductOrderController extends Controller
             return response()->json(['message' => 'Order not found'], 404);
         }
 
-        if ($order->user_id !== $request->user()->id && !$this->isAdmin($request)) {
+        // G12: OrderPolicy is the single owner of "who may cancel".
+        if (! Gate::inspect('cancel', $order)->allowed()) {
             return response()->json(['message' => 'You do not have access to this order'], 403);
         }
 
@@ -177,7 +188,7 @@ class ProductOrderController extends Controller
             return response()->json(['message' => 'Order not found'], 404);
         }
 
-        if ($order->user_id !== $request->user()->id) {
+        if (! Gate::inspect('complete', $order)->allowed()) {
             return response()->json(['message' => 'You do not have access to this order'], 403);
         }
 
@@ -456,27 +467,21 @@ class ProductOrderController extends Controller
             ->first();
 
         if ($tracking) {
-            \Modules\Orders\Events\OrderStatusUpdated::dispatch($tracking);
+            try {
+                \Modules\Orders\Events\OrderStatusUpdated::dispatch($tracking);
+            } catch (\Throwable) {
+                // Realtime push is best-effort; tracking state is already persisted.
+            }
         }
     }
 
+    /**
+     * G12: customer / fulfilling vendor / staff access now resolves through
+     * the registered OrderPolicy. The HTTP response contract (403 JSON with
+     * a stable message) remains owned by the controller.
+     */
     private function canAccess(Request $request, Order $order): bool
     {
-        if ($order->user_id === $request->user()->id) {
-            return true;
-        }
-
-        $vendorId = $request->user()?->vendor?->id;
-        if ($vendorId && OrderItem::where('order_id', $order->id)->where('vendor_id', $vendorId)->exists()) {
-            return true;
-        }
-
-        return $this->isAdmin($request);
-    }
-
-    private function isAdmin(Request $request): bool
-    {
-        return $request->user()->hasRole('super_admin')
-            || $request->user()->hasRole('administrator');
+        return Gate::inspect('view', $order)->allowed();
     }
 }

@@ -98,6 +98,7 @@ export default function MyNeedMessages({ need_id }: { need_id: string }) {
         <AppLayout title="Messages">
             <Head title="Messages" />
             <div className="mx-auto flex max-w-3xl flex-col px-3 py-4" style={{ height: 'calc(100vh - 140px)' }}>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Messages</h1>
                 <div className="mb-4 flex items-center gap-3">
                     <Link href={`/needs/my-needs/${need_id}`} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
                         <ArrowLeft className="h-4 w-4" /> Back

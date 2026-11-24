@@ -7,6 +7,7 @@ before planning, update them after every verified cycle.
 | Artifact | Purpose |
 |---|---|
 | `MASTER_REQUIREMENTS.md` | Stable requirement IDs and acceptance criteria |
+| `MASTER_PROMPT.md` | The single self-contained prompt that resumes the programme, plus the current checkpoint |
 | `IMPLEMENTATION_BACKLOG.md` | Live task queue with mandatory status vocabulary |
 | `IMPLEMENTATION_JOURNAL.md` | What each cycle changed, tested, and left open |
 | `TEST_EVIDENCE.md` | Exact commands and outcomes; distinguishes runtime vs static |

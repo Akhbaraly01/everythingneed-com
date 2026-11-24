@@ -125,6 +125,10 @@ class AppointmentController extends Controller
             return response()->json(['message' => 'You do not have access to this appointment'], 403);
         }
 
+        if (($ticket->payment_status ?? 'unpaid') !== 'paid') {
+            return response()->json(['message' => 'Payment is required before this consultation can start.'], 402);
+        }
+
         $this->healthcareService->startConsultation($id);
 
         return response()->json([
@@ -403,6 +407,10 @@ class AppointmentController extends Controller
             return response()->json([
                 'message' => 'This appointment is not a virtual consultation.',
             ], 422);
+        }
+
+        if (($ticket->payment_status ?? 'unpaid') !== 'paid') {
+            return response()->json(['message' => 'Payment is required before joining the video room.'], 402);
         }
 
         $provider = config('services.video.provider', 'jitsi');

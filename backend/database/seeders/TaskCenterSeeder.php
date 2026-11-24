@@ -49,11 +49,13 @@ class TaskCenterSeeder extends Seeder
         ];
 
         foreach ($tasks as $data) {
-            TaskPost::create($data + [
-                'created_by' => $owner->id,
-                'post_number' => 'TK-'.strtoupper(substr(bin2hex(random_bytes(4)), 0, 6)),
-                'status' => TaskPost::STATUS_OPEN,
-            ]);
+            TaskPost::firstOrCreate(
+                ['title' => $data['title'], 'created_by' => $owner->id],
+                $data + [
+                    'post_number' => 'TK-'.strtoupper(substr(bin2hex(random_bytes(4)), 0, 6)),
+                    'status' => TaskPost::STATUS_OPEN,
+                ]
+            );
         }
     }
 }

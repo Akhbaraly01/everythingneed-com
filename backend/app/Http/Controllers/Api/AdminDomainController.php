@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Core\Exceptions\NotFoundException;
+use Core\Exceptions\ValidationException;
 use Core\Services\Contracts\AuditServiceInterface;
 use Core\Services\Contracts\NotificationServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Orders\Entities\Order;
+use Modules\Orders\Entities\OrderTracking;
+use Modules\Payments\Actions\ReviewRefund;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Domain consoles: one admin read/update surface per remaining real table
@@ -23,7 +29,7 @@ class AdminDomainController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,pending,confirmed,processing,shipped,delivered,cancelled'],
             'search' => ['nullable', 'string', 'max:120'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('medicine_orders as mo')
@@ -59,15 +65,18 @@ class AdminDomainController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,pending,confirmed,in_progress,completed,cancelled,rejected'],
             'search' => ['nullable', 'string', 'max:120'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('building_service_bookings as b')
             ->leftJoin('users as u', 'u.id', '=', 'b.user_id')
+            ->leftJoin('service_workers as w', 'w.id', '=', 'b.worker_id')
             ->select([
-                'b.id', 'b.worker_type', 'b.service_category', 'b.description', 'b.address',
-                'b.scheduled_date', 'b.scheduled_time', 'b.estimated_cost', 'b.status', 'b.created_at',
+                'b.id', 'b.worker_id', 'b.worker_type', 'b.service_category', 'b.description', 'b.address',
+                'b.scheduled_date', 'b.scheduled_time', 'b.estimated_cost', 'b.quoted_price', 'b.currency',
+                'b.status', 'b.created_at',
                 'u.name as requester_name', 'u.email as requester_email',
+                'w.full_name as worker_name',
             ])
             ->whereNull('b.deleted_at')
             ->orderByDesc('b.created_at');
@@ -77,7 +86,8 @@ class AdminDomainController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('b.worker_type', 'ilike', "%{$search}%")
                     ->orWhere('b.service_category', 'ilike', "%{$search}%")
-                    ->orWhere('u.name', 'ilike', "%{$search}%");
+                    ->orWhere('u.name', 'ilike', "%{$search}%")
+                    ->orWhere('w.full_name', 'ilike', "%{$search}%");
             });
         }
 
@@ -89,13 +99,74 @@ class AdminDomainController extends Controller
         return $this->paginate($query, $validated['page'] ?? 1, 15);
     }
 
+    /** Building services CSV export (bounded, formula-escaped). */
+    public function exportBuildingBookings(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', 'in:all,pending,confirmed,in_progress,completed,cancelled,rejected'],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $query = DB::table('building_service_bookings as b')
+            ->leftJoin('users as u', 'u.id', '=', 'b.user_id')
+            ->leftJoin('service_workers as w', 'w.id', '=', 'b.worker_id')
+            ->select([
+                'b.id', 'b.worker_type', 'b.service_category', 'b.description', 'b.address',
+                'b.scheduled_date', 'b.scheduled_time', 'b.estimated_cost', 'b.quoted_price', 'b.currency',
+                'b.status', 'b.created_at',
+                'u.name as requester_name', 'u.email as requester_email',
+                'w.full_name as worker_name',
+            ])
+            ->whereNull('b.deleted_at')
+            ->orderByDesc('b.created_at');
+
+        if (is_string($validated['search'] ?? null) && $validated['search'] !== '') {
+            $search = $validated['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('b.worker_type', 'ilike', "%{$search}%")
+                    ->orWhere('b.service_category', 'ilike', "%{$search}%")
+                    ->orWhere('u.name', 'ilike', "%{$search}%")
+                    ->orWhere('w.full_name', 'ilike', "%{$search}%");
+            });
+        }
+
+        $status = $validated['status'] ?? 'all';
+        if ($status !== '' && $status !== 'all') {
+            $query->where('b.status', $status);
+        }
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            $safe = fn ($value) => is_string($value) && preg_match('/^[=+\-@]/', $value)
+                ? "'".$value
+                : $value;
+
+            fputcsv($out, [
+                'ID', 'Worker type', 'Category', 'Description', 'Address', 'Date', 'Time',
+                'Budget', 'Quote', 'Currency', 'Status', 'Created', 'Requester', 'Email', 'Worker',
+            ]);
+
+            foreach ($query->limit(5000)->cursor() as $row) {
+                fputcsv($out, [
+                    $row->id, $safe($row->worker_type), $safe($row->service_category),
+                    $safe($row->description), $safe($row->address), $row->scheduled_date,
+                    $row->scheduled_time, $row->estimated_cost, $row->quoted_price, $row->currency,
+                    $row->status, $row->created_at, $safe($row->requester_name),
+                    $safe($row->requester_email), $safe($row->worker_name),
+                ]);
+            }
+
+            fclose($out);
+        }, 'building-bookings-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     /** Returns & disputes: every dispute with requester + order. */
     public function disputes(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,open,in_review,resolved,closed'],
             'search' => ['nullable', 'string', 'max:120'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('disputes as d')
@@ -131,13 +202,13 @@ class AdminDomainController extends Controller
     public function updateDispute(Request $request, string $id): JsonResponse
     {
         $validated = $request->validate([
-            'status'          => ['required', 'string', 'in:open,in_review,resolved,closed'],
-            'resolution'      => ['nullable', 'string', 'in:none,refund,replacement,credit,dismissed'],
-            'resolution_notes'=> ['nullable', 'string', 'max:2000'],
+            'status' => ['required', 'string', 'in:open,in_review,resolved,closed'],
+            'resolution' => ['nullable', 'string', 'in:none,refund,replacement,credit,dismissed'],
+            'resolution_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $dispute = DB::table('disputes')->where('id', $id)->whereNull('deleted_at')->first();
-        if (!$dispute) {
+        if (! $dispute) {
             return response()->json(['message' => 'Dispute not found'], 404);
         }
 
@@ -158,12 +229,12 @@ class AdminDomainController extends Controller
         $refundResolution = ($payload['resolution'] ?? $dispute->resolution) === 'refund';
 
         if ($stopsBeingOpen && ! $refundResolution && $dispute->order_id && $dispute->previous_status) {
-            $order = \Modules\Orders\Entities\Order::find($dispute->order_id);
+            $order = Order::find($dispute->order_id);
 
-            if ($order && $order->status === \Modules\Orders\Entities\Order::STATUS_DISPUTED) {
+            if ($order && $order->status === Order::STATUS_DISPUTED) {
                 $order->update(['status' => $dispute->previous_status]);
 
-                \Modules\Orders\Entities\OrderTracking::create([
+                OrderTracking::create([
                     'order_id' => $order->id,
                     'order_type' => 'product',
                     'user_id' => $order->user_id,
@@ -176,7 +247,7 @@ class AdminDomainController extends Controller
         }
 
         try {
-            app(\Core\Services\Contracts\AuditServiceInterface::class)->log([
+            app(AuditServiceInterface::class)->log([
                 'action' => 'dispute.'.$validated['status'],
                 'entity_type' => 'dispute',
                 'entity_id' => $id,
@@ -195,7 +266,7 @@ class AdminDomainController extends Controller
     {
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,pending,approved,rejected,completed,succeeded,failed'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('refunds as r')
@@ -233,16 +304,16 @@ class AdminDomainController extends Controller
         ]);
 
         try {
-            $refund = app(\Modules\Payments\Actions\ReviewRefund::class)->execute(
+            $refund = app(ReviewRefund::class)->execute(
                 $id,
                 $request->user()->id,
                 $validated['action'],
                 $validated['reason'] ?? null,
                 isset($validated['amount']) ? (float) $validated['amount'] : null,
             );
-        } catch (\Core\Exceptions\NotFoundException $e) {
+        } catch (NotFoundException $e) {
             return response()->json(['message' => 'Refund request not found'], 404);
-        } catch (\Core\Exceptions\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
@@ -259,7 +330,7 @@ class AdminDomainController extends Controller
     {
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,active,cancelled,expired,paused'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('subscriptions as s')
@@ -285,9 +356,9 @@ class AdminDomainController extends Controller
     public function walletTransactions(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'type'   => ['nullable', 'string', 'in:all,credit,debit'],
+            'type' => ['nullable', 'string', 'in:all,credit,debit'],
             'search' => ['nullable', 'string', 'max:120'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('wallet_transactions as wt')
@@ -321,9 +392,9 @@ class AdminDomainController extends Controller
     {
         $validated = $request->validate([
             'is_read' => ['nullable', 'string', 'in:all,read,unread'],
-            'type'    => ['nullable', 'string', 'max:60'],
-            'search'  => ['nullable', 'string', 'max:120'],
-            'page'    => ['nullable', 'integer', 'min:1'],
+            'type' => ['nullable', 'string', 'max:60'],
+            'search' => ['nullable', 'string', 'max:120'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('notifications as n')
@@ -447,7 +518,7 @@ class AdminDomainController extends Controller
         }
 
         return response()->json([
-            'message' => 'Notification sent to ' . count($userIds) . ' user(s)',
+            'message' => 'Notification sent to '.count($userIds).' user(s)',
             'data' => ['count' => count($userIds)],
         ], 201);
     }
@@ -481,7 +552,7 @@ class AdminDomainController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:all,active,inactive'],
             'search' => ['nullable', 'string', 'max:120'],
-            'page'   => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $query = DB::table('properties as pr')
@@ -541,7 +612,7 @@ class AdminDomainController extends Controller
         }
 
         $exists = DB::table('properties')->where('id', $id)->whereNull('deleted_at')->exists();
-        if (!$exists) {
+        if (! $exists) {
             return response()->json(['message' => 'Property not found'], 404);
         }
 
@@ -559,7 +630,7 @@ class AdminDomainController extends Controller
     public function destroyProperty(Request $request, string $id): JsonResponse
     {
         $exists = DB::table('properties')->where('id', $id)->whereNull('deleted_at')->exists();
-        if (!$exists) {
+        if (! $exists) {
             return response()->json(['message' => 'Property not found'], 404);
         }
 
@@ -576,14 +647,14 @@ class AdminDomainController extends Controller
     public function destroyReview(Request $request, string $id): JsonResponse
     {
         $review = DB::table('reviews')->where('id', $id)->whereNull('deleted_at')->first();
-        if (!$review) {
+        if (! $review) {
             return response()->json(['message' => 'Review not found'], 404);
         }
 
         DB::table('reviews')->where('id', $id)->update(['deleted_at' => now()]);
 
         try {
-            app(\Core\Services\Contracts\AuditServiceInterface::class)->log([
+            app(AuditServiceInterface::class)->log([
                 'action' => 'review.deleted',
                 'entity_type' => 'review',
                 'entity_id' => $id,
@@ -603,9 +674,9 @@ class AdminDomainController extends Controller
         $rows = $query->offset(($page - 1) * $perPage)->limit($perPage)->get();
 
         return response()->json([
-            'data'  => $rows,
+            'data' => $rows,
             'total' => $total,
-            'meta'  => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
+            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
         ]);
     }
 }

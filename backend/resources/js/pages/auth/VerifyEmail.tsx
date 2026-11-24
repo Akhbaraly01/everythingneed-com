@@ -17,6 +17,7 @@ export default function VerifyEmail() {
         <AppLayout title="Verify email">
             <Head title="Verify your email" />
             <div className="mx-auto max-w-md px-4 py-16 text-center">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Verify email</h1>
                 <MailCheck className="mx-auto mb-4 h-14 w-14 text-indigo-500" />
                 
                 <p className="mt-2 text-sm text-gray-500">

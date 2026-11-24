@@ -33,7 +33,7 @@ class BookAppointmentRequest extends FormRequest
             'doctor_id' => 'nullable|uuid|exists:doctors,id',
             'symptoms' => 'required|string|max:2000',
             'description' => 'nullable|string|max:2000',
-            'consultation_type' => 'nullable|string|in:in_person,virtual,home_visit',
+            'consultation_type' => 'nullable|string|in:in_person,virtual,home_visit,virtual_at_center,self_service',
             // Date-only "after:now" rejects today even when a later slot is
             // still bookable. The availability engine rejects slots whose
             // start instant has already passed.
@@ -44,7 +44,19 @@ class BookAppointmentRequest extends FormRequest
             'preferred_date' => 'nullable|date|after_or_equal:today',
             'preferred_time' => ['nullable', 'regex:/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
             'home_address' => 'nullable|string|max:500',
+            // Patient-selected location: country, state, and city come from
+            // cascading selects; only the exact address is typed free-form.
+            'country' => 'nullable|string|max:255',
+            'state' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:1000',
             'is_random_assignment' => 'boolean',
+            'flow_type' => 'nullable|string|in:provider_assigned,self_service',
+            'intake' => 'nullable|array',
+            'intake.condition' => 'nullable|string|max:120',
+            'intake.answers' => 'nullable|array|max:30',
+            'intake.answers.*' => 'nullable|string|max:500',
+            'intake.notes' => 'nullable|string|max:2000',
             // Optional injury/prescription evidence: uploader-produced URLs
             // under the patient's own scope, never raw client strings.
             'images' => 'nullable|array|max:5',

@@ -38,6 +38,7 @@ export default function LabBookings() {
         <AppLayout title="My Lab Bookings">
             <Head title="My Lab Bookings" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Lab Bookings</h1>
                 
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/healthcare/bookings" className="font-medium text-indigo-600 hover:underline">← Health Bookings</Link>

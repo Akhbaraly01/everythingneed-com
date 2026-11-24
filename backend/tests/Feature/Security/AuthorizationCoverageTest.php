@@ -53,6 +53,21 @@ class AuthorizationCoverageTest extends TestCase
         // server, the photo is never stored) and the description drives the
         // ordinary product search.
         'api/search/image',
+        // Transport price estimate: a side-effect-free calculation of what
+        // a transport booking would cost (throttled, writes nothing). It
+        // lets a visitor see a price before they sign in.
+        'api/transport/quote',
+        // Flight "Manage Booking" for guests who booked without an account:
+        // requires BOTH a valid PNR and the booking contact email, returns a
+        // generic 404 on mismatch, writes nothing, and is rate limited
+        // (throttle:10,1) to make PNR/email enumeration impractical.
+        // Deliberately public by product design, not an auth bypass.
+        'api/flight-services/manage/lookup',
+        // Product view tracking ping: fire-and-forget for anonymous shoppers
+        // (guests counted by session fingerprint). Writes only analytics
+        // counters, never order/PII data; always throttled by the global +
+        // mutation rate limits. Deliberately public by product design.
+        'api/products/*/view',
     ];
 
     private function isMutating($route): bool

@@ -63,8 +63,46 @@ class BuildingBookingJourneyTest extends TestCase
 
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/building-services/bookings/{$bookingId}/transition", ['status' => 'completed'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'A completion note of at least 10 characters is required');
+
+        $this->assertSame('in_progress', BuildingServiceBooking::find($bookingId)->status);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/transition", [
+                'status' => 'completed',
+                'completion_note' => 'Replaced the washer and tested for leaks.',
+            ])
             ->assertOk()
-            ->assertJsonPath('data.status', 'completed');
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.completion_note', 'Replaced the washer and tested for leaks.')
+            ->assertJsonPath('data.can_accept_completion', true)
+            ->assertJsonPath('data.is_customer_accepted', false);
+
+        $completedBooking = BuildingServiceBooking::find($bookingId);
+        $this->assertNotNull($completedBooking->completed_at);
+        $this->assertSame('Replaced the washer and tested for leaks.', $completedBooking->completion_note);
+
+        $stranger = $this->createUser();
+        $this->actingAs($stranger, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/accept")
+            ->assertForbidden();
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/accept")
+            ->assertOk()
+            ->assertJsonPath('data.is_customer_accepted', true);
+
+        $accepted = BuildingServiceBooking::find($bookingId);
+        $this->assertNotNull($accepted->customer_accepted_at);
+        $this->assertDatabaseHas('building_booking_events', [
+            'building_service_booking_id' => $bookingId,
+            'action' => 'customer_accepted',
+        ]);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/accept")
+            ->assertStatus(422);
 
         // Terminal: nothing can move it again.
         $this->actingAs($owner, 'sanctum')
@@ -82,6 +120,10 @@ class BuildingBookingJourneyTest extends TestCase
         $this->actingAs($stranger, 'sanctum')
             ->postJson("/api/building-services/bookings/{$bookingId}/transition", ['status' => 'completed'])
             ->assertStatus(403);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/accept")
+            ->assertStatus(422);
 
         // Valid worker id so authorisation (not payload validation) decides.
         $worker = $this->makeWorker('plumber');
@@ -106,9 +148,14 @@ class BuildingBookingJourneyTest extends TestCase
         $doneId = $this->book($owner, 'plumber', '2031-04-01');
         $this->book($owner, 'electrician', '2031-04-02');
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/building-services/bookings/{$doneId}/transition", ['status' => 'completed'])
-            ->assertOk();
+        foreach (['confirmed', 'in_progress', 'completed'] as $status) {
+            $this->actingAs($owner, 'sanctum')
+                ->postJson("/api/building-services/bookings/{$doneId}/transition", [
+                    'status' => $status,
+                    'completion_note' => 'Completed the requested plumbing repair.',
+                ])
+                ->assertOk();
+        }
 
         // Admin sees the queue.
         $admin = $this->createAdmin();
@@ -132,20 +179,49 @@ class BuildingBookingJourneyTest extends TestCase
             ->json('data');
         $this->assertCount(1, $search);
 
+        $export = $this->actingAs($admin, 'sanctum')
+            ->get('/api/admin/building/bookings/export?status=completed')
+            ->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $export->headers->get('content-type'));
+        $this->assertStringContainsString('Requester', $export->streamedContent());
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/building-services/admin/stats')
+            ->assertOk()
+            ->assertJsonPath('data.total', 2)
+            ->assertJsonPath('data.completed', 1)
+            ->assertJsonPath('data.by_status.completed', 1)
+            ->assertJsonPath('data.accepted', 0);
+
         // Role gate: ordinary customers are locked out of the console.
         $this->actingAs($owner, 'sanctum')
             ->getJson('/api/admin/building/bookings')
+            ->assertStatus(403);
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/building-services/admin/stats')
+            ->assertStatus(403);
+        $this->actingAs($owner, 'sanctum')
+            ->get('/api/admin/building/bookings/export')
             ->assertStatus(403);
     }
 
     public function test_assignment_uses_a_real_available_worker_and_clashes_are_rejected(): void
     {
         $owner = $this->createUser();
+        $admin = $this->createAdmin();
         $worker = $this->makeWorker('plumber');
         $bookingId = $this->book($owner, 'plumber', '2031-05-01');
 
-        // Explicit assignment with quote (canManage = owner).
+        // Customers cannot price or reassign a booking after creation.
         $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/building-services/bookings/{$bookingId}/assign", [
+                'worker_id' => $worker->id,
+                'quoted_price' => 140,
+            ])
+            ->assertForbidden();
+
+        // Operators may assign and quote.
+        $this->actingAs($admin, 'sanctum')
             ->postJson("/api/building-services/bookings/{$bookingId}/assign", [
                 'worker_id' => $worker->id,
                 'quoted_price' => 140,
@@ -155,7 +231,7 @@ class BuildingBookingJourneyTest extends TestCase
 
         // Same slot, second booking: clash rejected (422), never double-booked.
         $clashId = $this->book($owner, 'plumber', '2031-05-01');
-        $this->actingAs($owner, 'sanctum')
+        $this->actingAs($admin, 'sanctum')
             ->postJson("/api/building-services/bookings/{$clashId}/assign", ['worker_id' => $worker->id])
             ->assertStatus(422);
 

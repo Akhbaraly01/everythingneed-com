@@ -40,6 +40,7 @@ export default function Suspended() {
         <AuthLayout title="Account suspended" description="Your account is currently suspended">
             <Head title="Account suspended" />
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Account suspended</h1>
                 <Ban className="h-6 w-6 text-destructive" />
             </div>
             <div className="space-y-4">

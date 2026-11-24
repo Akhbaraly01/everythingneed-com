@@ -101,6 +101,7 @@ export default function ManageCompany() {
         <AppLayout title="Company Profile">
             <Head title="Company Profile" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Company Profile</h1>
                 <div className="flex items-center justify-between">
                     <div>
                         

@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import { Button } from '@/components/shared/Button';
+import { LocationPicker, type LocationValue } from '@/components/shared/LocationPicker';
+import HealthIntakeFields, { EMPTY_HEALTH_INTAKE, type HealthIntake } from '@/components/healthcare/HealthIntakeFields';
 
 interface ServiceRequest {
     id: string;
@@ -40,7 +42,8 @@ export default function ServiceRequests() {
     const [title, setTitle] = useState('');
     const [details, setDetails] = useState('');
     const [preferredDate, setPreferredDate] = useState('');
-    const [location, setLocation] = useState('');
+    const [location, setLocation] = useState<LocationValue>({});
+    const [healthIntake, setHealthIntake] = useState<HealthIntake>(EMPTY_HEALTH_INTAKE);
     const [contactPhone, setContactPhone] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -69,15 +72,20 @@ export default function ServiceRequests() {
                 title: title.trim(),
                 details: details.trim(),
                 preferred_date: preferredDate || undefined,
-                location: location.trim() || undefined,
+                location: [location.city, location.state, location.country].filter(Boolean).join(', ') || undefined,
+                country: location.country || undefined,
+                state: location.state || undefined,
+                city: location.city || undefined,
                 contact_phone: contactPhone.trim() || undefined,
+                metadata: { location, intake: healthIntake },
                 idempotency_key: `hsr-${title.trim().toLowerCase().replace(/\s+/g, '-').slice(0, 40)}-${Date.now()}`});
             toast.success('Request submitted — the healthcare team will respond');
             setTitle('');
             setDetails('');
             setCategory('general');
             setPreferredDate('');
-            setLocation('');
+            setLocation({});
+            setHealthIntake(EMPTY_HEALTH_INTAKE);
             setContactPhone('');
             setShowForm(false);
             load();
@@ -92,6 +100,7 @@ export default function ServiceRequests() {
         <AppLayout title="Custom Health Requests">
             <Head title="Custom Health Requests" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Custom Health Requests</h1>
                 <Link href="/healthcare/bookings" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline">
                     <ArrowLeft className="h-4 w-4" /> Back to Health Bookings
                 </Link>
@@ -131,14 +140,9 @@ export default function ServiceRequests() {
                                 placeholder="What service, for whom, how often, any medical notes…"
                                 className="mt-1 w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                         </label>
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Preferred date
                                 <input type="date" value={preferredDate} onChange={(e) => setPreferredDate(e.target.value)}
-                                    className="mt-1 w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
-                            </label>
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Location
-                                <input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={500}
-                                    placeholder="Area / city"
                                     className="mt-1 w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                             </label>
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Contact phone
@@ -147,6 +151,13 @@ export default function ServiceRequests() {
                                     className="mt-1 w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
                             </label>
                         </div>
+                        <LocationPicker
+                            value={location}
+                            onChange={setLocation}
+                            label="Where is the service needed?"
+                            required
+                        />
+                        <HealthIntakeFields value={healthIntake} onChange={setHealthIntake} />
                         <Button onClick={submit} loading={submitting}>
                             Submit request
                         </Button>

@@ -55,6 +55,7 @@ export default function CostGuides() {
         <AppLayout title="Cost Guides">
             <Head title="Cost Guides" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Cost Guides</h1>
                 <div>
                     
                     <p className="mt-1 text-sm text-gray-500">

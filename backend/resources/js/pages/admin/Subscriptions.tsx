@@ -34,9 +34,22 @@ interface Plan {
     currency: string;
     interval: string;
     duration_days: number;
-    features?: string[] | null;
+    features?: string[] | string | null;
     is_active: boolean;
     subscriptions_count?: number;
+}
+
+function planFeatures(plan: Plan): string[] {
+    if (Array.isArray(plan.features)) return plan.features;
+    if (typeof plan.features === 'string') {
+        try {
+            const parsed: unknown = JSON.parse(plan.features);
+            return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+        } catch {
+            return [];
+        }
+    }
+    return [];
 }
 
 interface Meta {
@@ -111,7 +124,7 @@ export default function AdminSubscriptions() {
             currency: p.currency ?? 'USD',
             interval: p.interval ?? 'monthly',
             duration_days: String(p.duration_days ?? 30),
-            features: (p.features ?? []).join(', '),
+            features: planFeatures(p).join(', '),
             is_active: p.is_active,
         });
         setShowPlanModal(true);
@@ -304,7 +317,7 @@ export default function AdminSubscriptions() {
                             },
                             {
                                 key: 'features', header: 'Features',
-                                render: (p) => <span className="text-sm text-gray-500">{(p.features ?? []).length || '—'}</span>,
+                                render: (p) => <span className="text-sm text-gray-500">{planFeatures(p).length || '—'}</span>,
                             },
                             {
                                 key: 'subscribers', header: 'Subscribers', accessor: 'subscriptions_count', sortable: true,

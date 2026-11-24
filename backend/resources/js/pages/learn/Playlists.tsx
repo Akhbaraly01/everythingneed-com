@@ -132,6 +132,7 @@ export default function LearnPlaylists() {
             <AppLayout title="Playlist">
                 <Head title={openName} />
                 <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Playlist</h1>
                     <button onClick={closePlaylist} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
                         <ChevronLeft className="h-4 w-4" /> All playlists
                     </button>

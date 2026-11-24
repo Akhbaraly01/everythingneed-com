@@ -31,7 +31,8 @@ class CustomerPageRenderTest extends TestCase
             'learn my-learning' => ['/learn/my-learning', 'learn/MyLearning'],
             'learn certificates'=> ['/learn/certificates', 'learn/Certificates'],
             'healthcare appts'  => ['/healthcare/appointments', 'healthcare/Appointments'],
-            'healthcare rx'     => ['/healthcare/prescriptions', 'healthcare/Prescriptions'],
+            // Req 28: the canonical page is now Pharmaceutical Services.
+            'healthcare pharmaceutical services' => ['/healthcare/pharmaceutical-services', 'healthcare/Prescriptions'],
             'healthcare records'=> ['/healthcare/records', 'healthcare/Records'],
             'healthcare bookings'=> ['/healthcare/bookings', 'healthcare/Bookings'],
             'healthcare home-visit'=> ['/healthcare/bookings/home-visit', 'healthcare/HomeVisit'],
@@ -86,11 +87,29 @@ class CustomerPageRenderTest extends TestCase
         ]);
         $this->actingAs($user);
 
-        $this->get('/healthcare/prescriptions')
+        $this->get('/healthcare/pharmaceutical-services')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('healthcare/Prescriptions')
                 ->where('prescriptions.0.code', 'RX-RENDER-REGRESSION'));
+    }
+
+    /**
+     * Req 28: old bookmarks must resolve to the canonical page with a
+     * permanent 301, including for guests. The alias lives outside the auth
+     * group so an unauthenticated bookmark is never swallowed by the login
+     * redirect (which would turn it into a 302).
+     */
+    public function test_legacy_prescriptions_url_permanently_redirects_to_pharmaceutical_services(): void
+    {
+        $this->get('/healthcare/prescriptions')
+            ->assertStatus(301)
+            ->assertRedirect('/healthcare/pharmaceutical-services');
+
+        $this->actingAs($this->createUser());
+        $this->get('/healthcare/prescriptions')
+            ->assertStatus(301)
+            ->assertRedirect('/healthcare/pharmaceutical-services');
     }
 
     public function test_records_page_renders_when_the_patient_has_rows(): void

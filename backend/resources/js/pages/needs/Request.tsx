@@ -5,7 +5,8 @@ import { Button } from '@/components/shared/Button';
 import { formatPrice } from '@/lib/currency';
 import { ArrowLeft, Upload, X, FileText, Package } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ProviderPicker } from '@/components/needs/ProviderPicker';
+import { LocationPicker } from '@/components/shared/LocationPicker';
+import NeedsTrust from '@/components/needs/NeedsTrust';
 import { useLanguage } from '@/lib/use-language';
 import type { NeedCategory, NeedCategoryFormField } from '@/types';
 
@@ -64,7 +65,7 @@ export default function NeedsRequest() {
         budget_min: '',
         budget_max: '',
         currency: 'USD',
-        pricing_basis: 'fixed',
+        pricing_basis: 'flexible',
         country: '',
         state: '',
         lga: '',
@@ -78,27 +79,28 @@ export default function NeedsRequest() {
         service_requirements: '',
         delivery_requirements: '',
         notes: '',
-        visibility: 'public',
     });
-    const [invitedProviderIds, setInvitedProviderIds] = useState<string[]>([]);
     const [images, setImages] = useState<UploadedFile[]>([]);
     const [documents, setDocuments] = useState<UploadedFile[]>([]);
     const [uploading, setUploading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    // TODO 18 edit mode: ?edit={id} loads an owned draft/pending request
-    // and saves through PUT instead of POST.
+    // Edit mode: ?edit={id} loads an owned draft/pending request and
+    // saves through PUT instead of POST.
     const editId = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('edit')
         : null;
     const [loadingEdit, setLoadingEdit] = useState(!!editId);
-    // TODO 05 category questions: schema-driven fields for the chosen category.
+    // Category questions: schema-driven fields from NeedCategory.form_schema.
     const [schema, setSchema] = useState<NeedCategoryFormField[]>([]);
     const [answers, setAnswers] = useState<Record<string, string>>({});
+    // Category-driven photo policy: optional for most verticals, mandatory
+    // for visual ones (vehicle damage, property work, custom goods...).
+    const [requiresImage, setRequiresImage] = useState(false);
     // Edit-load owns the answers until the schema for the loaded category
     // arrives; without this the category-change reset below wipes them.
     const editBoot = useRef(false);
-    // TODO 06: package nudge + review step.
+    // Package nudge + review-before-submit step.
     const [packages, setPackages] = useState<PackageNudge[]>([]);
     const [reviewing, setReviewing] = useState(false);
     // N-35 quote calculator: guide-powered estimate for the chosen category.
@@ -146,17 +148,6 @@ export default function NeedsRequest() {
             .catch(() => setError('Could not load the listing package you chose — pick it again from the deal.'));
     }, []);
 
-    // Provider directory "Invite to a need": preselect an invite-only need.
-    const inviteBoot = useRef(false);
-    useEffect(() => {
-        if (editId || inviteBoot.current) return;
-        const invite = new URLSearchParams(window.location.search).get('invite');
-        if (!invite) return;
-        inviteBoot.current = true;
-        setForm((f) => ({ ...f, visibility: 'invite_only' }));
-        setInvitedProviderIds([invite]);
-    }, [editId]);
-
     useEffect(() => {
         api.get<{ data: NeedCategory[] }>('/api/need-categories')
             .then((res) => setCategories(res.data ?? []))
@@ -168,11 +159,14 @@ export default function NeedsRequest() {
     useEffect(() => {
         if (categories.length === 0) return;
         const params = new URLSearchParams(window.location.search);
+        const title = params.get('title');
+        if (title) setForm((f) => ({ ...f, title: f.title || title }));
+
         const needle = (params.get('category') ?? params.get('type') ?? '').toLowerCase();
         if (!needle) return;
-        const match = categories.find(
-            (c) => c.slug.toLowerCase() === needle || c.name.toLowerCase().replace(/\s+/g, '-').includes(needle),
-        );
+        const match = categories
+            .flatMap((c) => [c, ...(c.children ?? [])])
+            .find((c) => c.slug.toLowerCase() === needle || c.name.toLowerCase().replace(/\s+/g, '-').includes(needle));
         if (match) setForm((f) => ({ ...f, category_id: match.id }));
     }, [categories]);
 
@@ -183,6 +177,7 @@ export default function NeedsRequest() {
         if (!form.category_id) {
             setSchema([]);
             setAnswers({});
+            setRequiresImage(false);
             return;
         }
         let live = true;
@@ -190,6 +185,7 @@ export default function NeedsRequest() {
             .then((res) => {
                 if (!live) return;
                 setSchema(res.data?.form_schema ?? []);
+                setRequiresImage(Boolean(res.data?.requires_image));
                 if (editBoot.current) {
                     editBoot.current = false;
                 } else {
@@ -199,6 +195,7 @@ export default function NeedsRequest() {
             .catch(() => {
                 if (live) {
                     setSchema([]);
+                    setRequiresImage(false);
                     if (editBoot.current) {
                         editBoot.current = false;
                     } else {
@@ -266,7 +263,7 @@ export default function NeedsRequest() {
                     budget_min: str(n.budget_min),
                     budget_max: str(n.budget_max),
                     currency: str(n.currency) || 'USD',
-                    pricing_basis: str(n.pricing_basis) || 'fixed',
+                    pricing_basis: str(n.pricing_basis) || 'flexible',
                     country: str(n.country),
                     state: str(n.state),
                     lga: str(n.lga),
@@ -280,13 +277,7 @@ export default function NeedsRequest() {
                     service_requirements: str(n.service_requirements),
                     delivery_requirements: str(n.delivery_requirements),
                     notes: str(n.notes),
-                    visibility: str(n.visibility) === 'invite_only' ? 'invite_only' : 'public',
                 }));
-                setInvitedProviderIds(
-                    Array.isArray(n.invited_provider_ids)
-                        ? (n.invited_provider_ids as unknown[]).map(String)
-                        : [],
-                );
                 const uploads = (sources: unknown, resolved: unknown): UploadedFile[] => {
                     const raw = Array.isArray(sources) ? sources : Array.isArray(resolved) ? resolved : [];
                     const urls = Array.isArray(resolved) ? resolved : [];
@@ -357,8 +348,11 @@ export default function NeedsRequest() {
             setError('A title is required.');
             return;
         }
-        if (form.visibility === 'invite_only' && invitedProviderIds.length === 0) {
-            setError('Choose at least one provider to invite, or make the request public.');
+        // Drafts stay editable; a real submission must satisfy the category's
+        // photo policy. The server enforces the same rule on POST and on the
+        // draft -> submit transition, so this is UX rather than the only gate.
+        if (!asDraft && requiresImage && images.length === 0) {
+            setError('This category requires at least one photo before you can submit. Save a draft if you do not have one yet.');
             return;
         }
         setSubmitting(true);
@@ -394,9 +388,6 @@ export default function NeedsRequest() {
                 service_requirements: optional(form.service_requirements),
                 delivery_requirements: optional(form.delivery_requirements),
                 notes: optional(form.notes),
-                visibility: form.visibility,
-                invited_provider_ids:
-                    form.visibility === 'invite_only' ? invitedProviderIds : clearing ? [] : undefined,
                 images: images.length > 0 ? images.map((i) => i.path ?? i.url) : clearing ? [] : undefined,
                 answers: Object.keys(answers).length > 0 ? answers : clearing ? {} : undefined,
                 attachments: documents.length > 0 ? documents.map((d) => d.path ?? d.url) : clearing ? [] : undefined,
@@ -419,7 +410,9 @@ export default function NeedsRequest() {
     };
 
     const categoryName = useMemo(
-        () => categories.find((c) => c.id === form.category_id)?.name,
+        () => categories
+            .flatMap((c) => [c, ...(c.children ?? [])])
+            .find((c) => c.id === form.category_id)?.name,
         [categories, form.category_id],
     );
 
@@ -427,12 +420,15 @@ export default function NeedsRequest() {
     const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300';
 
     return (
-        <AppLayout title="Submit a Need">
-            <Head title="Submit a Need" />
+        <AppLayout title="Request Your Need">
+            <Head title="Request Your Need" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Request Your Need</h1>
                 <Link href="/needs" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
                     <ArrowLeft className="h-4 w-4" /> Back to Needs
                 </Link>
+
+                <NeedsTrust />
 
                 {/* N-22: chosen gig package rides along with the request */}
                 {linkedListing && (
@@ -510,9 +506,12 @@ export default function NeedsRequest() {
                                 <label className={labelClass} htmlFor="need-category">{t('needs.category', { defaultValue: 'Category' })}</label>
                                 <select id="need-category" value={form.category_id} onChange={set('category_id')} className={inputClass}>
                                     <option value="">{t('needs.selectCategory', { defaultValue: 'Select a category' })}</option>
-                                    {categories.map((c) => (
-                                        <option key={c.id} value={c.id}>{c.name}</option>
-                                    ))}
+                                    {categories.flatMap((c) => [
+                                        <option key={c.id} value={c.id}>{c.name}</option>,
+                                        ...(c.children ?? []).map((child) => (
+                                            <option key={child.id} value={child.id}>- {child.name}</option>
+                                        )),
+                                    ])}
                                 </select>
                                 {categoryName && <p className="mt-1 text-xs text-gray-500">Selected: {categoryName}</p>}
                                 {estimate && (
@@ -562,26 +561,25 @@ export default function NeedsRequest() {
                                 <label className={labelClass} htmlFor="need-quantity">{t('needs.quantity', { defaultValue: 'Quantity' })}</label>
                                 <input id="need-quantity" type="number" min={1} value={form.quantity} onChange={set('quantity')} className={inputClass} />
                             </div>
-                            <div>
-                                <label className={labelClass} htmlFor="need-location">{t('needs.location', { defaultValue: 'Location' })}</label>
-                                <input id="need-location" type="text" value={form.location} onChange={set('location')} placeholder={t('needs.locationPlaceholder', { defaultValue: 'City or area' })} className={inputClass} />
+                            <div className="sm:col-span-2">
+                                <LocationPicker
+                                    value={{ country: form.country, state: form.state, city: form.city, address: form.location }}
+                                    onChange={(next) => setForm((f) => ({
+                                        ...f,
+                                        country: next.country ?? '',
+                                        state: next.state ?? '',
+                                        city: next.city ?? '',
+                                        location: next.address ?? '',
+                                    }))}
+                                    label={t('needs.location', { defaultValue: 'Where do you need this service?' })}
+                                />
                             </div>
-                            <div>
-                                <label className={labelClass} htmlFor="need-country">{t('needs.country', { defaultValue: 'Country' })}</label>
-                                <input id="need-country" type="text" value={form.country} onChange={set('country')} className={inputClass} />
-                            </div>
-                            <div>
-                                <label className={labelClass} htmlFor="need-state">{t('needs.state', { defaultValue: 'State' })}</label>
-                                <input id="need-state" type="text" value={form.state} onChange={set('state')} placeholder="e.g. Lagos" className={inputClass} />
-                            </div>
-                            <div>
-                                <label className={labelClass} htmlFor="need-lga">{t('needs.lga', { defaultValue: 'LGA' })}</label>
-                                <input id="need-lga" type="text" value={form.lga} onChange={set('lga')} placeholder="e.g. Ikeja" className={inputClass} />
-                            </div>
-                            <div>
-                                <label className={labelClass} htmlFor="need-city">{t('needs.city', { defaultValue: 'City / town' })}</label>
-                                <input id="need-city" type="text" value={form.city} onChange={set('city')} placeholder="e.g. Ikeja GRA" className={inputClass} />
-                            </div>
+                            {form.country === 'NG' && (
+                                <div>
+                                    <label className={labelClass} htmlFor="need-lga">{t('needs.lga', { defaultValue: 'LGA (Nigeria)' })}</label>
+                                    <input id="need-lga" type="text" value={form.lga} onChange={set('lga')} placeholder="e.g. Ikeja" className={inputClass} />
+                                </div>
+                            )}
                             <div className="flex items-end pb-2">
                                 <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300" htmlFor="need-remote">
                                     <input id="need-remote" type="checkbox" checked={form.is_remote} onChange={setCheck('is_remote')} className="h-4 w-4 rounded" />
@@ -710,12 +708,26 @@ export default function NeedsRequest() {
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <span className={labelClass}>{t('needs.images', { defaultValue: 'Images' })}</span>
-                                <label className="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 hover:border-indigo-400 dark:border-gray-600">
+                                <span className={labelClass}>
+                                    {t('needs.images', { defaultValue: 'Images' })}
+                                    {requiresImage ? (
+                                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                            Required for this category
+                                        </span>
+                                    ) : (
+                                        <span className="ml-2 text-xs font-normal text-gray-400">Optional</span>
+                                    )}
+                                </span>
+                                <label className={`mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-gray-500 hover:border-indigo-400 dark:border-gray-600 ${requiresImage && images.length === 0 ? 'border-amber-400 bg-amber-50/50 dark:border-amber-600 dark:bg-amber-950/20' : 'border-gray-300 dark:border-gray-600'}`}>
                                     <Upload className="h-4 w-4" />
                                     {uploading ? 'Uploading...' : 'Add images'}
                                     <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => uploadFiles(e.target.files, 'image')} />
                                 </label>
+                                {requiresImage && images.length === 0 && (
+                                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                                        Providers need a photo to quote this category accurately. You can still save a draft.
+                                    </p>
+                                )}
                                 {images.length > 0 && (
                                     <div className="mt-2 flex flex-wrap gap-2">
                                         {images.map((img) => (
@@ -754,51 +766,12 @@ export default function NeedsRequest() {
                         </div>
                     </div>
 
-                    <fieldset className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-700 dark:bg-gray-700/40">
-                        <legend className="font-semibold text-gray-900 dark:text-white">
-                            {t('needs.visibility', { defaultValue: 'Who can see this request?' })}
-                        </legend>
-                        <p className="mt-1 text-xs text-gray-500">
-                            Your exact home address and contact details are never shown publicly.
+                    <div className="rounded-lg border border-indigo-100 bg-indigo-50/60 p-4 text-sm dark:border-indigo-900 dark:bg-indigo-900/20">
+                        <p className="font-semibold text-gray-900 dark:text-white">What happens next</p>
+                        <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                            An administrator reviews every request. They may provide it directly or publish only your requirements so verified providers can respond. Your personal and contact details are never shown publicly.
                         </p>
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                            <label className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${form.visibility === 'public' ? 'border-indigo-400 bg-white dark:border-indigo-600 dark:bg-gray-800' : 'border-gray-200 bg-white/60 dark:border-gray-700 dark:bg-gray-800/60'}`}>
-                                <input
-                                    type="radio"
-                                    name="need-visibility"
-                                    value="public"
-                                    checked={form.visibility === 'public'}
-                                    onChange={() => setForm((f) => ({ ...f, visibility: 'public' }))}
-                                    className="mt-0.5 h-4 w-4"
-                                />
-                                <span>
-                                    <span className="block font-medium text-gray-900 dark:text-white">Public marketplace</span>
-                                    <span className="block text-xs text-gray-500">Any eligible provider can find and bid on it.</span>
-                                </span>
-                            </label>
-                            <label className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${form.visibility === 'invite_only' ? 'border-indigo-400 bg-white dark:border-indigo-600 dark:bg-gray-800' : 'border-gray-200 bg-white/60 dark:border-gray-700 dark:bg-gray-800/60'}`}>
-                                <input
-                                    type="radio"
-                                    name="need-visibility"
-                                    value="invite_only"
-                                    checked={form.visibility === 'invite_only'}
-                                    onChange={() => setForm((f) => ({ ...f, visibility: 'invite_only' }))}
-                                    className="mt-0.5 h-4 w-4"
-                                />
-                                <span>
-                                    <span className="block font-medium text-gray-900 dark:text-white">Invitation only</span>
-                                    <span className="block text-xs text-gray-500">Only providers you choose can see and bid.</span>
-                                </span>
-                            </label>
-                        </div>
-                        {form.visibility === 'invite_only' && (
-                            <ProviderPicker
-                                selected={invitedProviderIds}
-                                onChange={setInvitedProviderIds}
-                                categoryId={form.category_id || undefined}
-                            />
-                        )}
-                    </fieldset>
+                    </div>
 
                     {reviewing && (
                         <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-900/20" role="region" aria-label="Review your request">
@@ -812,7 +785,7 @@ export default function NeedsRequest() {
                                 {Object.keys(answers).length > 0 && (
                                     <div><dt className="inline font-medium">Answers: </dt><dd className="inline">{schema.filter((f) => answers[f.key]).map((f) => `${f.label}: ${answers[f.key]}`).join(' · ')}</dd></div>
                                 )}
-                                <div><dt className="inline font-medium">Visibility: </dt><dd className="inline">{form.visibility === 'invite_only' ? `Invitation only (${invitedProviderIds.length} invited)` : 'Public marketplace'}</dd></div>
+                                <div><dt className="inline font-medium">Review: </dt><dd className="inline">An administrator will decide how to fulfil this request.</dd></div>
                                 <div><dt className="inline font-medium">Attachments: </dt><dd className="inline">{images.length} image(s), {documents.length} document(s)</dd></div>
                             </dl>
                         </div>
@@ -860,10 +833,6 @@ export default function NeedsRequest() {
                                 onClick={() => {
                                     if (!form.title.trim()) {
                                         setError('A title is required.');
-                                        return;
-                                    }
-                                    if (form.visibility === 'invite_only' && invitedProviderIds.length === 0) {
-                                        setError('Choose at least one provider to invite, or make the request public.');
                                         return;
                                     }
                                     setError(null);

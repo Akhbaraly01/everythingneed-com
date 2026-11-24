@@ -67,6 +67,7 @@ export default function Aid() {
         <AppLayout title="Healthcare Aid">
             <Head title="Healthcare Aid" />
             <div className="mx-auto max-w-4xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Healthcare Aid</h1>
                 <div>
                     <Link href="/healthcare" className="text-sm text-indigo-600 hover:underline">← Back to Healthcare</Link>
                     <div className="mt-1 flex flex-wrap gap-2 text-sm">

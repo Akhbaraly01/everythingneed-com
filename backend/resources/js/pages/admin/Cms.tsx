@@ -31,14 +31,26 @@ interface CmsRow {
     ends_at?: string | null;
     published_at?: string | null;
     updated_at?: string;
+    // Phase 16 (G4) — CMS-managed banner merchandising fields.
+    subtitle?: string | null;
+    cta_label?: string | null;
+    mobile_image_url?: string | null;
+    alt_text?: string | null;
+    gradient?: string | null;
+    icon?: string | null;
+    image_position?: string | null;
+    background?: string | null;
+    // G8 quick-link rows (admin-owned homepage icon rail).
+    href?: string | null;
 }
 
-type Tab = 'pages' | 'blog' | 'banners' | 'announcements';
+type Tab = 'pages' | 'blog' | 'banners' | 'quick-links' | 'announcements';
 
 const TABS: { key: Tab; label: string; icon: typeof FileText }[] = [
     { key: 'pages', label: 'Pages', icon: FileText },
     { key: 'blog', label: 'Blog', icon: Newspaper },
     { key: 'banners', label: 'Banners', icon: ImageIcon },
+    { key: 'quick-links', label: 'Quick Links', icon: LayoutGrid },
     { key: 'announcements', label: 'Announcements', icon: Megaphone },
 ];
 
@@ -46,10 +58,14 @@ const ENDPOINT: Record<Tab, string> = {
     pages: '/api/admin/cms/pages',
     blog: '/api/admin/cms/blog',
     banners: '/api/admin/cms/banners',
+    'quick-links': '/api/admin/home/quick-links',
     announcements: '/api/admin/cms/announcements',
 };
 
-const BANNER_POSITIONS = ['homepage', 'category', 'footer', 'sidebar', 'checkout'];
+// G17: the two TripleBanner slots are CMS banner positions.
+const BANNER_POSITIONS = ['homepage', 'side_top', 'side_bottom', 'category', 'footer', 'sidebar', 'checkout'];
+
+const BANNER_ICONS = ['zap', 'gift', 'sparkles', 'percent', 'trending', 'star', 'learn', 'health', 'package'];
 
 interface FormState {
     title: string;
@@ -72,6 +88,15 @@ interface FormState {
     is_active: boolean;
     starts_at: string;
     ends_at: string;
+    subtitle: string;
+    cta_label: string;
+    mobile_image_url: string;
+    alt_text: string;
+    gradient: string;
+    icon: string;
+    image_position: string;
+    background: string;
+    banner_status: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -95,6 +120,15 @@ const emptyForm = (): FormState => ({
     is_active: true,
     starts_at: '',
     ends_at: '',
+    subtitle: '',
+    cta_label: '',
+    mobile_image_url: '',
+    alt_text: '',
+    gradient: '',
+    icon: '',
+    image_position: 'center',
+    background: '',
+    banner_status: 'published',
 });
 
 /** API timestamps (ISO or "Y-m-d H:i:s") → datetime-local input value. */
@@ -168,13 +202,22 @@ export default function AdminCms() {
             menu_placement: row.menu_placement ?? 'none',
             status: row.status ?? 'draft',
             image_url: row.image_url ?? '',
-            link_url: row.link_url ?? '',
+            link_url: row.link_url ?? row.href ?? '',
             sort_order: row.sort_order ?? 0,
             priority: row.priority ?? 'medium',
             position: row.position ?? 'homepage',
             is_active: row.is_active ?? true,
             starts_at: toLocalInput(row.starts_at),
             ends_at: toLocalInput(row.ends_at),
+            subtitle: row.subtitle ?? '',
+            cta_label: row.cta_label ?? '',
+            mobile_image_url: row.mobile_image_url ?? '',
+            alt_text: row.alt_text ?? '',
+            gradient: row.gradient ?? '',
+            icon: row.icon ?? '',
+            image_position: row.image_position ?? 'center',
+            background: row.background ?? '',
+            banner_status: row.status ?? 'published',
         });
         setEditingId(row.id);
         setShowForm(true);
@@ -197,9 +240,30 @@ export default function AdminCms() {
                 payload.template = form.template;
                 payload.menu_placement = form.menu_placement;
             }
-        } else if (tab === 'banners') {            payload.position = form.position;
+        } else if (tab === 'banners') {
+            // G4: every merchandising field is admin-controlled.
+            payload.position = form.position;
             payload.image_url = form.image_url || null;
+            payload.mobile_image_url = form.mobile_image_url || null;
             payload.link_url = form.link_url || null;
+            payload.sort_order = Number(form.sort_order) || 0;
+            payload.is_active = form.is_active;
+            payload.subtitle = form.subtitle || null;
+            payload.cta_label = form.cta_label || null;
+            payload.alt_text = form.alt_text || null;
+            payload.gradient = form.gradient || null;
+            payload.icon = form.icon || null;
+            payload.image_position = form.image_position || 'center';
+            payload.background = form.background || null;
+            payload.starts_at = form.starts_at || null;
+            payload.ends_at = form.ends_at || null;
+            payload.status = form.banner_status;
+        } else if (tab === 'quick-links') {
+            // G8: label, destination, Lucide icon, gradient and order.
+            payload.slug = form.slug.trim() || form.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            payload.href = form.link_url.trim() || '/products';
+            payload.icon = form.icon.trim() || null;
+            payload.gradient = form.gradient.trim() || null;
             payload.sort_order = Number(form.sort_order) || 0;
             payload.is_active = form.is_active;
         } else {
@@ -444,9 +508,30 @@ export default function AdminCms() {
                             {tab === 'banners' && (
                                 <>
                                     <input
+                                        aria-label="Subtitle"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 md:col-span-2"
+                                        placeholder="Subtitle / supporting text"
+                                        value={form.subtitle}
+                                        onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="CTA label"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="CTA label (e.g. Shop Now)"
+                                        value={form.cta_label}
+                                        onChange={(e) => setForm({ ...form, cta_label: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="Alt text"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Image alt text (accessibility)"
+                                        value={form.alt_text}
+                                        onChange={(e) => setForm({ ...form, alt_text: e.target.value })}
+                                    />
+                                    <input
                                         aria-label="Image URL"
                                         className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
-                                        placeholder="Image URL"
+                                        placeholder="Image URL (desktop)"
                                         value={form.image_url}
                                         onChange={(e) => setForm({ ...form, image_url: e.target.value })}
                                     />
@@ -509,6 +594,70 @@ export default function AdminCms() {
                                         value={form.sort_order}
                                         onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })}
                                     />
+                                    <input
+                                        aria-label="Mobile image URL"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Mobile image URL (optional)"
+                                        value={form.mobile_image_url}
+                                        onChange={(e) => setForm({ ...form, mobile_image_url: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="Gradient"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Tailwind gradient classes"
+                                        value={form.gradient}
+                                        onChange={(e) => setForm({ ...form, gradient: e.target.value })}
+                                    />
+                                    <select
+                                        aria-label="Icon"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        value={form.icon}
+                                        onChange={(e) => setForm({ ...form, icon: e.target.value })}
+                                    >
+                                        <option value="">Auto (rotate)</option>
+                                        {BANNER_ICONS.map((i) => (
+                                            <option key={i} value={i}>{i}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        aria-label="Image position"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        value={form.image_position}
+                                        onChange={(e) => setForm({ ...form, image_position: e.target.value })}
+                                    >
+                                        {['center', 'top', 'bottom', 'left', 'right'].map((p) => (
+                                            <option key={p} value={p}>{p}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        aria-label="Banner status"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        value={form.banner_status}
+                                        onChange={(e) => setForm({ ...form, banner_status: e.target.value })}
+                                    >
+                                        <option value="draft">Draft (not shown)</option>
+                                        <option value="published">Published</option>
+                                    </select>
+                                    <label className="text-xs text-gray-600 dark:text-gray-400">
+                                        Start
+                                        <input
+                                            type="datetime-local"
+                                            aria-label="Starts at"
+                                            className="mt-1 w-full rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                            value={form.starts_at}
+                                            onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
+                                        />
+                                    </label>
+                                    <label className="text-xs text-gray-600 dark:text-gray-400">
+                                        End
+                                        <input
+                                            type="datetime-local"
+                                            aria-label="Ends at"
+                                            className="mt-1 w-full rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                            value={form.ends_at}
+                                            onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
+                                        />
+                                    </label>
                                     <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                                         <input
                                             type="checkbox"
@@ -516,6 +665,54 @@ export default function AdminCms() {
                                             onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
                                         />
                                         Active (shown on storefront)
+                                    </label>
+                                </>
+                            )}
+                            {tab === 'quick-links' && (
+                                <>
+                                    <input
+                                        aria-label="Slug"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="slug (e.g. healthcare)"
+                                        value={form.slug}
+                                        onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="Destination"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Internal path (e.g. /healthcare)"
+                                        value={form.link_url}
+                                        onChange={(e) => setForm({ ...form, link_url: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="Icon"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Lucide icon name (e.g. HeartPulse)"
+                                        value={form.icon}
+                                        onChange={(e) => setForm({ ...form, icon: e.target.value })}
+                                    />
+                                    <input
+                                        aria-label="Gradient"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Tailwind gradient (from-rose-500 to-pink-600)"
+                                        value={form.gradient}
+                                        onChange={(e) => setForm({ ...form, gradient: e.target.value })}
+                                    />
+                                    <input
+                                        type="number"
+                                        aria-label="Sort order"
+                                        className="rounded border px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"
+                                        placeholder="Sort order"
+                                        value={form.sort_order}
+                                        onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })}
+                                    />
+                                    <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.is_active}
+                                            onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                                        />
+                                        Active on homepage
                                     </label>
                                 </>
                             )}
@@ -622,7 +819,7 @@ export default function AdminCms() {
                                     {tab !== 'banners' && tab !== 'announcements' && (
                                         <th className="px-4 py-3">Slug</th>
                                     )}
-                                    {tab === 'banners' && <th className="px-4 py-3">Link</th>}
+                                    {(tab === 'banners' || tab === 'quick-links') && <th className="px-4 py-3">Link</th>}
                                     {tab === 'announcements' && <th className="px-4 py-3">Window</th>}
                                     <th className="px-4 py-3">Status</th>
                                     <th className="px-4 py-3">Actions</th>
@@ -639,8 +836,8 @@ export default function AdminCms() {
                                                 /{p.slug}
                                             </td>
                                         )}
-                                        {tab === 'banners' && (
-                                            <td className="px-4 py-3 text-xs text-gray-500">{p.link_url || '—'}</td>
+                                        {(tab === 'banners' || tab === 'quick-links') && (
+                                            <td className="px-4 py-3 text-xs text-gray-500">{p.link_url || p.href || '—'}</td>
                                         )}
                                         {tab === 'announcements' && (
                                             <td className="px-4 py-3 text-xs text-gray-500">{formatWindow(p)}</td>

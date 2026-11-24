@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Needs\Entities\NeedCostGuide;
+use Modules\Needs\Entities\NeedCategory;
 
 /**
  * N-29 public cost-guide endpoints: published guides only,
@@ -20,11 +21,13 @@ class NeedCostGuideController extends Controller
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('category_id')) {
-            $query->where('need_category_id', $request->get('category_id'));
+            $rollup = NeedCategory::rollupIdsForId((string) $request->get('category_id'));
+            $query->whereIn('need_category_id', $rollup !== [] ? $rollup : [(string) $request->get('category_id')]);
         }
 
         if ($request->filled('category_slug')) {
-            $query->whereHas('category', fn ($q) => $q->where('slug', $request->get('category_slug')));
+            $rollup = NeedCategory::rollupIdsForSlug((string) $request->get('category_slug'));
+            $query->whereIn('need_category_id', $rollup !== [] ? $rollup : ['__no_such_category__']);
         }
 
         if ($request->filled('q')) {

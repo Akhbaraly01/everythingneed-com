@@ -1,16 +1,24 @@
-import { useEffect, useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import { api, errorMessage, rows } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
+import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import PaySheet from '@/components/shared/PaySheet';
 import { Button } from '@/components/shared/Button';
 import Image from '@/components/shared/Image';
+import VerticalGrid from '@/components/shared/VerticalGrid';
 import {
     HardHat, Star, Briefcase, CalendarClock,
-    MapPin, Wrench, ClipboardList,
+    MapPin, Wrench, ClipboardList, Search,
 } from 'lucide-react';
+
+const TRADES = [
+    'all', 'plumber', 'electrician', 'carpenter', 'mason', 'painter', 'welder',
+    'general', 'construction', 'architect', 'contractor', 'roofer', 'tiler',
+    'hvac', 'landscaper', 'inspector',
+];
 
 interface ServiceWorker {
     id: string;
@@ -31,7 +39,9 @@ interface Booking {
     address: string;
     scheduled_date: string;
     scheduled_time?: string;
-    estimated_cost?: number | string;
+    estimated_cost?: number | string | null;
+    quoted_price?: number | string | null;
+    currency?: string;
     status: string;
 }
 
@@ -65,6 +75,22 @@ interface ServiceBookingRow {
     service?: { id: string; name: string } | null;
 }
 
+interface Material {
+    id: string;
+    name: string;
+    slug: string;
+    description?: string | null;
+    subcategory?: string | null;
+    price: number | string;
+    currency: string;
+    stock_quantity: number;
+    is_active: boolean;
+    image_url?: string | null;
+    images?: string[] | null;
+    specifications?: Record<string, unknown> | null;
+    attributes?: Record<string, unknown> | null;
+}
+
 interface Props {
     services: ServiceWorker[];
     myBookings: Booking[];
@@ -79,8 +105,11 @@ const bookingStatusStyles: Record<string, string> = {
 };
 
 export default function BuildingServicesIndex({ services, myBookings }: Props) {
+    const { auth } = usePage().props as { auth?: { user?: { id: string } | null } };
     const [selected, setSelected] = useState<ServiceWorker | null>(null);
     const [busy, setBusy] = useState(false);
+    const [search, setSearch] = useState('');
+    const [trade, setTrade] = useState('all');
 
     const [form, setForm] = useState({
         worker_type: '',
@@ -100,6 +129,20 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
     const [serviceNotes, setServiceNotes] = useState('');
     const [serviceAnswers, setServiceAnswers] = useState<Record<string, string>>({});
     const [serviceBusy, setServiceBusy] = useState(false);
+    const [materialsBusy, setMaterialsBusy] = useState(false);
+    const [materials, setMaterials] = useState<{ data: Material[]; meta: { current_page: number; last_page: number; per_page: number; total: number } } | null>(null);
+
+    const loadMaterials = async () => {
+        try {
+            setMaterialsBusy(true);
+            const res = await api.get<{ data: Material[]; meta: { current_page: number; last_page: number; per_page: number; total: number } }>('/api/products?category=building-materials&is_active=true&per_page=12');
+            setMaterials(res);
+        } catch {
+            /* materials section is best-effort */
+        } finally {
+            setMaterialsBusy(false);
+        }
+    };
 
     const loadServiceDefs = async () => {
         try {
@@ -121,8 +164,12 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
 
     useEffect(() => {
         void loadServiceDefs();
-        void loadServiceBookings();
-    }, []);
+        // Guests have no bookings - skip the auth-only call (avoids a 401).
+        if (auth?.user) {
+            void loadServiceBookings();
+        }
+        void loadMaterials();
+    }, [auth?.user]);
 
     const openServiceBooking = (svc: ServiceDef) => {
         setBookTarget(svc);
@@ -195,28 +242,76 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
         }
     };
 
+    const filteredServices = useMemo(() => {
+        const needle = search.trim().toLowerCase();
+        return services.filter((worker) => {
+            if (trade !== 'all' && worker.worker_type !== trade) return false;
+            if (!needle) return true;
+            return `${worker.full_name} ${worker.worker_type} ${worker.bio ?? ''}`.toLowerCase().includes(needle);
+        });
+    }, [services, search, trade]);
+
     return (
         <AppLayout title="Building services">
             <Head title="Building & construction services" />
             <div className="mx-auto max-w-6xl px-4 py-8">
-                <div className="mb-8 flex items-center gap-3">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100"><HardHat className="h-6 w-6 text-orange-600" /></span>
-                    <div>
-                        
-                        <p className="text-sm text-gray-500">Vetted masons, electricians, welders and general contractors</p>
+                <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100"><HardHat className="h-6 w-6 text-orange-600" /></span>
+                        <div>
+                            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Building & construction services</h1>
+                            <p className="text-sm text-gray-500">Vetted masons, electricians, welders and general contractors</p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-sm font-medium">
+                        <Link href="/building-services/worker/jobs" className="text-orange-600 hover:underline">
+                            Provider? View your jobs
+                        </Link>
+                        <Link href="/building-services/worker/register" className="text-gray-600 hover:underline dark:text-gray-300">
+                            Join as a provider
+                        </Link>
                     </div>
                 </div>
 
+                {/* The nine building verticals (architectural design, trades,
+                    renovation, equipment hire, emergency repair, ...) with the
+                    listings and requests that really exist in each one. */}
+                <VerticalGrid
+                    slug="building-services"
+                    title="Building verticals"
+                    subtitle="Pick the part of the project you need - every vertical lists its own providers, prices and open briefs."
+                />
+
                 {/* Providers */}
-                <h2 className="mb-4 font-bold text-gray-900 dark:text-white">Available providers ({services.length})</h2>
-                {services.length === 0 ? (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-bold text-gray-900 dark:text-white">Available providers ({filteredServices.length})</h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                            <input
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Search providers"
+                                className="w-56 rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm dark:border-gray-600 dark:bg-gray-800"
+                            />
+                        </div>
+                        <select
+                            value={trade}
+                            onChange={(e) => setTrade(e.target.value)}
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm capitalize dark:border-gray-600 dark:bg-gray-800"
+                        >
+                            {TRADES.map((type) => <option key={type} value={type}>{type === 'all' ? 'All trades' : type}</option>)}
+                        </select>
+                    </div>
+                </div>
+                {filteredServices.length === 0 ? (
                     <div className="mb-8 rounded-xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-600">
                         <Wrench className="mx-auto mb-3 h-9 w-9 text-gray-300" />
-                        <p className="text-sm text-gray-500">No providers available right now — check back soon.</p>
+                        <p className="text-sm text-gray-500">No providers match this search.</p>
                     </div>
                 ) : (
                     <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {services.map((w) => (
+                        {filteredServices.map((w) => (
                             <div key={w.id} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
                                 <div className="mb-2 flex items-start justify-between">
                                     <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-orange-100">
@@ -297,6 +392,84 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                     </div>
                 )}
 
+                {/* Building Materials catalogue (purchasable via cart/checkout) */}
+                <h2 className="mb-4 font-bold text-gray-900 dark:text-white">Building Materials</h2>
+                {materialsBusy ? (
+                    <p className="mb-10 rounded-xl bg-gray-50 p-6 text-center text-sm text-gray-400 dark:bg-gray-700/40">Loading materials…</p>
+                ) : !materials ? (
+                    <p className="mb-10 rounded-xl bg-gray-50 p-6 text-center text-sm text-gray-400 dark:bg-gray-700/40">
+                        No building materials published yet.
+                    </p>
+                ) : materials.data.length === 0 ? (
+                    <p className="mb-10 rounded-xl bg-gray-50 p-6 text-center text-sm text-gray-400 dark:bg-gray-700/40">
+                        No building materials published yet.
+                    </p>
+                ) : (
+                    <>
+                        <p className="mb-3 text-sm text-gray-500">
+                            Cement, blocks, roofing, tiles, paint and supplies — add to cart and check out.
+                        </p>
+                        <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {materials.data.map((m) => (
+                                <div key={m.id} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+                                    <div className="relative aspect-square overflow-hidden rounded-t-lg bg-gray-100 mb-3">
+                                        {m.image_url ? (
+                                            <img src={m.image_url} alt={m.name} className="h-full w-full object-cover" />
+                                        ) : (
+                                            <div className="flex h-full items-center justify-center text-gray-400 text-xs">No image</div>
+                                        )}
+                                    </div>
+                                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">{m.name}</h3>
+                                    <p className="mt-1 text-xs text-gray-500 capitalize">{m.subcategory ?? 'Building Materials'}</p>
+                                    <div className="mt-3 flex items-center justify-between">
+                                        <span className="text-lg font-bold text-orange-600">
+                                            {formatPrice(Number(m.price))}
+                                        </span>
+                                        <span className="text-xs text-gray-500">{m.currency}</span>
+                                    </div>
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        {m.specifications?.['unit_of_sale'] ? String(m.specifications['unit_of_sale']) : 'piece'} ·
+                                        {m.stock_quantity} in stock
+                                    </p>
+                                    <Button
+                                        size="sm"
+                                        disabled={m.stock_quantity === 0 || !m.is_active}
+                                        onClick={() => {
+                                            void api.post('/api/cart/items', { product_id: m.id, quantity: 1 });
+                                            toast.success('Added to cart');
+                                        }}
+                                    >
+                                        {m.stock_quantity === 0 ? 'Out of stock' : 'Add to cart'}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                        {materials.meta.last_page > 1 && (
+                            <p className="mt-3 text-xs text-gray-500">
+                                Page {materials.meta.current_page} of {materials.meta.last_page}
+                            </p>
+                        )}
+                    </>
+                )}
+
+                <div className="mb-10 rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/30">
+                    <h2 className="font-bold text-gray-900 dark:text-white">Planning a larger project?</h2>
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                        Post a brief through EverythingNeed and receive competing quotes from building providers.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                        <Link href="/needs/create?category=building-trades&title=Building%20trades%20project" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                            Post a trades project
+                        </Link>
+                        <Link href="/needs/create?category=building-contractors&title=Building%20contracting%20project" className="rounded-lg border border-blue-300 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900/30">
+                            Post a contracting project
+                        </Link>
+                        <Link href="/needs/cost-guides" className="rounded-lg border border-blue-300 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900/30">
+                            Compare cost guides
+                        </Link>
+                    </div>
+                </div>
+
                 {/* My bookings */}
                 <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900 dark:text-white"><ClipboardList className="h-5 w-5" /> My bookings</h2>
                 {myBookings.length === 0 ? (
@@ -318,7 +491,11 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    {b.estimated_cost && <span className="text-sm font-semibold text-orange-600">{formatPrice(Number(b.estimated_cost))}</span>}
+                                    {b.quoted_price != null ? (
+                                        <span className="text-sm font-semibold text-orange-600">{formatCurrency(Number(b.quoted_price), b.currency || 'USD')}</span>
+                                    ) : b.estimated_cost != null ? (
+                                        <span className="text-sm font-semibold text-orange-600">{formatPrice(Number(b.estimated_cost))}</span>
+                                    ) : null}
                                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${bookingStatusStyles[b.status] ?? ''}`}>{b.status}</span>
                                 </div>
                             </Link>
@@ -374,7 +551,7 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                                 <h2 className="flex items-center gap-2 font-bold text-gray-900 dark:text-white"><Briefcase className="h-5 w-5 text-orange-600" /> Book {selected.full_name}</h2>
                             </div>
                             <input required type="date" data-testid="bs-date" value={form.scheduled_date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setForm((f) => ({ ...f, scheduled_date: e.target.value }))} className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                            <input data-testid="bs-time" value={form.scheduled_time} onChange={(e) => setForm((f) => ({ ...f, scheduled_time: e.target.value }))} placeholder="Preferred time (e.g. morning)" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <input type="time" data-testid="bs-time" value={form.scheduled_time} onChange={(e) => setForm((f) => ({ ...f, scheduled_time: e.target.value }))} className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             <textarea required data-testid="bs-address" rows={2} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} placeholder="Site address" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             <textarea data-testid="bs-description" rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="Describe the work…" className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             <div className="flex justify-end gap-2 pt-1">
@@ -468,6 +645,16 @@ export default function BuildingServicesIndex({ services, myBookings }: Props) {
                         </div>
                     </div>
                 )}
+
+                <section className="rounded-xl border border-primary/30 bg-primary/5 p-5 text-center">
+                    <h2 className="text-base font-bold text-foreground">Can't find the service you need?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground max-w-2xl mx-auto">
+                        Request Your Need describing what you need. Our admin will check availability and publish it for providers to see.
+                    </p>
+                    <Link href="/needs/request?category=building-services" className="mt-3 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                        Request Your Need
+                    </Link>
+                </section>
             </div>
         </AppLayout>
     );

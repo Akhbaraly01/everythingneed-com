@@ -17,6 +17,7 @@ class DoctorResource extends JsonResource
             'experience_years' => $this->experience_years,
             'consultation_fee' => $this->consultation_fee,
             'virtual_fee' => $this->virtual_fee,
+            'virtual_center_fee' => $this->virtual_center_fee,
             'home_visit_fee' => $this->home_visit_fee,
             'avatar_url' => $this->avatar_url,
             'is_available' => $this->is_available,

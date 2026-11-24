@@ -7,7 +7,10 @@ import { useEffect, useState } from 'react';
 interface VendorsProps {
     vendors: {
         data: Vendor[];
-        meta: { current_page: number; last_page: number; per_page: number; total: number };
+        meta?: { current_page: number; last_page: number; total: number };
+        current_page?: number;
+        last_page?: number;
+        total?: number;
     };
     categories?: string[];
     filters?: { search?: string; category?: string };
@@ -16,6 +19,14 @@ interface VendorsProps {
 export default function Vendors({ vendors, categories = [], filters = {} }: VendorsProps) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [category, setCategory] = useState(filters.category ?? '');
+
+    // Laravel 12 serializes the LengthAwarePaginator at the top level
+    // (data + total/current_page/last_page); older shapes wrap it in `meta`.
+    const meta = vendors.meta ?? {
+        current_page: vendors.current_page ?? 1,
+        last_page: vendors.last_page ?? 1,
+        total: vendors.total ?? 0,
+    };
 
     const apply = (next: { search?: string; category?: string }) => {
         router.get(
@@ -37,6 +48,7 @@ export default function Vendors({ vendors, categories = [], filters = {} }: Vend
             <Head title="Vendors" />
 
             <div className="mb-6 space-y-3">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendors</h1>
                 <form
                     onSubmit={(e) => { e.preventDefault(); apply({ search, category }); }}
                     className="flex flex-col gap-3 sm:flex-row"
@@ -69,7 +81,7 @@ export default function Vendors({ vendors, categories = [], filters = {} }: Vend
                         </button>
                     )}
                 </form>
-                <p className="text-sm text-gray-500">{vendors.meta.total} vendor{vendors.meta.total === 1 ? '' : 's'} found</p>
+                <p className="text-sm text-gray-500">{meta.total} vendor{meta.total === 1 ? '' : 's'} found</p>
             </div>
 
             {vendors.data.length === 0 ? (
@@ -94,18 +106,18 @@ export default function Vendors({ vendors, categories = [], filters = {} }: Vend
                 </div>
             )}
 
-            {vendors.meta.last_page > 1 && (
+            {meta.last_page > 1 && (
                 <div className="mt-6 flex items-center justify-between text-sm text-gray-500">
-                    <span>Page {vendors.meta.current_page} of {vendors.meta.last_page}</span>
+                    <span>Page {meta.current_page} of {meta.last_page}</span>
                     <div className="flex gap-2">
                         <button
-                            disabled={vendors.meta.current_page <= 1}
-                            onClick={() => router.get('/vendors', { search, category, page: vendors.meta.current_page - 1 }, { preserveState: true, preserveScroll: true })}
+                            disabled={meta.current_page <= 1}
+                            onClick={() => router.get('/vendors', { search, category, page: meta.current_page - 1 }, { preserveState: true, preserveScroll: true })}
                             className="rounded-lg border border-gray-300 px-3 py-1 disabled:opacity-40 dark:border-gray-600"
                         >Previous</button>
                         <button
-                            disabled={vendors.meta.current_page >= vendors.meta.last_page}
-                            onClick={() => router.get('/vendors', { search, category, page: vendors.meta.current_page + 1 }, { preserveState: true, preserveScroll: true })}
+                            disabled={meta.current_page >= meta.last_page}
+                            onClick={() => router.get('/vendors', { search, category, page: meta.current_page + 1 }, { preserveState: true, preserveScroll: true })}
                             className="rounded-lg border border-gray-300 px-3 py-1 disabled:opacity-40 dark:border-gray-600"
                         >Next</button>
                     </div>
@@ -114,3 +126,4 @@ export default function Vendors({ vendors, categories = [], filters = {} }: Vend
         </AppLayout>
     );
 }
+

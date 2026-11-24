@@ -273,6 +273,7 @@ export default function DynamicFormShow({ form }: FormProps) {
         <AppLayout title={form.name}>
             <Head title={form.name} />
             <div className="mx-auto max-w-2xl">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Show</h1>
                 <Link
                     href="/"
                     className="mb-4 inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-500"

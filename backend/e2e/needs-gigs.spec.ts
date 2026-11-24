@@ -8,7 +8,9 @@ import { apiLogin, webLogin } from './helpers/auth';
  * (submit -> approve -> publish); a customer picks the Standard tier plus a
  * source-file extra on /deals, lands on a prefilled request form, and
  * submits; the accepted provider uploads a brief to the workroom and both
- * parties can retrieve it. Seeds are unique per run, never destructive.
+ * parties can retrieve it. Listings are unique per run; the test reuses a
+ * seeded category instead of creating a per-run category (which used to
+ * leave permanent `e2e-gigs-*` rows in the taxonomy).
  */
 
 const CUSTOMER = { email: 'user@everythingneed.com', passwords: ['Password1', 'password'] };
@@ -31,12 +33,13 @@ async function publishPackageListing(request: APIRequestContext, seed: string): 
     const superToken = await apiLogin(request, SUPER);
     const vendorToken = await apiLogin(request, VENDOR);
 
-    const cat = await request.post('/api/admin/needs/categories', {
-        headers: bearer(superToken),
-        data: { name: `E2E gigs ${seed}`, slug: `e2e-gigs-${seed}`, is_active: true },
-    });
-    expect(cat.ok(), `create category -> ${cat.status()}`).toBeTruthy();
-    const categoryId = (await cat.json()).data.id as string;
+    const categories = await request.get('/api/need-categories');
+    expect(categories.ok(), `load categories -> ${categories.status()}`).toBeTruthy();
+    const category = (await categories.json()).data.find(
+        (entry: { slug: string }) => entry.slug === 'tech-support'
+    ) as { id: string } | undefined;
+    expect(category, 'seeded tech-support category').toBeTruthy();
+    const categoryId = category!.id;
 
     const name = `E2E logo gig ${seed}`;
     const item = await request.post('/api/need-items', {

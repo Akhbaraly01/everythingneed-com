@@ -75,6 +75,7 @@ export default function MyListings() {
         <AppLayout title="My Listings">
             <Head title="My Listings" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Listings</h1>
                 <div className="flex items-center justify-between">
                     
                     <Link href="/real-estate/create" className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">

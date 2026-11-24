@@ -40,8 +40,12 @@ export default function Properties({ properties }: PropertiesProps) {
         <AppLayout title="Properties">
             <Head title="Properties" />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Properties</h1>
                 
                 <div className="flex gap-2">
+                    <Link href="/needs/request?category=real_estate" className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-700 dark:text-indigo-300 dark:hover:bg-indigo-900/20">
+                        Request Your Need
+                    </Link>
                     <Link href="/properties/my-listings" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
                         My listings
                     </Link>

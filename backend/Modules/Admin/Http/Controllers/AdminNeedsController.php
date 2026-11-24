@@ -193,7 +193,7 @@ class AdminNeedsController extends Controller
     public function requestsModerate(Request $request, string $id): JsonResponse
     {
         $validated = $request->validate([
-            'action' => ['required', 'string', 'in:reject,expire,refund'],
+            'action' => ['required', 'string', 'in:reject,expire,refund,approve,publish,provide'],
             'note' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -657,6 +657,7 @@ class AdminNeedsController extends Controller
             'parent_id' => ['nullable', 'uuid', 'exists:need_categories,id'],
             'is_active' => ['nullable', 'boolean'],
             'requires_verified_provider' => ['nullable', 'boolean'],
+            'requires_image' => ['nullable', 'boolean'],
             'form_schema' => ['nullable', 'array', 'max:20'],
         ]);
 
@@ -674,6 +675,10 @@ class AdminNeedsController extends Controller
             'sort_order' => $validated['sort_order'] ?? 0,
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
+            // Both category switches were validated but silently dropped
+            // before; persist them so admin configuration actually works.
+            'requires_verified_provider' => (bool) ($validated['requires_verified_provider'] ?? false),
+            'requires_image' => (bool) ($validated['requires_image'] ?? false),
             'form_schema' => $schemaCheck['schema'] === [] ? null : $schemaCheck['schema'],
             'form_schema_version' => 1,
         ]);
@@ -704,6 +709,7 @@ class AdminNeedsController extends Controller
             'parent_id' => ['nullable', 'uuid', 'exists:need_categories,id'],
             'is_active' => ['nullable', 'boolean'],
             'requires_verified_provider' => ['nullable', 'boolean'],
+            'requires_image' => ['nullable', 'boolean'],
             'form_schema' => ['nullable', 'array', 'max:20'],
         ]);
 

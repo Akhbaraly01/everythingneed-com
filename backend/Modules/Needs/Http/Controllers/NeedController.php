@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Needs\Entities\NeedItem;
 
 class NeedController extends Controller
 {
@@ -50,13 +51,19 @@ class NeedController extends Controller
             ->orderByDesc('need_items.created_at');
 
         if ($request->has('category_id')) {
-            $query->where('category_id', $request->category_id);
+            // A category id may point at a root vertical: roll it up so the
+            // vertical's own listings and every vertical underneath it are
+            // returned together.
+            $rollup = \Modules\Needs\Entities\NeedCategory::rollupIdsForId((string) $request->category_id);
+            $query->whereIn('category_id', $rollup !== [] ? $rollup : [(string) $request->category_id]);
         }
 
         // Spec S10: browse a category by slug (need_categories.slug).
         if ($request->filled('category')) {
-            $category = \Modules\Needs\Entities\NeedCategory::where('slug', $request->category)->first();
-            $query->where('category_id', $category?->id);
+            $rollup = \Modules\Needs\Entities\NeedCategory::rollupIdsForSlug((string) $request->query('category'));
+
+            // An unknown slug must never widen the result set to "everything".
+            $query->whereIn('category_id', $rollup !== [] ? $rollup : ['__no_such_category__']);
         }
 
         if ($request->has('vendor_id')) {
@@ -74,6 +81,88 @@ class NeedController extends Controller
                 'total' => $items->total(),
             ],
         ]);
+    }
+
+    /**
+     * Vertical overview: a root category with its direct verticals and the
+     * live counts inside each of them.
+     *
+     * The project module pages (building services, transportation) reuse
+     * this to show "what is actually inside each vertical" without inventing
+     * numbers - every count comes from the published listings and open
+     * requests that really exist.
+     */
+    public function categoryOverview(string $slug): JsonResponse
+    {
+        // The route parameter is a slug (not an uuid): the global
+        // ValidateUuidParams middleware rejects non-uuid "id" parameters.
+        $category = \Modules\Needs\Entities\NeedCategory::query()
+            ->where('is_active', true)
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $category) {
+            return response()->json(['message' => 'Category not found'], 404);
+        }
+
+        $rollup = $category->selfAndDescendantIds();
+
+        $children = $category->childCategories()->map(function (\Modules\Needs\Entities\NeedCategory $child) {
+            $ids = $child->selfAndDescendantIds();
+
+            return [
+                'id' => $child->id,
+                'name' => $child->name,
+                'slug' => $child->slug,
+                'description' => $child->description,
+                'icon' => $child->icon,
+                'color' => $child->color,
+                'requests_count' => $this->openRequestCount($ids),
+                'items_count' => $this->publishedItemCount($ids),
+            ];
+        })->all();
+
+        return response()->json(['data' => [
+            'id' => $category->id,
+            'name' => $category->name,
+            'slug' => $category->slug,
+            'description' => $category->description,
+            'children' => $children,
+            'requests_count' => $this->openRequestCount($rollup),
+            'items_count' => $this->publishedItemCount($rollup),
+        ]]);
+    }
+
+    /**
+     * @param  list<string>  $categoryIds
+     */
+    private function openRequestCount(array $categoryIds): int
+    {
+        if ($categoryIds === []) {
+            return 0;
+        }
+
+        return \Modules\Needs\Entities\NeedRequest::query()
+            ->whereIn('category_id', $categoryIds)
+            ->whereIn('status', \Modules\Needs\Entities\NeedRequest::OPEN_STATUSES)
+            ->visibleTo(auth()->id())
+            ->count();
+    }
+
+    /**
+     * @param  list<string>  $categoryIds
+     */
+    private function publishedItemCount(array $categoryIds): int
+    {
+        if ($categoryIds === []) {
+            return 0;
+        }
+
+        return DB::table('need_items')
+            ->whereIn('category_id', $categoryIds)
+            ->where('status', \Modules\Needs\Entities\NeedItem::STATUS_PUBLISHED)
+            ->where('is_available', true)
+            ->count();
     }
 
     /**
@@ -268,8 +357,36 @@ class NeedController extends Controller
             ->whereHas('category', fn ($query) => $query->where('is_active', true));
 
         if ($slug = trim((string) $request->query('category'))) {
-            $deals->whereHas('category', fn ($query) => $query->where('slug', $slug));
+            // Root verticals roll up: /deals?category=building-services
+            // returns the deals of every building vertical underneath it.
+            $rollup = \Modules\Needs\Entities\NeedCategory::rollupIdsForSlug($slug);
+
+            if ($rollup === []) {
+                return response()->json([
+                    'data' => [],
+                    'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 12, 'total' => 0],
+                ]);
+            }
+
+            $deals->whereIn('category_id', $rollup);
         }
+
+        // Phase 16 / G9: `flash` returns sale-exclusive rows; `standard`
+        // returns the evergreen catalogue. Expired windows are never
+        // promoted, but the listing itself stays available at its normal
+        // price (the storefront must not advertise a dead countdown).
+        $dealType = trim((string) $request->query('deal_type'));
+        if ($dealType === NeedItem::DEAL_FLASH) {
+            $deals->liveFlashSales();
+        } elseif ($dealType === NeedItem::DEAL_STANDARD) {
+            $deals->where('deal_type', '!=', NeedItem::DEAL_FLASH);
+        }
+
+        $deals->where(function ($q) {
+            $q->where('deal_type', '!=', NeedItem::DEAL_FLASH)
+                ->orWhereNull('ends_at')
+                ->orWhere('ends_at', '>=', now());
+        });
 
         $deals = $deals
             ->orderByDesc('created_at')

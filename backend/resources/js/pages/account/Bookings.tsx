@@ -38,6 +38,7 @@ export default function AccountBookings() {
         <AppLayout title="My Bookings">
             <Head title="My Bookings" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Bookings</h1>
                 
                 <div className="flex gap-2 flex-wrap">
                     {['all', 'hotel', 'flight', 'building', 'healthcare', 'transport'].map((t) => (

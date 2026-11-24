@@ -22,6 +22,10 @@ class WebRegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'country' => ['sometimes', 'string', 'max:255'],
+            'state' => ['sometimes', 'string', 'max:255'],
+            'city' => ['sometimes', 'string', 'max:255'],
+            'address' => ['sometimes', 'string', 'max:1000'],
         ];
     }
 }

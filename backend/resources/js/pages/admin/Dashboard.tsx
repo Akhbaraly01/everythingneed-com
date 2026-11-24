@@ -154,6 +154,7 @@ export default function AdminDashboard({ cards = [], stats = null, needsAttentio
 
             {statTiles.length > 0 && (
                 <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Dashboard</h1>
                     {statTiles.map((tile) => (
                         <Link
                             key={tile.label}

@@ -138,7 +138,12 @@ class LessonProgressController extends Controller
         ]]);
     }
 
-    /** Download the certificate as a printable file (own records only). */    public function downloadCertificate(Request $request, string $id)
+    /**
+     * Download the certificate as a printable file (own records only).
+     * `?inline=1` serves the same print-ready sheet for the browser's
+     * "Print / Save as PDF" flow instead of forcing a download.
+     */
+    public function downloadCertificate(Request $request, string $id)
     {
         $certificate = UserCertificate::where('user_id', $request->user()->id)
             ->where('id', $id)
@@ -149,10 +154,11 @@ class LessonProgressController extends Controller
         }
 
         $html = view('certificates.download', ['certificate' => $certificate])->render();
+        $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="certificate-'.$certificate->certificate_number.'.html"',
+            'Content-Disposition' => $disposition.'; filename="certificate-'.$certificate->certificate_number.'.html"',
         ]);
     }
 

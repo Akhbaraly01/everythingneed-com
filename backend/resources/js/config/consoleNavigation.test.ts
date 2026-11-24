@@ -37,7 +37,9 @@ describe('super admin console registry', () => {
     it('registers every sidebar destination exactly once', () => {
         const hrefs = adminNavigation.map((item) => item.href);
 
-        expect(hrefs).toHaveLength(50);
+        // 50 baseline + 8 vertical consoles + 5 merchant consoles
+        // (see AdminAuthorizationMatrixTest parity requirement).
+        expect(hrefs).toHaveLength(63);
         expect(new Set(hrefs).size).toBe(hrefs.length);
         expect(hrefs.every((href) => href.startsWith('/admin'))).toBe(true);
     });

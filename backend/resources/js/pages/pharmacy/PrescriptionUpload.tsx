@@ -31,7 +31,8 @@ export default function PrescriptionUpload() {
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
                 
                 <p className="text-gray-500">Upload your prescription to order prescription medicines</p>
-                {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">{error}</div>}
+                {error && <div className="rounded bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Upload Prescription</h1>{error}</div>}
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
                     <div className="rounded-lg border-2 border-dashed p-8 text-center dark:border-gray-600">
                         <FileUp className="mx-auto h-10 w-10 text-gray-400" />

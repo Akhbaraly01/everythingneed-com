@@ -16,6 +16,7 @@ export default tseslint.config(
             'playwright-report/**',
             'test-results/**',
             'e2e/.auth/**',
+            'audit-reports/**',
             'resources/js/**/*.d.ts',
             'resources/js/types/**',
             // Local scratch scripts (tmp-*) are not project code: they must

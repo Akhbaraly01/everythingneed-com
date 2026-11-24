@@ -78,7 +78,7 @@ return [
         'trendingItems' => 'Trending Items',
         'topExperts' => 'Top Experts',
         'book' => 'Book',
-        'submitNeed' => 'Submit Your Need',
+        'submitNeed' => 'Request Your Need',
         'allCategories' => 'All Categories',
         'more' => 'More',
         'less' => 'Less',
@@ -90,7 +90,7 @@ return [
         'adding' => 'Adding...',
     ],
     'needs' => [
-        'submitTitle' => 'Submit Your Need',
+        'submitTitle' => 'Request Your Need',
         'editTitle' => 'Edit Your Need',
         'title' => 'Title *',
         'titlePlaceholder' => 'What do you need?',

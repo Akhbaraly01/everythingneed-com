@@ -17,12 +17,14 @@ class LabBooking extends Model
         'is_paid',
         'payment_reference',
         'notes',
+        'metadata',
     ];
 
     protected $casts = [
         'appointment_date' => 'date',
         'price' => 'decimal:2',
         'is_paid' => 'boolean',
+        'metadata' => 'array',
     ];
 
     const STATUS_PENDING = 'pending';

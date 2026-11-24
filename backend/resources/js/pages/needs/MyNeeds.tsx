@@ -85,6 +85,7 @@ export default function MyNeeds() {
         <AppLayout title="My Needs">
             <Head title="My Needs" />
             <div className="mx-auto max-w-4xl space-y-6 px-3 py-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Needs</h1>
                 <div className="flex items-center justify-between gap-3">
                     <div>
                         
@@ -201,9 +202,9 @@ export default function MyNeeds() {
                 {!loading && !error && visible.length === 0 && (
                     <div className="rounded-lg border border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-800">
                         <h3 className="text-lg font-medium">Nothing here yet</h3>
-                        <p className="mt-1 text-sm text-gray-500">Submit a need and providers will start offering.</p>
+                        <p className="mt-1 text-sm text-gray-500">Request Your Need and providers will start offering.</p>
                         <Link href="/needs/create" className={`${buttonClasses('primary', 'sm')} mt-4 gap-2`}>
-                            <Plus className="h-4 w-4" /> Submit a need
+                            <Plus className="h-4 w-4" /> Request Your Need
                         </Link>
                     </div>
                 )}

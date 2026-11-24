@@ -109,6 +109,7 @@ export default function MyAid() {
         <AppLayout title="My Aid Requests">
             <Head title="My Aid Requests" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Aid Requests</h1>
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/healthcare" className="font-medium text-indigo-600 hover:underline">← Back to Healthcare</Link>
                     <Link href="/healthcare/aid" className="font-medium text-indigo-600 hover:underline">All aid requests</Link>

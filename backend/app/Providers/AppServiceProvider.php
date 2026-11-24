@@ -11,6 +11,10 @@ use Core\Services\Contracts\NotificationServiceInterface;
 use Core\Services\NotificationService;
 use Core\Services\Contracts\AuditServiceInterface;
 use Core\Services\AuditService;
+use Core\Services\Contracts\BuildingWorkerReviewInterface;
+use Core\Services\BuildingWorkerReviewService;
+use Core\Services\Contracts\TransportCategoryInterface;
+use Core\Services\TransportCategoryService;
 use Core\Services\Contracts\SearchServiceInterface;
 use Core\Services\SearchService;
 use Core\Services\Contracts\StorageServiceInterface;
@@ -72,6 +76,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Core\Services\Contracts\ScopeResolverInterface::class, \Core\Services\ScopeResolver::class);
         $this->app->bind(NotificationServiceInterface::class, NotificationService::class);
         $this->app->bind(AuditServiceInterface::class, AuditService::class);
+        $this->app->bind(BuildingWorkerReviewInterface::class, BuildingWorkerReviewService::class);
+        // The transportation vertical reads the transport lanes (which live
+        // in the needs category tree) through this contract.
+        $this->app->bind(TransportCategoryInterface::class, TransportCategoryService::class);
         $this->app->bind(SearchServiceInterface::class, SearchService::class);
         $this->app->bind(StorageServiceInterface::class, StorageService::class);
         $this->app->bind(MediaServiceInterface::class, MediaService::class);

@@ -11,6 +11,7 @@ use Modules\Inventory\Entities\InventoryReservation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class CartController extends Controller
 {
@@ -20,6 +21,12 @@ class CartController extends Controller
 
     public function show(): JsonResponse
     {
+        // Deny before firstOrCreate so a blocked account never creates a
+        // cart row as a side effect of a rejected read.
+        if ($denied = $this->denyUnless('view')) {
+            return $denied;
+        }
+
         $cart = Cart::with(['items.product.vendor', 'items.variant'])
             ->where('user_id', Auth::id())
             ->firstOrCreate(['user_id' => Auth::id()]);
@@ -81,6 +88,10 @@ class CartController extends Controller
             'product_variant_id' => 'nullable|uuid',
             'quantity' => 'required|integer|min:1|max:1000',
         ]);
+
+        if ($denied = $this->denyUnless('addItem')) {
+            return $denied;
+        }
 
         $cart = Cart::firstOrCreate(['user_id' => Auth::id()]);
 
@@ -147,6 +158,11 @@ class CartController extends Controller
         ]);
 
         $cart = Cart::where('user_id', Auth::id())->firstOrFail();
+
+        if ($denied = $this->denyUnless('updateItem', $cart)) {
+            return $denied;
+        }
+
         $item = $cart->items()->where('id', $itemId)->first();
         if (! $item) {
             return response()->json(['message' => 'Cart item not found'], 404);
@@ -180,6 +196,11 @@ class CartController extends Controller
     public function removeItem(string $itemId): JsonResponse
     {
         $cart = Cart::where('user_id', Auth::id())->firstOrFail();
+
+        if ($denied = $this->denyUnless('removeItem', $cart)) {
+            return $denied;
+        }
+
         $cart->items()->where('id', $itemId)->delete();
         $this->syncReservations($cart);
         $this->recomputeDiscount($cart);
@@ -193,6 +214,11 @@ class CartController extends Controller
     public function clear(): JsonResponse
     {
         $cart = Cart::where('user_id', Auth::id())->first();
+
+        if ($denied = $this->denyUnless('clear', $cart)) {
+            return $denied;
+        }
+
         if ($cart) {
             $cart->items()->delete();
             $cart->update(['coupon_code' => null, 'discount_amount' => 0]);
@@ -211,6 +237,10 @@ class CartController extends Controller
     public function applyCoupon(Request $request): JsonResponse
     {
         $request->validate(['code' => 'required|string']);
+
+        if ($denied = $this->denyUnless('applyCoupon')) {
+            return $denied;
+        }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
             $coupon = Coupon::where('code', $request->code)
@@ -265,6 +295,23 @@ class CartController extends Controller
                 ],
             ]);
         });
+    }
+
+    /**
+     * G11: translate a denied CartPolicy decision into the same JSON 403
+     * shape this controller has always used. Using Gate::inspect (rather
+     * than authorize) keeps the storefront contract stable while making
+     * the policy—not the route middleware—the authority on access.
+     */
+    private function denyUnless(string $ability, ?Cart $cart = null): ?JsonResponse
+    {
+        if (Gate::inspect($ability, $cart ?? Cart::class)->allowed()) {
+            return null;
+        }
+
+        return response()->json([
+            'message' => 'You do not have permission to access this cart.',
+        ], 403);
     }
 
     /**

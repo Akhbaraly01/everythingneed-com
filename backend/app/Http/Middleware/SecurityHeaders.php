@@ -94,7 +94,7 @@ class SecurityHeaders
             'Permissions-Policy' => implode(', ', [
                 'accelerometer=()',
                 'camera=(self "'.$videoOrigin.'")',
-                'geolocation=()',
+                'geolocation=(self)',
                 'gyroscope=()',
                 'magnetometer=()',
                 'microphone=(self "'.$videoOrigin.'")',

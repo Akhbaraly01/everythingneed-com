@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { webLogin } from './helpers/auth';
 
 /**
  * Wave S (§96) — public marketplace journeys on desktop AND mobile:
@@ -91,6 +92,26 @@ test('icon row shows 8 tiles (4+4 with SeeMore) above the feed', async ({ page }
     // SeeMore expands the remaining service icons.
     await grid.getByRole('button', { name: /More|Less/ }).click();
     await expect(grid.getByRole('heading', { name: 'All Categories' })).toBeVisible();
+});
+
+test('dashboard quick icons match the public home icons', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const grid = page.getByTestId('home-section-categories');
+    await expect(grid).toBeVisible();
+    const homeLabels = (await grid.getByRole('link').allTextContents()).map((label) => label.trim());
+
+    await webLogin(
+        page,
+        { email: 'superadmin@everythingneed.com', password: 'Password1' },
+        '/dashboard',
+    );
+    const dashboardGrid = page.getByTestId('home-section-categories');
+    await expect(dashboardGrid).toBeVisible();
+    const dashboardLabels = (await dashboardGrid.getByRole('link').allTextContents()).map((label) =>
+        label.trim(),
+    );
+
+    expect(dashboardLabels).toEqual(homeLabels);
 });
 
 test('language switch translates chrome globally', async ({ page, context }) => {

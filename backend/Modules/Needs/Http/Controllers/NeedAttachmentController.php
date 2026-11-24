@@ -28,6 +28,7 @@ class NeedAttachmentController extends Controller
 
     private const DOCUMENT_MIMES = [
         'jpg', 'jpeg', 'png', 'gif', 'webp',
+        'mp4', 'mov', 'avi', 'mkv', 'webm',
         'pdf', 'txt', 'csv', 'md', 'zip',
         'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
     ];

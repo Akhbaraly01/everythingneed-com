@@ -36,6 +36,7 @@ export default function VendorRegister() {
         <AppLayout title="Become a Vendor">
             <Head title="Become a Vendor" />
             <div className="max-w-lg mx-auto space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Become a Vendor</h1>
                 <div className="text-center">
                     <Store className="mx-auto h-12 w-12 text-indigo-600" />
                     

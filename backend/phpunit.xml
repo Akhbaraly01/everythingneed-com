@@ -18,13 +18,18 @@
             <directory>Modules</directory>
         </include>
     </source>
-    <coverage>
-        <report>
-            <html outputDirectory="coverage"/>
-            <text outputFile="php://stdout"/>
-        </report>
-    </coverage>
+    <!-- Coverage is opt-in via the artisan test coverage flag (or phpunit
+         coverage CLI flags) once Xdebug or PCOV is installed. Forcing a
+         coverage report block in the default config made PHPUnit 11 emit
+         "No code coverage driver available" as a runner warning and exit 1
+         on EVERY run, including all-green runs: a false CI failure. -->
     <php>
+        <!-- The full Feature suite boots the modular router (web.php + all
+             module route files) plus RefreshDatabase for ~400 tests. At the
+             default 512M a complete `php artisan test` run dies with
+             "Allowed memory size ... exhausted" while including web.php.
+             Targeted single-file runs are unaffected. -->
+        <ini name="memory_limit" value="1536M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_HOST" value="127.0.0.1"/>

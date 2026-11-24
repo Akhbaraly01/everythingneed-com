@@ -38,6 +38,7 @@ export default function ReviewsIndex() {
         <AppLayout title="Reviews">
             <Head title="Reviews" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Reviews</h1>
                 
 
                 <div className="flex gap-2">

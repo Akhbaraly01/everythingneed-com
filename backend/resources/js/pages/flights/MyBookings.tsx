@@ -53,6 +53,7 @@ export default function MyBookings({ bookings }: Props) {
         <AppLayout title="My bookings">
             <Head title="My bookings" />
             <div className="mx-auto max-w-3xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My bookings</h1>
                 <div className="mb-6">
                     
                     <p className="text-sm text-gray-500">{bookings.total} bookings across all services</p>
@@ -106,6 +107,17 @@ export default function MyBookings({ bookings }: Props) {
                                         <Link href={`/flights/confirmation/${b.id}`} className="text-xs font-medium text-indigo-600 hover:underline">
                                             View ticket
                                         </Link>
+                                    )}
+                                    {['completed', 'confirmed'].includes(b.status) && !!b.details?.reference && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                window.open(`/flights/confirmation/${b.id}`, '_blank');
+                                            }}
+                                            className="text-xs font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                                        >
+                                            Reprint ticket
+                                        </button>
                                     )}
                                 </div>
                             </div>

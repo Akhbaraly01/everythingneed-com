@@ -142,9 +142,47 @@ class DeliveryLifecycleTest extends TestCase
     {
         $this->actingAsUser();
 
+        // Phase 10 introduced four tiers, a per-kg weight charge and package
+        // size factors. The default tier is `standard` and the default size is
+        // `medium` (1.3x), so an estimate is no longer flat base + distance.
+        // Deriving expectations from config keeps this test honest when the
+        // commercial rates are re-tuned.
+        $standard = config('rides.delivery.tiers.standard');
+        $sizeFactor = (float) config('rides.delivery.size_factors.medium');
+
         $res = $this->getJson('/api/delivery/rates?distance_km=10')->assertOk()->json('data');
-        $this->assertSame(14.49, round($res['base_rate'] + $res['distance_km'] * $res['per_km_rate'], 2));
-        $this->assertSame($res['estimated_total'], round($res['base_rate'] + 10 * $res['per_km_rate'], 2));
+
+        $this->assertSame('standard', $res['tier']);
+        $this->assertSame((float) $standard['base'], (float) $res['base_rate']);
+        $this->assertSame((float) $standard['per_km'], (float) $res['per_km_rate']);
+        $this->assertSame($sizeFactor, (float) $res['size_factor']);
+
+        $expected = round(max(
+            (float) $standard['minimum'],
+            ((float) $standard['base'] + 10 * (float) $standard['per_km']) * $sizeFactor
+        ), 2);
+        $this->assertSame($expected, round((float) $res['estimated_total'], 2));
+
+        // A small (1.0x) parcel removes the multiplier, so base + distance is
+        // directly checkable.
+        $small = $this->getJson('/api/delivery/rates?distance_km=10&size=small')->assertOk()->json('data');
+        $this->assertSame(
+            round((float) $standard['base'] + 10 * (float) $standard['per_km'], 2),
+            round((float) $small['estimated_total'], 2)
+        );
+
+        // Weight is charged at the tier per-kg rate, before the size factor.
+        $weighted = $this->getJson('/api/delivery/rates?distance_km=10&size=small&weight_kg=5')->assertOk()->json('data');
+        $this->assertSame(
+            round((float) $standard['base'] + 10 * (float) $standard['per_km'] + 5 * (float) $standard['per_kg'], 2),
+            round((float) $weighted['estimated_total'], 2)
+        );
+
+        // Tier ordering must hold for an identical request.
+        $economy = $this->getJson('/api/delivery/rates?distance_km=10&size=small&tier=economy')->assertOk()->json('data');
+        $sameDay = $this->getJson('/api/delivery/rates?distance_km=10&size=small&tier=same-day')->assertOk()->json('data');
+        $this->assertLessThan((float) $small['estimated_total'], (float) $economy['estimated_total']);
+        $this->assertGreaterThan((float) $small['estimated_total'], (float) $sameDay['estimated_total']);
 
         $bare = $this->getJson('/api/delivery/rates')->assertOk()->json('data');
         $this->assertNull($bare['estimated_total']);

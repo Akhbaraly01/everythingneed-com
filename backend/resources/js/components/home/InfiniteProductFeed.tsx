@@ -20,7 +20,7 @@ interface InfiniteProductFeedProps {
     lastPage: number;
     /** Active discovery tab (SearchTabs pills above the feed). */
     tab?: ContentTab;
-    /** Interleaved section blocks in admin order; a batch leads and trails. */
+    /** Section rails in admin order; rendered below the load-more button. */
     sections: ReactNode[];
     perBatch: number;
     loadMoreLabel?: string;
@@ -34,8 +34,8 @@ interface InfiniteProductFeedProps {
 /**
  * The feed is cartable products ONLY (user directive): doctors, courses,
  * needs and services never mix into product batches — they live in their own
- * rails between batches. `matchesTab` still guards the pills so a stray
- * non-product can never leak into a batch.
+ * rails. `matchesTab` still guards the pills so a stray non-product can never
+ * leak into the grid.
  */
 function matchesTab(product: MarketplaceProduct, tab: ContentTab): boolean {
     if (tab === 'all') return true;
@@ -43,15 +43,11 @@ function matchesTab(product: MarketplaceProduct, tab: ContentTab): boolean {
 }
 
 /**
- * Interleaved Home feed (Home rebuild): batch(0), section(0), batch(1),
- * section(1) … with a trailing batch, then the Load More button.
- *
- * Batches slice the product pool; when the pool is shorter than the page,
- * batches wrap around (spec: loop until more arrive). Load More appends the
- * next `/api/home/feed` page — same card shape, no adapter — so wrapped
- * duplicates resolve into real inventory. Pure fetch: no Inertia visit, no
- * scroll jump, loader while fetching. An empty pool renders the honest empty
- * state instead of blank space.
+ * Home feed: the full page-1 product grid renders first; the
+ * "See More Products & Services" button sits immediately below the grid and
+ * before any rail. Loading appends the next `/api/home/feed` page — same
+ * card shape, no adapter — while rails render below the button in admin
+ * order. An empty pool renders the honest empty state instead of blank space.
  */
 export default function InfiniteProductFeed({
     initial,
@@ -80,36 +76,11 @@ export default function InfiniteProductFeed({
         [items, tab],
     );
 
-    // The shelf order changes on every page load (the shopper never gets
-    // the same arrangement twice in a row) but stays stable while the
-    // page is open.
+    // One stable rotation of the loaded pool; the grid grows in place as
+    // pages append and never reorders under the shopper.
     const seed = useMemo(() => pageSeed(), []);
 
-    const blocks = useMemo(() => {
-        const nodes: ReactNode[] = [];
-        const batches = sections.length + 1;
-
-        // Every batch gets its own rotation, so the products change places
-        // between the batches as well as between visits.
-        const rotated = rotate(visible, seed, batches);
-
-        nodes.push(
-            <ProductGrid key="batch-0" keyPrefix="batch-0" products={rotated.slice(0, batchSize)} testId="home-feed-batch-0" />,
-        );
-        sections.forEach((section, i) => {
-            nodes.push(<div key={`section-${i}`}>{section}</div>);
-            const offset = (i + 1) * batchSize;
-            nodes.push(
-                <ProductGrid
-                    key={`batch-${i + 1}`}
-                    keyPrefix={`batch-${i + 1}`}
-                    products={rotated.slice(offset, offset + batchSize)}
-                    testId={`home-feed-batch-${i + 1}`}
-                />,
-            );
-        });
-        return nodes;
-    }, [visible, sections, batchSize, seed]);
+    const rotated = useMemo(() => rotate(visible, seed, 1), [visible, seed]);
 
     // Product pages only extend the products/all pools; static tabs (learning,
     // healthcare) have no further pages to fetch.
@@ -152,7 +123,7 @@ export default function InfiniteProductFeed({
 
     return (
         <div className="space-y-5">
-            {blocks}
+            <ProductGrid keyPrefix="feed" products={rotated} testId="home-feed-grid" />
             {hasMore && (
                 <div className="flex justify-center pt-2">
                     <button
@@ -166,6 +137,9 @@ export default function InfiniteProductFeed({
                     </button>
                 </div>
             )}
+            {sections.map((section, i) => (
+                <div key={`section-${i}`}>{section}</div>
+            ))}
         </div>
     );
 }

@@ -83,6 +83,7 @@ Route::post('/appointments/{id}/video-room', [AppointmentController::class, 'vid
 
     // Public reads (single registration — no shadowing)
     Route::get('/doctors', [DoctorController::class, 'index']);
+    Route::get('/doctors/availability/bulk', [DoctorController::class, 'bulkAvailability']);
     Route::get('/doctors/{id}/availability', [DoctorController::class, 'availability']);
     Route::get('/doctors/{id}', [DoctorController::class, 'show']);
 

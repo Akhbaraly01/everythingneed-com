@@ -10,6 +10,15 @@ import { Pill, ClipboardList, FileText, Pencil, Plus, Trash2, X } from 'lucide-r
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+/** Req 30 — regulatory classification of a medicine. */
+type Classification = 'OTC' | 'Rx' | 'Controlled';
+
+const CLASSIFICATION_OPTIONS: { value: Classification; label: string }[] = [
+    { value: 'OTC', label: 'Over-the-Counter (OTC)' },
+    { value: 'Rx', label: 'Prescription-only (Rx)' },
+    { value: 'Controlled', label: 'Controlled Substance' },
+];
+
 /** Real medicines row (MedicineController::index). */
 interface Medicine {
     id: string;
@@ -18,6 +27,8 @@ interface Medicine {
     category: string;
     price: number;
     requires_prescription: boolean;
+    classification?: Classification | null;
+    active_ingredient?: string | null;
     stock_quantity: number;
 }
 
@@ -71,9 +82,9 @@ export default function AdminPharmacy() {
     const [page, setPage] = useState(1);
     const [showMedForm, setShowMedForm] = useState(false);
     const [savingMed, setSavingMed] = useState(false);
-    const [medForm, setMedForm] = useState({ name: '', category: '', price: '', stock: '', requires_prescription: false });
+    const [medForm, setMedForm] = useState({ name: '', category: '', price: '', stock: '', active_ingredient: '', classification: 'OTC' as Classification, requires_prescription: false });
     const [editMed, setEditMed] = useState<Medicine | null>(null);
-    const [editForm, setEditForm] = useState({ name: '', generic_name: '', category: '', price: '', stock: '', requires_prescription: false });
+    const [editForm, setEditForm] = useState({ name: '', generic_name: '', category: '', price: '', stock: '', active_ingredient: '', classification: 'OTC' as Classification, requires_prescription: false });
     const [savingEdit, setSavingEdit] = useState(false);
 
     useEffect(() => {
@@ -129,11 +140,13 @@ export default function AdminPharmacy() {
                 category: medForm.category.trim(),
                 price: Number(medForm.price) || 0,
                 stock: medForm.stock === '' ? 0 : Number(medForm.stock),
-                requires_prescription: medForm.requires_prescription,
+                classification: medForm.classification,
+                active_ingredient: medForm.active_ingredient.trim() || null,
+                requires_prescription: medForm.classification !== 'OTC',
             });
             toast.success('Medicine added to the catalogue.');
             setShowMedForm(false);
-            setMedForm({ name: '', category: '', price: '', stock: '', requires_prescription: false });
+            setMedForm({ name: '', category: '', price: '', stock: '', active_ingredient: '', classification: 'OTC', requires_prescription: false });
             setPage(1);
             setLoading(true);
             api.get<{ data: Medicine[]; meta: Meta }>('/api/medicines?page=1&per_page=15')
@@ -160,6 +173,8 @@ export default function AdminPharmacy() {
             category: m.category,
             price: String(m.price ?? ''),
             stock: String(m.stock_quantity ?? ''),
+            active_ingredient: m.active_ingredient ?? '',
+            classification: (m.classification ?? (m.requires_prescription ? 'Rx' : 'OTC')) as Classification,
             requires_prescription: m.requires_prescription,
         });
     };
@@ -179,7 +194,9 @@ export default function AdminPharmacy() {
                 category: editForm.category.trim(),
                 price: Number(editForm.price) || 0,
                 stock_quantity: editForm.stock === '' ? 0 : Number(editForm.stock),
-                requires_prescription: editForm.requires_prescription,
+                classification: editForm.classification,
+                active_ingredient: editForm.active_ingredient.trim() || null,
+                requires_prescription: editForm.classification !== 'OTC',
             });
             toast.success('Medicine updated.');
             setEditMed(null);
@@ -276,8 +293,23 @@ export default function AdminPharmacy() {
                             <label className="text-sm">Stock
                                 <input type="number" min={0} step={1} value={medForm.stock} onChange={(e) => setMedForm({ ...medForm, stock: e.target.value })}
                                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></label>
+                            <label className="text-sm">Classification
+                                <select value={medForm.classification} onChange={(e) => {
+                                    const classification = e.target.value as Classification;
+                                    setMedForm({ ...medForm, classification, requires_prescription: classification !== 'OTC' });
+                                }}
+                                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700">
+                                    {CLASSIFICATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                </select></label>
+                            <label className="text-sm">Active ingredient
+                                <input maxLength={255} value={medForm.active_ingredient} onChange={(e) => setMedForm({ ...medForm, active_ingredient: e.target.value })}
+                                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></label>
                             <label className="flex items-end gap-2 text-sm">Requires prescription
-                                <input type="checkbox" checked={medForm.requires_prescription} onChange={(e) => setMedForm({ ...medForm, requires_prescription: e.target.checked })}
+                                <input type="checkbox" checked={medForm.requires_prescription} onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    const classification: Classification = checked ? 'Rx' : 'OTC';
+                                    setMedForm({ ...medForm, requires_prescription: checked, classification });
+                                }}
                                     className="mb-2 h-4 w-4" /></label>
                         </div>
                         <button type="submit" disabled={savingMed}
@@ -429,8 +461,16 @@ export default function AdminPharmacy() {
                                 ),
                             },
                             {
-                                key: 'rx', header: 'Prescription',
-                                render: (m) => <>{m.requires_prescription ? 'Required' : 'OTC'}</>,
+                                key: 'classification', header: 'Classification',
+                                render: (m) => {
+                                    const tier = m.classification ?? (m.requires_prescription ? 'Rx' : 'OTC');
+                                    const tone = tier === 'Controlled'
+                                        ? 'bg-red-100 text-red-700'
+                                        : tier === 'Rx'
+                                            ? 'bg-amber-100 text-amber-800'
+                                            : 'bg-green-100 text-green-800';
+                                    return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{tier}</span>;
+                                },
                             },
                             ...(canManageMeds ? [{
                                 key: 'actions', header: 'Actions',
@@ -497,9 +537,25 @@ export default function AdminPharmacy() {
                                     <input type="number" min={0} step={1} data-testid="medicine-edit-stock" value={editForm.stock}
                                         onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
                                         className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></label>
+                                <label className="text-sm">Classification
+                                    <select data-testid="medicine-edit-classification" value={editForm.classification} onChange={(e) => {
+                                        const classification = e.target.value as Classification;
+                                        setEditForm({ ...editForm, classification, requires_prescription: classification !== 'OTC' });
+                                    }}
+                                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700">
+                                        {CLASSIFICATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    </select></label>
+                                <label className="text-sm">Active ingredient
+                                    <input maxLength={255} data-testid="medicine-edit-active-ingredient" value={editForm.active_ingredient}
+                                        onChange={(e) => setEditForm({ ...editForm, active_ingredient: e.target.value })}
+                                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></label>
                                 <label className="flex items-end gap-2 text-sm">Requires prescription
                                     <input type="checkbox" data-testid="medicine-edit-rx" checked={editForm.requires_prescription}
-                                        onChange={(e) => setEditForm({ ...editForm, requires_prescription: e.target.checked })}
+                                        onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            const classification: Classification = checked ? 'Rx' : 'OTC';
+                                            setEditForm({ ...editForm, requires_prescription: checked, classification });
+                                        }}
                                         className="mb-2 h-4 w-4" /></label>
                             </div>
                             <div className="flex justify-end gap-2">

@@ -3,14 +3,33 @@
 namespace Modules\Reviews\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\Reviews\Entities\Review;
-use Modules\Reviews\Services\CourseRatingAggregator;
+use Core\Services\Contracts\BuildingWorkerReviewInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Modules\Hotels\Entities\Hotel;
+use Modules\Hotels\Entities\HotelReservation;
+use Modules\Learn\Entities\Course;
+use Modules\Learn\Entities\Enrollment;
+use Modules\Needs\Entities\NeedRequest;
+use Modules\Needs\Entities\TaskPost;
+use Modules\Orders\Entities\Order;
+use Modules\Products\Entities\Product;
+use Modules\Products\Entities\ProductReview;
+use Modules\Reviews\Entities\Review;
+use Modules\Reviews\Entities\ReviewReport;
+use Modules\Reviews\Entities\ReviewVote;
+use Modules\Reviews\Services\CourseRatingAggregator;
+use Modules\Reviews\Services\ProductRatingAggregator;
 
 class ReviewController extends Controller
 {
-    public function __construct(private CourseRatingAggregator $courseRatings) {}
+    public function __construct(
+        private CourseRatingAggregator $courseRatings,
+        private BuildingWorkerReviewInterface $workerReviews,
+        private ProductRatingAggregator $productRatings,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -49,24 +68,59 @@ class ReviewController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-                'reviewable_type' => 'required|string|in:product,vendor,doctor,hotel,worker,restaurant,course,property,need_request,task_post',
+            'reviewable_type' => 'required|string|in:product,vendor,doctor,hotel,worker,restaurant,course,property,need_request,task_post',
             'reviewable_id' => 'required|uuid',
+            'booking_id' => 'nullable|uuid',
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'nullable|string|max:2000',
         ]);
 
+        $verifiedPurchase = false;
+
+        // Building-service workers: only the booking owner may review, only
+        // once per booking, and only after the visit is completed. The
+        // booking is the transaction that makes the badge trustworthy.
+        if ($validated['reviewable_type'] === 'worker') {
+            $bookingId = $validated['booking_id'] ?? null;
+            if (! $bookingId) {
+                return response()->json(['message' => 'A completed booking is required to review this worker'], 422);
+            }
+
+            $booking = $this->workerReviews->findBooking($bookingId);
+            if (! $booking) {
+                return response()->json(['message' => 'Booking not found'], 404);
+            }
+            if ((string) $booking['user_id'] !== (string) $request->user()->id) {
+                return response()->json(['message' => 'Only the booking owner can review this worker'], 403);
+            }
+            if ($booking['status'] !== 'completed') {
+                return response()->json(['message' => 'You can review once the booking is completed'], 422);
+            }
+            if ((string) $booking['worker_id'] !== (string) $validated['reviewable_id']) {
+                return response()->json(['message' => 'The booking does not belong to this worker'], 422);
+            }
+
+            $already = Review::where('user_id', $request->user()->id)
+                ->where('building_service_booking_id', $booking['id'])
+                ->exists();
+            if ($already) {
+                return response()->json(['message' => 'You already reviewed this booking'], 422);
+            }
+
+            $verifiedPurchase = true;
+        }
+
         // Need requests (spec S14): only the requester may review, only
         // once, and only after the request completed.
-        $verifiedPurchase = false;
         if ($validated['reviewable_type'] === 'need_request') {
-            $need = \Modules\Needs\Entities\NeedRequest::find($validated['reviewable_id']);
-            if (!$need) {
+            $need = NeedRequest::find($validated['reviewable_id']);
+            if (! $need) {
                 return response()->json(['message' => 'Request not found'], 404);
             }
             if ((string) $need->user_id !== (string) $request->user()->id) {
                 return response()->json(['message' => 'Only the requester can review this request'], 403);
             }
-            if ($need->status !== \Modules\Needs\Entities\NeedRequest::STATUS_COMPLETED) {
+            if ($need->status !== NeedRequest::STATUS_COMPLETED) {
                 return response()->json(['message' => 'You can review once the request is completed'], 422);
             }
             $already = Review::where('user_id', $request->user()->id)
@@ -83,14 +137,14 @@ class ReviewController extends Controller
         // Task posts (TODO 17): only the task owner may review, only once,
         // and only after the task completed.
         if ($validated['reviewable_type'] === 'task_post') {
-            $task = \Modules\Needs\Entities\TaskPost::find($validated['reviewable_id']);
-            if (!$task) {
+            $task = TaskPost::find($validated['reviewable_id']);
+            if (! $task) {
                 return response()->json(['message' => 'Task not found'], 404);
             }
             if ((string) $task->created_by !== (string) $request->user()->id) {
                 return response()->json(['message' => 'Only the task owner can review this task'], 403);
             }
-            if ($task->status !== \Modules\Needs\Entities\TaskPost::STATUS_COMPLETED) {
+            if ($task->status !== TaskPost::STATUS_COMPLETED) {
                 return response()->json(['message' => 'You can review once the task is completed'], 422);
             }
             $already = Review::where('user_id', $request->user()->id)
@@ -107,14 +161,14 @@ class ReviewController extends Controller
         // and the course has to exist. Enrollment is the transaction that
         // makes the review trustworthy - it also earns the verified badge.
         if ($validated['reviewable_type'] === 'course') {
-            $course = \Modules\Learn\Entities\Course::find($validated['reviewable_id']);
-            if (!$course) {
+            $course = Course::find($validated['reviewable_id']);
+            if (! $course) {
                 return response()->json(['message' => 'Course not found'], 404);
             }
-            $enrolled = \Modules\Learn\Entities\Enrollment::where('user_id', $request->user()->id)
+            $enrolled = Enrollment::where('user_id', $request->user()->id)
                 ->where('course_id', $course->id)
                 ->exists();
-            if (!$enrolled) {
+            if (! $enrolled) {
                 return response()->json(['message' => 'Only enrolled learners can review this course'], 403);
             }
             $already = Review::where('user_id', $request->user()->id)
@@ -132,8 +186,8 @@ class ReviewController extends Controller
         // stay — guests without an on-platform booking may still review
         // (they simply carry no badge), never the other way around.
         if ($validated['reviewable_type'] === 'hotel') {
-            $hotel = \Modules\Hotels\Entities\Hotel::find($validated['reviewable_id']);
-            if (!$hotel) {
+            $hotel = Hotel::find($validated['reviewable_id']);
+            if (! $hotel) {
                 return response()->json(['message' => 'Hotel not found'], 404);
             }
             $already = Review::where('user_id', $request->user()->id)
@@ -143,11 +197,11 @@ class ReviewController extends Controller
             if ($already) {
                 return response()->json(['message' => 'You already reviewed this hotel'], 422);
             }
-            $verifiedPurchase = \Modules\Hotels\Entities\HotelReservation::where('user_id', $request->user()->id)
+            $verifiedPurchase = HotelReservation::where('user_id', $request->user()->id)
                 ->where('hotel_id', $hotel->id)
                 ->whereIn('status', [
-                    \Modules\Hotels\Entities\HotelReservation::STATUS_CHECKED_OUT,
-                    \Modules\Hotels\Entities\HotelReservation::STATUS_COMPLETED,
+                    HotelReservation::STATUS_CHECKED_OUT,
+                    HotelReservation::STATUS_COMPLETED,
                 ])
                 ->exists();
         }
@@ -156,10 +210,10 @@ class ReviewController extends Controller
         // computed server-side from delivered/completed orders - never
         // trusted from the request payload.
         if ($validated['reviewable_type'] === 'product') {
-            $verifiedPurchase = \Modules\Orders\Entities\Order::where('user_id', $request->user()->id)
+            $verifiedPurchase = Order::where('user_id', $request->user()->id)
                 ->whereIn('status', [
-                    \Modules\Orders\Entities\Order::STATUS_DELIVERED,
-                    \Modules\Orders\Entities\Order::STATUS_COMPLETED,
+                    Order::STATUS_DELIVERED,
+                    Order::STATUS_COMPLETED,
                 ])
                 ->whereHas('items', fn ($q) => $q->where('product_id', $validated['reviewable_id']))
                 ->exists();
@@ -169,8 +223,11 @@ class ReviewController extends Controller
         try {
             // Savepoint: a 23505 race-collapse must not poison an outer
             // transaction (pgsql 25P02) — same pattern as the webhook intake.
-            $review = \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request, $verifiedPurchase) {
+            $review = DB::transaction(function () use ($validated, $request, $verifiedPurchase) {
                 $review = Review::create(array_merge($validated, [
+                    'building_service_booking_id' => $validated['reviewable_type'] === 'worker'
+                        ? ($validated['booking_id'] ?? null)
+                        : null,
                     'user_id' => $request->user()->id,
                     'is_verified_purchase' => $verifiedPurchase,
                     'status' => Review::STATUS_APPROVED,
@@ -180,7 +237,7 @@ class ReviewController extends Controller
 
                 return $review;
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Concurrent double-submit: the unique indexes collapse the race
             // - report the duplicate honestly for the type being reviewed.
             if ((string) ($e->errorInfo[0] ?? '') === '23505') {
@@ -188,6 +245,7 @@ class ReviewController extends Controller
                     'course' => 'You already reviewed this course',
                     'task_post' => 'You already reviewed this task',
                     'hotel' => 'You already reviewed this hotel',
+                    'worker' => 'You already reviewed this booking',
                     default => 'You already reviewed this request',
                 };
 
@@ -199,6 +257,12 @@ class ReviewController extends Controller
 
         if ($review->reviewable_type === 'course') {
             $this->courseRatings->sync($review->reviewable_id);
+        }
+        if ($review->reviewable_type === 'worker') {
+            $this->workerReviews->syncWorkerRating($review->reviewable_id);
+        }
+        if ($review->reviewable_type === 'product') {
+            $this->productRatings->sync($review->reviewable_id);
         }
 
         return response()->json([
@@ -230,15 +294,15 @@ class ReviewController extends Controller
         try {
             // Savepoint: a duplicate report must not poison an outer
             // transaction (pgsql 25P02).
-            $report = \Illuminate\Support\Facades\DB::transaction(function () use ($review, $request, $validated) {
-                return \Modules\Reviews\Entities\ReviewReport::create([
+            $report = DB::transaction(function () use ($review, $request, $validated) {
+                return ReviewReport::create([
                     'review_id' => $review->id,
                     'reporter_id' => $request->user()->id,
                     'reason' => $validated['reason'],
                     'status' => 'open',
                 ]);
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ((string) ($e->errorInfo[0] ?? '') === '23505') {
                 return response()->json(['message' => 'You already reported this review'], 422);
             }
@@ -286,14 +350,14 @@ class ReviewController extends Controller
         $userId = (string) $request->user()->id;
 
         if ($review->reviewable_type === 'need_request') {
-            $need = \Modules\Needs\Entities\NeedRequest::find($review->reviewable_id);
+            $need = NeedRequest::find($review->reviewable_id);
 
             return $need && $need->acceptedOffer
                 && (string) $need->acceptedOffer->provider_id === $userId;
         }
 
         if ($review->reviewable_type === 'task_post') {
-            $task = \Modules\Needs\Entities\TaskPost::with('assignedApplication')->find($review->reviewable_id);
+            $task = TaskPost::with('assignedApplication')->find($review->reviewable_id);
 
             return $task && $task->assignedApplication
                 && (string) $task->assignedApplication->user_id === $userId;
@@ -314,13 +378,13 @@ class ReviewController extends Controller
             return;
         }
 
-        $product = \Modules\Products\Entities\Product::find($review->reviewable_id);
+        $product = Product::find($review->reviewable_id);
 
-        if (!$product) {
+        if (! $product) {
             return;
         }
 
-        $mirror = new \Modules\Products\Entities\ProductReview([
+        $mirror = new ProductReview([
             'product_id' => $product->id,
             'user_id' => $review->user_id,
             'rating' => $review->rating,
@@ -339,9 +403,9 @@ class ReviewController extends Controller
             return;
         }
 
-        $mirror = \Modules\Products\Entities\ProductReview::find($review->id);
+        $mirror = ProductReview::find($review->id);
 
-        if (!$mirror) {
+        if (! $mirror) {
             return;
         }
 
@@ -358,7 +422,7 @@ class ReviewController extends Controller
             return;
         }
 
-        $mirror = \Modules\Products\Entities\ProductReview::find($review->id);
+        $mirror = ProductReview::find($review->id);
 
         if ($mirror) {
             $mirror->delete();
@@ -369,7 +433,7 @@ class ReviewController extends Controller
     {
         $review = Review::find($id);
 
-        if (!$review || $review->user_id !== $request->user()->id) {
+        if (! $review || $review->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Review not found'], 404);
         }
 
@@ -385,6 +449,12 @@ class ReviewController extends Controller
         if ($review->reviewable_type === 'course') {
             $this->courseRatings->sync($review->reviewable_id);
         }
+        if ($review->reviewable_type === 'worker') {
+            $this->workerReviews->syncWorkerRating($review->reviewable_id);
+        }
+        if ($review->reviewable_type === 'product') {
+            $this->productRatings->sync($review->reviewable_id);
+        }
 
         return response()->json([
             'message' => 'Review updated successfully',
@@ -396,16 +466,24 @@ class ReviewController extends Controller
     {
         $review = Review::find($id);
 
-        if (!$review || $review->user_id !== $request->user()->id) {
+        if (! $review || $review->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Review not found'], 404);
         }
         $courseId = $review->reviewable_type === 'course' ? $review->reviewable_id : null;
+        $workerId = $review->reviewable_type === 'worker' ? $review->reviewable_id : null;
+        $productId = $review->reviewable_type === 'product' ? $review->reviewable_id : null;
         $review->delete();
 
         $this->dropProductReview($review);
 
         if ($courseId !== null) {
             $this->courseRatings->sync($courseId);
+        }
+        if ($workerId !== null) {
+            $this->workerReviews->syncWorkerRating($workerId);
+        }
+        if ($productId !== null) {
+            $this->productRatings->sync($productId);
         }
 
         return response()->json(['message' => 'Review deleted']);
@@ -434,17 +512,17 @@ class ReviewController extends Controller
         ]);
 
         $review = Review::find($id);
-        if (!$review) {
+        if (! $review) {
             return response()->json(['message' => 'Review not found'], 404);
         }
 
-        \Modules\Reviews\Entities\ReviewVote::updateOrCreate(
+        ReviewVote::updateOrCreate(
             ['review_id' => $review->id, 'user_id' => $request->user()->id],
             ['is_helpful' => $validated['is_helpful']]
         );
 
         $review->update([
-            'helpful_count' => \Modules\Reviews\Entities\ReviewVote::where('review_id', $review->id)
+            'helpful_count' => ReviewVote::where('review_id', $review->id)
                 ->where('is_helpful', true)
                 ->count(),
         ]);

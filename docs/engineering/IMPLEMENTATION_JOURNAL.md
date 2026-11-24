@@ -3,6 +3,71 @@
 Newest entries first. Each cycle: baseline → plan → change → evidence →
 re-audit → next plan.
 
+## 2026-10-29 — Cycle 023 (Plan 023): transportation vertical — five lanes, quote lifecycle, fleet moderation
+
+### Baseline observed
+- The transport vertical was a single on-demand "ride" flow: `POST /api/rides/request` created one `rides` row, any driver could accept it, the driver confirmed the fare at completion, and the customer saw a static tracker.
+- `needs` had a `transportation` root category with **no children**, so the transportation hub showed no subcategories, no lane listings and no lane requests.
+- The driver console had no fleet: `vehicles` rows existed but a driver could not add, edit or retire one.
+- Nothing in the codebase could quote, let the customer choose between competing prices, or record who changed what.
+- A standalone `Modules/Transportation` had been started and then deleted as a duplicate; `Modules/Rides` **is** the transportation architecture (pre-existing `drivers`/`vehicles`/`rides` tables).
+- The `rides` table had no lane, cargo, quote, event or idempotency columns, and no `quoted` status.
+
+### Plan
+1. Extend the schema in place: fleet moderation columns on `drivers`/`vehicles`; lane (`service_type`, `category_id`), serving vehicle (`assigned_vehicle_id`), cargo, bookkeeping and a `quoted` status on `rides`; a `transport_quotes` table; a `transport_events` audit table.
+2. Build the lifecycle behind one state machine with a row lock: request → quote → accept → start → complete, plus cancel, with a server-owned price and an idempotent create.
+3. Moderate the fleet: only an approved provider may see the open feed, quote or serve; an administrator approves drivers and vehicles.
+4. Seed the five lanes with real listings, requests, images and an approved fleet.
+5. Wire the frontend: lane grid, booking form, quote/accept/decline UI, provider console with fleet CRUD, earnings by lane, tracking with the event trail.
+6. Prove it: feature tests, browser journeys, full regression, architecture and security gates.
+
+### Change
+**Schema** (`2026_10_28_000012` … `000016`): `drivers` gained verification state, bio, home city, service types, earnings and document fields; `vehicles` gained image, capacity, active flag, verification and features; `rides` gained `assigned_vehicle_id`, `service_type`, `category_id`, `notes`, `cargo_weight_kg`, `quantity`, `idempotency_key`, `payment_status`, `cancelled_at`, `cancelled_by`, `scheduled_date`, `quoted_price` and the `quoted` status; `transport_events` and `transport_quotes` were created; `transport_quotes` got soft-delete support (`000016`) because the shared model base uses `SoftDeletes`.
+
+**Backend**
+- `Modules/Rides/Services/TransportPricingService` — the server-owned price: a per-lane rate card (base / per km / per hour / per kg / minimum) with a breakdown.
+- `Modules/Rides/Services/TransportBookingService` — the single state machine (`TRANSITIONS`), `transition()` + `recordEvent()`, `lockForUpdate()`/`withLockedBooking()`, `findByIdempotencyKey()`, `creditDriver()`.
+- `Modules/Rides/Http/Controllers/TransportBookingController` — verticals, pre-booking quote, create (idempotent), index, show, cancel, send-quote, quotes, accept-quote, decline-quote, start, complete.
+- `Modules/Rides/Http/Controllers/TransportAdminController` — driver list/search/filter, driver verification, vehicle moderation, live counters.
+- `Modules/Rides/Http/Controllers/DriverController` — vehicle CRUD that *retires* a vehicle instead of deleting it, with an active-booking guard.
+- `Modules/Rides/Http/Controllers/DriverEarningsController` — earnings that add on-demand rides and transport bookings together, the transport open feed, and the provider's own transport bookings.
+- `Modules/Rides/Http/Controllers/RideController` — the legacy accept/complete/cancel paths now go through the same state machine, so the legacy flow records an event trail too.
+- `Core/Services/Contracts/TransportCategoryInterface` + `Core/Services/TransportCategoryService` — the sanctioned way for the transport module to read the needs category tree (the architecture ratchet forbids a direct `Modules\Needs` reference from `Modules\Rides`).
+- `Modules/Rides/Routes/api.php` — the transport booking, provider and admin routes.
+
+**Frontend**
+- `resources/js/components/shared/VerticalGrid.tsx` — a shared lane grid with live counts (also used by Building Services).
+- `resources/js/pages/transportation/Index.tsx` — lane grid, live lane cards with booking counts, the other transport services, and the customer's own bookings.
+- `resources/js/pages/transportation/CustomRequest.tsx` — the booking form: lane, addresses, cargo weight, item count, vehicle, date, notes, a debounced server price estimate, and a per-form idempotency key.
+- `resources/js/pages/transportation/RideTracking.tsx` — the tracking page now shows the transport lifecycle, the provider quotes with accept/decline, the cancel action and the event trail (and still serves legacy rides).
+- `resources/js/pages/transportation/Driver.tsx` — verification badge, online/offline, fleet CRUD, the open transport feed with the quote dialog, and the provider's own bookings with start/complete.
+- `resources/js/pages/transportation/DriverEarnings.tsx` — combined earnings plus a per-lane transport breakdown.
+
+**Seed data**
+- `TransportationTaxonomyBridgeSeeder` — the five lanes under `transportation`, each with its own request-form schema and its link to the matching `service_categories` lane.
+- `TransportationCatalogueSeeder` — 21 published listings, 10 open requests, 8 approved drivers with their lanes and 8 approved vehicles; idempotent by email / plate / slug / request number.
+
+### Evidence
+- `tests/Feature/Transportation` — **38 passed / 188 assertions** (`TransportBookingFlowTest` 29, `TransportModerationTest` 9).
+- `tests/Feature/Rides` + `tests/Feature/Transport` — **44 passed / 187 assertions** (no regression in the legacy on-demand ride flow).
+- `tests/Feature/Architecture` — **green**; the new module-to-module edge goes through the Core contract, and the Rides table ownership now names the tables the module owns.
+- `tests/Feature/Security` — **80 passed / 391 assertions**; the public price estimate is explicitly allowlisted as side-effect free.
+- Full backend regression, chunked — **~2 390 tests passed / ~9 700 assertions** (Needs 172, Waves 252, Api→Forms 228, Healthcare→Performance 481, Production→Workspace 433, Admin/Reviews/Architecture/Seed/Seo/Pharmacy 503, Building/Transportation/Rides/Transport 101, Security 80, Unit 103).
+- `npm run typecheck` clean; `npm run lint` clean (1 pre-existing warning in `i18n.tsx`); `npm run build` green.
+- `npx playwright test e2e/transportation.spec.ts` — **6 passed** (book → quote → accept → start → complete, and the lane hub, on chromium/mobile/tablet).
+- `npx playwright test e2e/needs-dead-ends.spec.ts` — **9 passed** (the D1 transport quote-request dead end now exercises the new booking endpoint).
+
+### Re-audit
+- **No fabricated data**: every price, rating, count and status in the new screens comes from the server; the provider quote is the only thing that can move a price, and the customer must accept it.
+- **Money**: the vertical never charges the customer. `payment_status` stays `unpaid` and the provider's earnings are a simulated ledger — recorded as `EXT-006` (blocked externally, fails closed).
+- **Module boundaries**: `Modules/Rides` reaches the needs taxonomy only through `Core\Services\Contracts\TransportCategoryInterface`; the ratchet test stays green and no new allowlist entry was added.
+- **Legacy compatibility**: `POST /api/transport/requests` and `POST /api/rides/request` still create an on-demand ride; `RideVehicleSelectionTest` still pins `data.vehicle_id` → driver id, so the serving vehicle is `assigned_vehicle_id`, not `vehicle_id`.
+
+### Next plan
+- Payment/escrow for the transport vertical (blocked externally — needs a gateway and credentials).
+- A customer-facing "cancel with a reason" and a re-book flow that carries the previous booking's lane and cargo details.
+- Provider-side payout statements (the earnings ledger exists; the statement export does not).
+
 ## 2026-10-26 — Cycle 021 (Plan 021): home section improvement — verify completeness
 
 ### Baseline observed

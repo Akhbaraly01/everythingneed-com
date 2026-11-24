@@ -38,6 +38,7 @@ export default function AccountChangePassword() {
             <Head title="Change Password" />
 
             <div className="max-w-lg space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Change Password</h1>
                 
 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { formatDateTime } from '@/lib/utils';
-import { Send, ArrowLeft, MessageSquare } from 'lucide-react';
+import { Send, ArrowLeft, MessageSquare, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 
 interface TicketMessage {
@@ -104,15 +104,15 @@ export default function TicketShow({ ticket }: TicketShowProps) {
                                 return (
                                     <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                                         <div className={`max-w-xl rounded-lg p-4 ${
-                                            isOwn ? 'bg-indigo-50 dark:bg-indigo-900/20' : 'bg-gray-50 dark:bg-gray-700'
+                                            isOwn ? 'bg-teal-600 text-white' : 'bg-gray-50 dark:bg-gray-700'
                                         }`}>
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                                    {msg.sender?.name ?? 'Unknown'}
+                                                    {isOwn ? 'You' : 'Customer Service'}
                                                 </span>
-                                                <span className="text-xs text-gray-400">{formatDateTime(msg.created_at)}</span>
+                                                <span className={`text-xs ${isOwn ? 'text-teal-100' : 'text-gray-400'}`}>{formatDateTime(msg.created_at)}</span>
                                             </div>
-                                            <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{msg.message}</p>
+                                            <p className={`mt-1 whitespace-pre-wrap text-sm ${isOwn ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>{msg.message}</p>
                                         </div>
                                     </div>
                                 );
@@ -125,20 +125,45 @@ export default function TicketShow({ ticket }: TicketShowProps) {
                             <textarea
                                 value={reply}
                                 onChange={(e) => setReply(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        sendReply();
+                                    }
+                                }}
                                 rows={3}
-                                className="block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"
-                                placeholder="Type your reply..."
+                                className="block w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 dark:border-gray-600 dark:bg-gray-700"
+                                placeholder="Type your message..."
                             />
                             <div className="mt-3 flex justify-end">
                                 <button
                                     onClick={sendReply}
                                     disabled={sending || !reply.trim()}
-                                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                                    className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-500 disabled:opacity-50"
                                 >
                                     <Send className="h-4 w-4" />
                                     {sending ? 'Sending...' : 'Send Reply'}
                                 </button>
                             </div>
+                        </div>
+                    )}
+                    {ticket.status === 'closed' && (
+                        <div className="mt-6 border-t border-gray-200 pt-4 text-center dark:border-gray-700">
+                            <p className="mb-3 text-sm text-gray-500">This conversation is closed.</p>
+                            <button
+                                onClick={async () => {
+                                    try {
+                                        await api.patch(`/api/tickets/${ticket.id}/status`, { status: 'open' });
+                                        toast.success('Conversation reopened');
+                                        window.location.reload();
+                                    } catch (e) {
+                                        toast.error(errorMessage(e, 'Could not reopen'));
+                                    }
+                                }}
+                                className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-500"
+                            >
+                                <RotateCcw className="h-4 w-4" /> Reopen Chat
+                            </button>
                         </div>
                     )}
                 </div>

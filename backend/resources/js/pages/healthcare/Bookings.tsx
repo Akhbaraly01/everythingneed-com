@@ -44,6 +44,7 @@ export default function HealthBookings() {
         <AppLayout title="Health Bookings">
             <Head title="Health Bookings" />
             <div className="mx-auto max-w-4xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Health Bookings</h1>
                 <Link href="/healthcare" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline">
                     <ArrowLeft className="h-4 w-4" /> Back to Healthcare
                 </Link>
@@ -78,11 +79,11 @@ export default function HealthBookings() {
 
                     <div className="rounded-lg bg-white p-5 shadow dark:bg-gray-800">
                         <p className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-                            <Home className="h-5 w-5 text-rose-600" /> Home Visits
+                            <Home className="h-5 w-5 text-rose-600" /> Physical at Home
                         </p>
-                        <p className="mt-1 text-sm text-gray-500">A professional comes to your home. Priced per professional, shown before you book.</p>
+                        <p className="mt-1 text-sm text-gray-500">A professional comes to your home at your chosen address. Priced per professional, shown before you book.</p>
                         <div className="mt-3 flex flex-wrap gap-2">
-                            <Link href="/healthcare/bookings/home-visit" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-500">Book a Home Visit</Link>
+                            <Link href="/healthcare/bookings/home-visit" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-500">Book Physical at Home</Link>
                         </div>
                     </div>
 
@@ -100,14 +101,14 @@ export default function HealthBookings() {
                 <div className="rounded-lg bg-white p-5 shadow dark:bg-gray-800">
                     <div className="flex items-center justify-between">
                         <p className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-                            <Pill className="h-5 w-5 text-violet-600" /> Prescriptions & Medicine Delivery
+                            <Pill className="h-5 w-5 text-violet-600" /> Pharmaceutical Services
                         </p>
                         <Link href="/pharmacy/prescription-upload" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
                             <Upload className="h-4 w-4" /> Upload Prescription
                         </Link>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
-                        <Link href="/healthcare/prescriptions" className="text-sm font-medium text-indigo-600 hover:underline">My Prescriptions</Link>
+                        <Link href="/healthcare/pharmaceutical-services" className="text-sm font-medium text-indigo-600 hover:underline">Shop medicines</Link>
                         <span className="text-sm text-gray-300">•</span>
                         <Link href="/healthcare/records" className="text-sm font-medium text-indigo-600 hover:underline">Health Records</Link>
                     </div>

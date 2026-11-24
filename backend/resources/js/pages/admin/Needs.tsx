@@ -241,11 +241,11 @@ export default function AdminNeeds() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tab, statusFilter]);
 
-    const moderate = async (id: string, action: 'reject' | 'expire' | 'refund') => {
-        if (!(await ask({ title: `${action} this request?`, danger: true }))) return;
+    const moderate = async (id: string, action: 'reject' | 'expire' | 'refund' | 'approve' | 'provide') => {
+        if (!(await ask({ title: `${action} this request?`, danger: action === 'reject' }))) return;
         try {
             await api.post(`/api/admin/needs/requests/${id}/moderate`, { action, note: note || undefined });
-            toast.success(`Request ${action}ed.`);
+            toast.success(action === 'provide' ? 'Request assigned for direct provision' : `Request ${action}ed.`);
             setNote('');
             load();
         } catch (e) {
@@ -634,6 +634,12 @@ export default function AdminNeeds() {
                                                         <button onClick={() => moderate(r.id, 'reject')} className={btnDanger}>Reject</button>
                                                         <button onClick={() => moderate(r.id, 'expire')} className={btn}>Expire</button>
                                                         <button onClick={() => moderate(r.id, 'refund')} className={btn}>Refund</button>
+                                                        {r.status === 'pending' && (
+                                                            <>
+                                                                <button onClick={() => moderate(r.id, 'approve')} className={btn}>Approve</button>
+                                                                <button onClick={() => moderate(r.id, 'provide')} className={btn}>Provide</button>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </td>
                                             )}

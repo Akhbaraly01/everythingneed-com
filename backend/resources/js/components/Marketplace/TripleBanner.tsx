@@ -20,7 +20,22 @@ interface BannerItem {
     cta: string;
     link: string;
     gradient: string;
-    icon: 'sparkles' | 'learn' | 'health' | 'package';
+    icon: string;
+    alt_text?: string | null;
+    image_url?: string | null;
+}
+
+/** G17: CMS-owned side banner served through the Home Inertia props. */
+export interface SideBanner {
+    title: string;
+    subtitle?: string | null;
+    cta?: string | null;
+    link: string;
+    position: string;
+    gradient?: string | null;
+    icon?: string | null;
+    alt_text?: string | null;
+    image_url?: string | null;
 }
 
 interface TrendingItem {
@@ -44,7 +59,7 @@ const rightBottomBanners = (t: (key: string) => string): BannerItem[] => [
     { title: t('home.pharmacy'), subtitle: t('floating.pharmacySub'), cta: t('floating.order'), link: '/pharmacy', gradient: 'from-cyan-500 to-blue-600', icon: 'package' },
 ];
 
-function BannerIcon({ icon }: { icon: BannerItem['icon'] }) {
+function BannerIcon({ icon }: { icon: string }) {
     const cls = 'h-3 w-3 text-white';
     switch (icon) {
         case 'learn':
@@ -52,7 +67,11 @@ function BannerIcon({ icon }: { icon: BannerItem['icon'] }) {
         case 'health':
             return <HeartPulse className={cls} />;
         case 'package':
+        case 'gift':
             return <Package className={cls} />;
+        case 'percent':
+        case 'trending':
+            return <TrendingUp className={cls} />;
         case 'sparkles':
         default:
             return <Sparkles className={cls} />;
@@ -65,6 +84,14 @@ function BannerSlide({ item }: { item: BannerItem }) {
             <div
                 className={`relative h-full overflow-hidden rounded-xl bg-gradient-to-br ${item.gradient} p-3 transition-all hover:shadow-lg`}
             >
+                {item.image_url ? (
+                    <Image
+                        src={item.image_url}
+                        alt={item.alt_text || item.title}
+                        className="absolute inset-0 h-full w-full object-cover opacity-30"
+                        loading="lazy"
+                    />
+                ) : null}
                 <div className="absolute inset-0 opacity-10">
                     <div className="absolute -top-4 -right-4 w-16 h-16 rounded-full bg-white/20" />
                     <div className="absolute -bottom-4 -left-4 w-20 h-20 rounded-full bg-white/10" />
@@ -90,13 +117,44 @@ function BannerSlide({ item }: { item: BannerItem }) {
 
 interface TripleBannerProps {
     trending?: TrendingItem[];
+    /** G17: CMS rows for the side_top / side_bottom slots. */
+    banners?: SideBanner[];
 }
 
-export default function TripleBanner({ trending }: TripleBannerProps) {
+export default function TripleBanner({ trending, banners = [] }: TripleBannerProps) {
     const { t } = useLanguage();
     const items = trending ?? [];
-    const topBanners = useMemo(() => rightTopBanners(t), [t]);
-    const bottomBanners = useMemo(() => rightBottomBanners(t), [t]);
+    const fallbackTop = useMemo(() => rightTopBanners(t), [t]);
+    const fallbackBottom = useMemo(() => rightBottomBanners(t), [t]);
+
+    // CMS rows replace the compiled banners slot-by-slot. A slot with no
+    // published rows keeps its fallback so the promo grid is never empty.
+    const cmsBanners: BannerItem[] = banners.map((banner) => ({
+        title: banner.title,
+        subtitle: banner.subtitle ?? '',
+        cta: banner.cta ?? t('floating.view', { defaultValue: 'View' }),
+        link: banner.link,
+        gradient: banner.gradient || 'from-slate-600 to-slate-800',
+        icon: banner.icon || 'sparkles',
+        alt_text: banner.alt_text,
+        image_url: banner.image_url,
+    }));
+    const cmsByPosition = (position: string): BannerItem[] =>
+        banners
+            .map((banner, index) => ({ banner, index }))
+            .filter(({ banner }) => banner.position === position)
+            .map(({ index }) => cmsBanners[index]);
+
+    const topBanners = useMemo(() => {
+        const rows = cmsByPosition('side_top');
+        return rows.length > 0 ? rows : fallbackTop;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [banners, fallbackTop]);
+    const bottomBanners = useMemo(() => {
+        const rows = cmsByPosition('side_bottom');
+        return rows.length > 0 ? rows : fallbackBottom;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [banners, fallbackBottom]);
     const [trendingIndex, setTrendingIndex] = useState(0);
     const [rightTopIndex, setRightTopIndex] = useState(0);
     const [rightBottomIndex, setRightBottomIndex] = useState(0);

@@ -65,8 +65,15 @@ class MessagingService
 
         // Internal notes are agent-side activity; they don't bump the ticket
         // into "replied" for the customer nor fire the customer notification.
+        // The notification is best-effort: the persisted message is the
+        // source of truth, and a downstream notification failure must never
+        // turn a successful reply into a 500.
         if (!$message->is_internal) {
-            \Modules\Messaging\Events\TicketReplied::dispatch($message);
+            try {
+                \Modules\Messaging\Events\TicketReplied::dispatch($message);
+            } catch (\Throwable) {
+                // Notification delivery is best-effort.
+            }
         }
 
         return $message;

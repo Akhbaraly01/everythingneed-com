@@ -31,6 +31,7 @@ export default function PropertyInquiry({ property_id }: { property_id?: string 
             <Head title="Property Inquiry" />
             {!isLoggedIn ? (
                 <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Property Inquiry</h1>
                     
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <Home className="mx-auto h-12 w-12 text-gray-400" />

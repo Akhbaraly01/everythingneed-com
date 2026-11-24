@@ -7,8 +7,8 @@ use Modules\Needs\Entities\NeedRequest;
 use Tests\TestCase;
 
 /**
- * TODO 06 guided request creation: pricing coherence, structured location,
- * timing flags, and invitation-only visibility with real enforcement.
+ * Guided request creation: pricing coherence, structured location, timing
+ * flags, and admin-mediated review before any public visibility.
  */
 class NeedRequestCreationTest extends TestCase
 {
@@ -83,46 +83,36 @@ class NeedRequestCreationTest extends TestCase
         $this->assertEquals('Ikeja', $request->lga);
         $this->assertTrue((bool) $request->is_asap);
         $this->assertEquals('Weekdays after 5pm', $request->preferred_time_window);
-        $this->assertEquals('public', $request->visibility);
+        $this->assertEquals(NeedRequest::VISIBILITY_REVIEW, $request->visibility);
     }
 
-    public function test_invite_only_requires_invitees_and_hides_from_strangers(): void
+    public function test_requests_enter_private_review_until_a_moderator_publishes(): void
     {
         $category = $this->category();
         $owner = $this->actingAsUser();
-        $invited = $this->actingAsUser();
         $stranger = $this->actingAsUser();
 
-        // Invite-only without invitees is refused.
         $this->actingAs($owner, 'sanctum');
-        $this->postJson('/api/need-requests', $this->basePayload($category) + [
-            'pricing_basis' => 'quote',
-            'visibility' => 'invite_only',
-        ])->assertStatus(422);
-
         $created = $this->postJson('/api/need-requests', $this->basePayload($category) + [
             'pricing_basis' => 'quote',
             'visibility' => 'invite_only',
-            'invited_provider_ids' => [$invited->id],
+            'invited_provider_ids' => [$stranger->id],
+            'notes' => 'Private phone 0200000000',
+            'city' => 'Ikeja GRA',
         ])->assertStatus(201);
         $requestId = $created->json('data.id');
 
-        // Stranger: invisible in open scope, detail, and offers.
+        $this->assertEquals(
+            NeedRequest::VISIBILITY_REVIEW,
+            NeedRequest::findOrFail($requestId)->visibility,
+        );
+
         $this->actingAs($stranger, 'sanctum');
         $this->getJson('/api/need-requests?scope=open')->assertOk()->assertJsonMissing(['id' => $requestId]);
         $this->getJson("/api/need-requests/{$requestId}")->assertStatus(403);
         $this->postJson("/api/need-requests/{$requestId}/offers", [
             'price' => 100,
             'message' => 'Let me in.',
-        ])->assertStatus(403);
-
-        // Invited provider: visible everywhere and may offer.
-        $this->actingAs($invited, 'sanctum');
-        $this->getJson('/api/need-requests?scope=open')->assertOk()->assertJsonFragment(['id' => $requestId]);
-        $this->getJson("/api/need-requests/{$requestId}")->assertOk();
-        $this->postJson("/api/need-requests/{$requestId}/offers", [
-            'price' => 100,
-            'message' => 'Happy to help.',
-        ])->assertStatus(201);
+        ])->assertStatus(422);
     }
 }

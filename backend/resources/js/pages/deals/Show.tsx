@@ -3,7 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Calendar, ArrowRight, Heart, Package, Tag } from 'lucide-react';
+import { Calendar, ArrowRight, Heart, Package, Tag, Zap } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { formatPrice } from '@/lib/currency';
 import Image from '@/components/shared/Image';
@@ -28,6 +28,10 @@ interface Deal {
     description?: string | null;
     category_id?: string;
     price: number | string | null;
+    flash_price?: number | string | null;
+    deal_type?: 'standard' | 'flash' | null;
+    starts_at?: string | null;
+    ends_at?: string | null;
     image_url?: string | null;
     is_available: boolean;
     vendor_id?: string | null;
@@ -82,12 +86,17 @@ export default function DealShow({ deal_id }: { deal_id?: string }) {
     if (loading) return <AppLayout title="Deal"><p className="p-12 text-center text-gray-500">Loading...</p></AppLayout>;
     if (!deal) return <AppLayout title="Deal"><p className="p-12 text-center text-red-500">Deal not found</p></AppLayout>;
 
+    const flashActive = deal.deal_type === 'flash'
+        && deal.ends_at != null
+        && new Date(deal.ends_at).getTime() > Date.now();
+
     const vendorHref = deal.vendor?.slug ?? deal.vendor?.id ?? deal.vendor_id;
 
     return (
         <AppLayout title={deal.name}>
             <Head title={deal.name} />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Deal</h1>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     {deal.image_url && (
                         <div className="mb-4 aspect-video overflow-hidden rounded-lg bg-gray-100">
@@ -103,6 +112,11 @@ export default function DealShow({ deal_id }: { deal_id?: string }) {
                         <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${deal.is_available ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>
                             {deal.is_available ? 'Available' : 'Unavailable'}
                         </span>
+                        {flashActive && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                                <Zap className="h-3 w-3" /> Flash sale — final price confirmed by the provider on acceptance
+                            </span>
+                        )}
                     </div>
                     
                     <button
@@ -201,7 +215,12 @@ export default function DealShow({ deal_id }: { deal_id?: string }) {
                         <div className="flex items-center gap-4">
                             <span className="flex items-center gap-1 text-3xl font-bold text-green-600">
                                 <Package className="h-6 w-6" />
-                                {deal.price != null ? formatPrice(Number(deal.price)) : 'Price on request'}
+                                {flashActive && deal.flash_price != null ? (
+                                    <span className="flex items-baseline gap-2">
+                                        <span className="text-rose-600">{formatPrice(Number(deal.flash_price))}</span>
+                                        <span className="text-base font-semibold text-gray-400 line-through">{formatPrice(Number(deal.price))}</span>
+                                    </span>
+                                ) : deal.price != null ? formatPrice(Number(deal.price)) : 'Price on request'}
                             </span>
                         </div>
                     )}

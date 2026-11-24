@@ -118,6 +118,31 @@ class TicketController extends Controller
             $data
         );
 
+        // Broadcast the new message via Reverb for realtime push. A stopped
+        // WebSocket server must never break the ticket reply itself: the
+        // message is already persisted, and clients fall back to polling.
+        //
+        // INTERNAL NOTES ARE NEVER BROADCAST: the ticket channel is the
+        // customer's private channel, so pushing a staff-only note there
+        // would leak it to the customer even though the REST endpoints
+        // correctly filter it out.
+        try {
+            if (! (bool) ($message->is_internal ?? false)) {
+                $isStaff = $this->isStaff($request);
+                \App\Events\TicketMessageSent::dispatch(
+                    ticketId: $id,
+                    messageId: (string) $message->id,
+                    body: $message->message,
+                    senderId: $request->user()->id,
+                    senderLabel: $isStaff ? 'Support Agent' : 'You',
+                    isInternal: false,
+                    sentAt: $message->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                );
+            }
+        } catch (\Throwable) {
+            // Realtime is best-effort; persistence already succeeded.
+        }
+
         return response()->json([
             'message' => 'Reply sent successfully',
             'data' => [
@@ -149,6 +174,69 @@ class TicketController extends Controller
 
         return response()->json([
             'message' => 'Ticket closed successfully',
+        ]);
+    }
+
+    /**
+     * Customer self-service: reopen a closed/resolved ticket so the
+     * conversation can continue. Owner-scoped — no staff permission needed.
+     */
+    public function reopen(Request $request, string $id): JsonResponse
+    {
+        $ticket = \Modules\Messaging\Entities\Ticket::find($id);
+
+        if (!$ticket) {
+            return response()->json(['message' => 'Ticket not found'], 404);
+        }
+
+        if ((string) $ticket->user_id !== (string) $request->user()->id && !$this->canManageTickets($request)) {
+            return response()->json(['message' => 'You do not have access to this ticket'], 403);
+        }
+
+        $from = $ticket->status;
+        $ticket->update(['status' => 'open']);
+
+        $this->messagingService->recordEvent(
+            (string) $ticket->id,
+            (string) $request->user()->id,
+            \Modules\Messaging\Entities\TicketEvent::STATUS_CHANGED,
+            ['from' => $from, 'to' => 'open'],
+        );
+
+        return response()->json([
+            'message' => 'Ticket reopened successfully',
+            'data' => $ticket->fresh(),
+        ]);
+    }
+
+    /**
+     * Customer self-service: mark a ticket as resolved. Owner-scoped.
+     */
+    public function resolve(Request $request, string $id): JsonResponse
+    {
+        $ticket = \Modules\Messaging\Entities\Ticket::find($id);
+
+        if (!$ticket) {
+            return response()->json(['message' => 'Ticket not found'], 404);
+        }
+
+        if ((string) $ticket->user_id !== (string) $request->user()->id && !$this->canManageTickets($request)) {
+            return response()->json(['message' => 'You do not have access to this ticket'], 403);
+        }
+
+        $from = $ticket->status;
+        $ticket->update(['status' => 'resolved']);
+
+        $this->messagingService->recordEvent(
+            (string) $ticket->id,
+            (string) $request->user()->id,
+            \Modules\Messaging\Entities\TicketEvent::STATUS_CHANGED,
+            ['from' => $from, 'to' => 'resolved'],
+        );
+
+        return response()->json([
+            'message' => 'Ticket resolved successfully',
+            'data' => $ticket->fresh(),
         ]);
     }
 
@@ -207,8 +295,8 @@ class TicketController extends Controller
             return response()->json(['message' => 'You do not have access to this ticket'], 403);
         }
 
-        // Owners may only reopen or close their own tickets.
-        if (!$isStaff && !in_array($validated['status'], ['closed', 'open'], true)) {
+        // Owners may only reopen, resolve, or close their own tickets.
+        if (!$isStaff && !in_array($validated['status'], ['closed', 'open', 'resolved'], true)) {
             return response()->json(['message' => 'You may only reopen or close your own ticket'], 403);
         }
 

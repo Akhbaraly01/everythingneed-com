@@ -690,6 +690,60 @@ final class PlaceholderArt
                 imagefilledpolygon($img, $points, $ink);
                 break;
 
+            case 'hammer':
+                // Builder's hammer: head block + angled handle.
+                imagefilledrectangle($img, $cx - (int) ($s * 0.22), $y1 + (int) ($gh * 0.08), $cx + (int) ($s * 0.14), $y1 + (int) ($gh * 0.30), $ink);
+                imagefilledpolygon($img, [
+                    $cx - (int) ($s * 0.26), $y1 + (int) ($gh * 0.08),
+                    $cx - (int) ($s * 0.14), $y1 + (int) ($gh * 0.08),
+                    $cx - (int) ($s * 0.20), $y1 + (int) ($gh * 0.02),
+                    $cx - (int) ($s * 0.32), $y1 + (int) ($gh * 0.02),
+                ], $detail);
+                imagefilledpolygon($img, [
+                    $cx - (int) ($s * 0.02), $y1 + (int) ($gh * 0.28),
+                    $cx + (int) ($s * 0.10), $y1 + (int) ($gh * 0.28),
+                    $cx + (int) ($s * 0.26), $y2,
+                    $cx + (int) ($s * 0.10), $y2,
+                ], $detail);
+                break;
+
+            case 'ruler':
+                // Drafting ruler: long bar with tick marks.
+                imagefilledrectangle($img, $x1, $cy - (int) ($gh * 0.16), $x2, $cy + (int) ($gh * 0.16), $ink);
+                for ($i = 1; $i < 8; $i++) {
+                    $tx = $x1 + (int) (($s * $i) / 8);
+                    $tick = $i % 2 === 0 ? (int) ($gh * 0.13) : (int) ($gh * 0.07);
+                    imagefilledrectangle($img, $tx, $cy - (int) ($gh * 0.16), $tx + 3, $cy - (int) ($gh * 0.16) + $tick, $detail);
+                }
+                break;
+
+            case 'truck':
+                // Delivery truck: cab block + cargo box + two wheels.
+                imagefilledrectangle($img, $x1 + (int) ($s * 0.02), $y1 + (int) ($gh * 0.18), $x2 - (int) ($s * 0.26), $y2 - (int) ($gh * 0.16), $ink);
+                imagefilledpolygon($img, [
+                    $x2 - (int) ($s * 0.26), $y1 + (int) ($gh * 0.18),
+                    $x2, $y1 + (int) ($gh * 0.40),
+                    $x2, $y2 - (int) ($gh * 0.16),
+                    $x2 - (int) ($s * 0.26), $y2 - (int) ($gh * 0.16),
+                ], $ink);
+                imagefilledrectangle($img, $x2 - (int) ($s * 0.23), $y1 + (int) ($gh * 0.26), $x2 - (int) ($s * 0.08), $y1 + (int) ($gh * 0.44), $detail);
+                imagefilledellipse($img, $x1 + (int) ($s * 0.18), $y2 - (int) ($gh * 0.12), (int) ($s * 0.16), (int) ($s * 0.16), $line);
+                imagefilledellipse($img, $x2 - (int) ($s * 0.12), $y2 - (int) ($gh * 0.12), (int) ($s * 0.16), (int) ($s * 0.16), $line);
+                break;
+
+            case 'car':
+                // Passenger car: cabin + body + two wheels.
+                imagefilledpolygon($img, [
+                    $cx - (int) ($s * 0.26), $cy - (int) ($gh * 0.02),
+                    $cx - (int) ($s * 0.17), $y1 + (int) ($gh * 0.12),
+                    $cx + (int) ($s * 0.17), $y1 + (int) ($gh * 0.12),
+                    $cx + (int) ($s * 0.26), $cy - (int) ($gh * 0.02),
+                ], $detail);
+                imagefilledrectangle($img, $x1, $cy - (int) ($gh * 0.04), $x2, $y2 - (int) ($gh * 0.22), $ink);
+                imagefilledellipse($img, $x1 + (int) ($s * 0.22), $y2 - (int) ($gh * 0.18), (int) ($s * 0.15), (int) ($s * 0.15), $line);
+                imagefilledellipse($img, $x2 - (int) ($s * 0.22), $y2 - (int) ($gh * 0.18), (int) ($s * 0.15), (int) ($s * 0.15), $line);
+                break;
+
             case 'wrench':
                 // Open-end wrench on a diagonal: jaw arc + tapered handle.
                 $jr = (int) ($s * 0.18);
@@ -713,6 +767,52 @@ final class PlaceholderArt
                     $x2 - (int) ($s * 0.06), $y1 + (int) ($gh * 0.34),
                     $cx, $y2,
                 ], $ink);
+                break;
+
+            case 'plane':
+                // Side-on airliner: fuselage, swept wings, tail fin and a
+                // cockpit window. Used by the Flight Services vertical so its
+                // generated cards read as aviation rather than a parcel box.
+                $nose = $x2;
+                $tail = $x1;
+                $midY = (int) ($cy + $gh * 0.06);
+                $bodyTop = (int) ($midY - $s * 0.075);
+                $bodyBottom = (int) ($midY + $s * 0.075);
+                // Fuselage (rounded nose).
+                imagefilledrectangle($img, $tail, $bodyTop, $nose - (int) ($s * 0.10), $bodyBottom, $ink);
+                imagefilledellipse($img, $nose - (int) ($s * 0.10), $midY, (int) ($s * 0.20), (int) ($s * 0.15), $ink);
+                // Main swept wings.
+                imagefilledpolygon($img, [
+                    (int) ($cx + $s * 0.10), $bodyTop,
+                    (int) ($cx + $s * 0.26), $bodyTop,
+                    (int) ($cx - $s * 0.02), (int) ($y1 - $s * 0.02),
+                    (int) ($cx - $s * 0.20), (int) ($y1 - $s * 0.02),
+                ], $detail);
+                imagefilledpolygon($img, [
+                    (int) ($cx + $s * 0.10), $bodyBottom,
+                    (int) ($cx + $s * 0.26), $bodyBottom,
+                    (int) ($cx - $s * 0.02), (int) ($y2 + $s * 0.02),
+                    (int) ($cx - $s * 0.20), (int) ($y2 + $s * 0.02),
+                ], $detail);
+                // Tail fin + horizontal stabiliser.
+                imagefilledpolygon($img, [
+                    $tail, $bodyTop,
+                    (int) ($tail + $s * 0.22), $bodyTop,
+                    (int) ($tail + $s * 0.08), (int) ($y1 + $s * 0.02),
+                    $tail, (int) ($y1 + $s * 0.02),
+                ], $detail);
+                imagefilledpolygon($img, [
+                    (int) ($tail + $s * 0.02), $midY,
+                    (int) ($tail + $s * 0.24), $midY,
+                    (int) ($tail + $s * 0.10), (int) ($bodyBottom + $s * 0.10),
+                    (int) ($tail - $s * 0.04), (int) ($bodyBottom + $s * 0.10),
+                ], $detail);
+                // Cockpit windows + a window stripe down the cabin.
+                imagefilledellipse($img, (int) ($nose - $s * 0.14), (int) ($midY - $s * 0.025), (int) ($s * 0.08), (int) ($s * 0.035), $detail);
+                for ($i = 0; $i < 6; $i++) {
+                    $wx = (int) ($tail + $s * (0.30 + $i * 0.095));
+                    imagefilledellipse($img, $wx, (int) ($midY - $s * 0.012), (int) ($s * 0.035), (int) ($s * 0.025), $detail);
+                }
                 break;
 
             default:

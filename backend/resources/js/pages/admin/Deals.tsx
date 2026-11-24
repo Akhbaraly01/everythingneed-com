@@ -6,7 +6,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import DataTable from '@/components/shared/DataTable';
 import SearchInput from '@/components/shared/SearchInput';
 import { useConfirm } from '@/lib/confirm';
-import { Archive, Eye, EyeOff, Radio, Tag } from 'lucide-react';
+import { Archive, Eye, EyeOff, Flame, Radio, Tag } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -18,6 +18,10 @@ interface Deal {
     is_available: boolean;
     status: string;
     created_at: string;
+    // G9: time-limited flash-sale state.
+    deal_type?: string | null;
+    flash_price?: string | null;
+    ends_at?: string | null;
     category?: { name?: string | null } | null;
     owner?: { name?: string | null; email?: string | null } | null;
     vendor?: { store_name?: string | null } | null;
@@ -39,6 +43,13 @@ interface Meta {
 
 const STATUSES = ['all', 'draft', 'submitted', 'approved', 'published', 'rejected', 'suspended', 'archived'];
 
+/** Default flash window: 24 hours from now, as a datetime-local value. */
+const defaultFlashEnd = (): string => {
+    const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 export default function AdminDeals() {
     const ask = useConfirm();
     const { can } = useAuthPermissions();
@@ -56,6 +67,10 @@ export default function AdminDeals() {
     const [reloadToken, setReloadToken] = useState(0);
     const [rejecting, setRejecting] = useState<Deal | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
+    // G9 flash-sale scheduling dialog.
+    const [flashing, setFlashing] = useState<Deal | null>(null);
+    const [flashPrice, setFlashPrice] = useState('');
+    const [flashEndsAt, setFlashEndsAt] = useState(defaultFlashEnd);
 
     const loadStats = useCallback(() => {
         api.get<{ data: DealStats }>('/api/admin/deals/overview')
@@ -117,6 +132,44 @@ export default function AdminDeals() {
             toast.success(live ? 'Deal is live' : 'Deal removed from the storefront');
         } catch (e) {
             toast.error(errorMessage(e, 'Visibility update failed'));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const openFlash = (deal: Deal) => {
+        const regular = Number(deal.price ?? 0);
+        setFlashPrice(regular > 0 ? (regular * 0.8).toFixed(2) : '');
+        setFlashEndsAt(defaultFlashEnd());
+        setFlashing(deal);
+    };
+
+    const scheduleFlash = async () => {
+        if (!flashing) return;
+        setBusy(flashing.id);
+        try {
+            const res = await api.post<{ message?: string }>(
+                `/api/admin/flash-sales/${flashing.id}/schedule`,
+                { flash_price: Number(flashPrice), ends_at: flashEndsAt },
+            );
+            toast.success(res.message ?? 'Flash sale scheduled');
+            setFlashing(null);
+            refresh();
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not schedule the flash sale'));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const cancelFlash = async (deal: Deal) => {
+        setBusy(deal.id);
+        try {
+            const res = await api.post<{ message?: string }>(`/api/admin/flash-sales/${deal.id}/cancel`, {});
+            toast.success(res.message ?? 'Flash sale cancelled');
+            refresh();
+        } catch (e) {
+            toast.error(errorMessage(e, 'Could not cancel the flash sale'));
         } finally {
             setBusy(null);
         }
@@ -185,7 +238,14 @@ export default function AdminDeals() {
                             key: 'deal', header: 'Deal',
                             render: (d: Deal) => (
                                 <>
-                                    <p className="font-medium text-gray-900 dark:text-white">{d.name}</p>
+                                    <p className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-white">
+                                        {d.name}
+                                        {d.deal_type === 'flash' && (
+                                            <span className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                                <Flame className="h-3 w-3" /> Flash
+                                            </span>
+                                        )}
+                                    </p>
                                     <p className="text-xs text-gray-500">{d.vendor?.store_name ?? d.owner?.name ?? 'No owner'}</p>
                                 </>
                             ),
@@ -244,6 +304,17 @@ export default function AdminDeals() {
                                             <button disabled={busy === d.id} onClick={() => void confirmAction(d, 'restore', 'Restore to review')}
                                                 className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 dark:border-gray-600 dark:text-gray-300">Restore</button>
                                         )}
+                                        {d.status === 'published' && d.is_available && (
+                                            d.deal_type === 'flash' ? (
+                                                <button disabled={busy === d.id} onClick={() => void cancelFlash(d)}
+                                                    className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-900">Cancel flash</button>
+                                            ) : (
+                                                <button disabled={busy === d.id} onClick={() => openFlash(d)}
+                                                    className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-700">
+                                                    <Flame className="h-3 w-3" /> Flash sale
+                                                </button>
+                                            )
+                                        )}
                                         {d.status !== 'archived' && (
                                             <button disabled={busy === d.id} onClick={() => void confirmAction(d, 'archive', 'Archive deal', true)}
                                                 className="rounded-lg border border-gray-300 px-2 py-1 text-gray-500 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-700" title="Archive">
@@ -289,6 +360,54 @@ export default function AdminDeals() {
                                 onClick={() => void moderate(rejecting, 'reject', rejectionReason.trim())}
                                 className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-40">
                                 Reject deal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {flashing && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800" role="dialog" aria-modal="true">
+                        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
+                            <Flame className="h-5 w-5 text-rose-600" /> Schedule flash sale
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            “{flashing.name}” · regular price {flashing.price != null ? formatCurrency(Number(flashing.price)) : '—'}
+                        </p>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                Flash price (must be lower)
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={flashPrice}
+                                    onChange={(e) => setFlashPrice(e.target.value)}
+                                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </label>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                Ends at
+                                <input
+                                    type="datetime-local"
+                                    value={flashEndsAt}
+                                    onChange={(e) => setFlashEndsAt(e.target.value)}
+                                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </label>
+                        </div>
+                        <p className="mt-2 text-xs text-gray-500">
+                            The countdown is enforced server-side; expired sales disappear from the homepage automatically.
+                        </p>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button onClick={() => setFlashing(null)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600">Cancel</button>
+                            <button
+                                disabled={!flashPrice || flashPrice === '' || !flashEndsAt || busy === flashing.id}
+                                onClick={() => void scheduleFlash()}
+                                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-40"
+                            >
+                                Schedule sale
                             </button>
                         </div>
                     </div>

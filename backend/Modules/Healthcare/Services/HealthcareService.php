@@ -65,7 +65,7 @@ class HealthcareService
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
-    public function getDoctors(string $specialization = null, int $page = 1, int $perPage = 15, ?string $q = null, ?string $profession = null, ?bool $virtual = null): object
+    public function getDoctors(string $specialization = null, int $page = 1, int $perPage = 15, ?string $q = null, ?string $profession = null, ?bool $virtual = null, ?string $consultationType = null): object
     {
         $query = Doctor::query();
 
@@ -77,8 +77,20 @@ class HealthcareService
             $query->where('profession', $profession);
         }
 
-        if ($virtual) {
+        if ($virtual || in_array($consultationType, ['virtual', 'self_service'], true)) {
             $query->whereNotNull('virtual_fee')->where('virtual_fee', '>', 0);
+        }
+        if ($consultationType === 'in_person') {
+            $query->whereNotNull('consultation_fee')->where('consultation_fee', '>', 0);
+        }
+        if ($consultationType === 'virtual_at_center') {
+            $query->where(function ($fee) {
+                $fee->where('virtual_center_fee', '>', 0)
+                    ->orWhere('virtual_fee', '>', 0);
+            });
+        }
+        if ($consultationType === 'home_visit') {
+            $query->whereNotNull('home_visit_fee')->where('home_visit_fee', '>', 0);
         }
 
         if (is_string($q) && trim($q) !== '') {

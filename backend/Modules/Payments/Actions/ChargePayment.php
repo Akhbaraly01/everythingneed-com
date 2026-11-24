@@ -113,9 +113,14 @@ class ChargePayment
                     'updated_at' => now(),
                 ]);
 
-                \Modules\Orders\Events\OrderStatusUpdated::dispatch(
-                    OrderTracking::where('order_id', $order->id)->orderByDesc('created_at')->first()
-                );
+                try {
+                    \Modules\Orders\Events\OrderStatusUpdated::dispatch(
+                        OrderTracking::where('order_id', $order->id)->orderByDesc('created_at')->first()
+                    );
+                } catch (\Throwable) {
+                    // Realtime push is best-effort: a stopped websocket server
+                    // must never abort a captured payment.
+                }
 
                 try {
                     $this->audit->log([

@@ -52,6 +52,7 @@ export default function ApplicationDetail({ application_id }: DetailProps) {
         <AppLayout title="Application">
             <Head title="Application" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Application</h1>
                 <Link href="/jobs/applications" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← My applications
                 </Link>

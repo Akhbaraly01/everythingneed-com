@@ -3,14 +3,18 @@
 namespace Modules\Reviews\Entities;
 
 use App\Models\Model;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class Review extends Model
 {
     /** Moderation lifecycle (L-B.5). Legacy rows backfill to `approved`. */
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_HIDDEN = 'hidden';
+
     public const STATUS_REJECTED = 'rejected';
 
     public const STATUSES = [
@@ -27,6 +31,7 @@ class Review extends Model
         'user_id',
         'reviewable_type',
         'reviewable_id',
+        'building_service_booking_id',
         'rating',
         'title',
         'comment',
@@ -49,12 +54,12 @@ class Review extends Model
 
     public function user()
     {
-        return $this->belongsTo(\App\Models\User::class);
+        return $this->belongsTo(User::class);
     }
 
     public function moderator()
     {
-        return $this->belongsTo(\App\Models\User::class, 'moderated_by');
+        return $this->belongsTo(User::class, 'moderated_by');
     }
 
     public function reviewable()

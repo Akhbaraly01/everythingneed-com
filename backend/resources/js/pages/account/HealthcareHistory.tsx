@@ -37,10 +37,11 @@ export default function HealthcareHistory() {
         <AppLayout title="Healthcare History">
             <Head title="Healthcare History" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Healthcare History</h1>
                 
                 <div className="flex gap-2">
                     <button onClick={() => setTab('appointments')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'appointments' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Appointments ({tickets.length})</button>
-                    <button onClick={() => setTab('prescriptions')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'prescriptions' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Prescriptions ({consultations.length})</button>
+                    <button onClick={() => setTab('prescriptions')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'prescriptions' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Consultations ({consultations.length})</button>
                 </div>
                 {loading ? <p className="text-gray-500">Loading...</p> : tab === 'appointments' ? (
                     tickets.length === 0 ? (
@@ -58,7 +59,7 @@ export default function HealthcareHistory() {
                     )
                 ) : (
                     consultations.length === 0 ? (
-                        <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800"><Pill className="mx-auto h-12 w-12 text-gray-400" /><p className="mt-4 text-gray-500">No prescriptions yet</p></div>
+                        <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800"><Pill className="mx-auto h-12 w-12 text-gray-400" /><p className="mt-4 text-gray-500">No consultations yet</p></div>
                     ) : (
                         <div className="space-y-3">
                             {consultations.map((c) => (

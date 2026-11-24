@@ -11,6 +11,7 @@ use Inertia\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Admin\Entities\HomePageSection;
+use Modules\Admin\Entities\HomeQuickLink;
 use Modules\BuildingServices\Entities\ServiceWorker;
 use Modules\Categories\Entities\Category;
 use Modules\Checkout\Entities\Cart;
@@ -22,6 +23,7 @@ use Modules\Learn\Entities\Course;
 use Modules\Needs\Entities\NeedItem;
 use Modules\Needs\Entities\TaskPost;
 use Modules\Products\Entities\Product;
+use Modules\Products\Services\TrendingService;
 use Modules\RealEstate\Entities\Property;
 use Modules\Rides\Entities\Flight;
 use Modules\Vendors\Entities\Vendor;
@@ -53,6 +55,59 @@ class HomePageController extends Controller
         return Inertia::render('Home/Index', $this->marketplaceData());
     }
 
+    /**
+     * Home feed continuation (page 2+). Same card shape as the first paint so
+     * InfiniteProductFeed can append without an adapter. Public - the storefront
+     * feed is guest-accessible; only active, approved products are ever served.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function feed(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $perPage = max(4, min(100, (int) $request->query('per_page', $this->productsPerBatch())));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $products = Product::with('vendor:id,store_name')
+            ->where('is_active', true)
+            ->whereNotNull('approved_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page)
+            ->withQueryString()
+            ->through(fn (Product $product) => $this->homeProduct($product));
+
+        return response()->json([
+            'data' => $products->items(),
+            'meta' => [
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Uniform homepage product card payload (shared by first paint and feed).
+     *
+     * @return array<string, mixed>
+     */
+    private function homeProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'price' => (float) $product->price,
+            'originalPrice' => $product->compare_price !== null ? (float) $product->compare_price : null,
+            'rating' => $product->rating !== null ? (float) $product->rating : null,
+            'image' => $product->image_url ?? ($product->images[0] ?? null),
+            'category' => $product->category,
+            'vendor' => $product->vendor->store_name ?? null,
+            'type' => 'product',
+            'link' => "/products/{$product->id}",
+        ];
+    }
+
     public function dashboard(Request $request): Response
     {
         return Inertia::render('Dashboard', $this->marketplaceData());
@@ -73,21 +128,12 @@ class HomePageController extends Controller
 
         $products = Product::with('vendor:id,store_name')
             ->where('is_active', true)
+            ->whereNotNull('approved_at')
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate($perBatch)
             ->withQueryString()
-            ->through(fn (Product $product) => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'price' => (float) $product->price,
-                'originalPrice' => $product->compare_price !== null ? (float) $product->compare_price : null,
-                'rating' => $product->rating !== null ? (float) $product->rating : null,
-                'image' => $product->image_url ?? ($product->images[0] ?? null),
-                'category' => $product->category,
-                'vendor' => $product->vendor->store_name ?? null,
-                'type' => 'product',
-                'link' => "/products/{$product->id}",
-            ]);
+            ->through(fn (Product $product) => $this->homeProduct($product));
 
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')
@@ -98,6 +144,19 @@ class HomePageController extends Controller
             'productsPerBatch' => $perBatch,
             'homeSections' => $this->homeSections(),
             'categories' => $categories,
+            // Phase 16 / G8+G17: admin-owned icon row and side-banner slots.
+            // Empty lists mean "not configured" and the React components fall
+            // back to their compiled defaults; nothing is fabricated.
+            'quickLinks' => $this->quickLinks(),
+            'sideBanners' => $this->sideBanners(),
+            // G3: server-computed trending (views + cart adds + orders over
+            // a rolling 7-day window). Falls back to highest-rated when no
+            // engagement data exists yet. Never a client-side shuffle.
+            'trending' => $this->trendingProducts(),
+            // G2: server-backed recently viewed for authed users. Guests
+            // still get the localStorage trail via the frontend hook; the
+            // server trail syncs once they log in.
+            'recentlyViewed' => $this->recentlyViewedProducts(),
             'learning' => $this->learningCards(),
             'healthcareCards' => $this->healthcareCards(),
             'topExperts' => $this->topExperts(),
@@ -128,11 +187,14 @@ class HomePageController extends Controller
                     ->value('value');
             });
 
-            $size = (int) ($value ?? 20);
+            // Default to 48 so the homepage shows a rich grid of products
+            // immediately (~100 across the first two batches), with "See More"
+            // loading additional pages via InfiniteProductFeed.
+            $size = (int) ($value ?? 48);
 
-            return max(4, min(48, $size));
+            return max(4, min(100, $size));
         } catch (\Throwable) {
-            return 12;
+            return 48;
         }
     }
 
@@ -161,6 +223,135 @@ class HomePageController extends Controller
     }
 
     /**
+     * G8: homepage quick-link icons are admin-owned rows. Missing table
+     * (fresh install mid-migration) or an empty configuration returns an
+     * empty list so the React grid falls back to the vertical catalogue.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function quickLinks(): array
+    {
+        try {
+            return HomeQuickLink::active()->ordered()->limit(12)->get()
+                ->map(fn (HomeQuickLink $link) => [
+                    'slug' => $link->slug,
+                    'title' => $link->title,
+                    'icon' => $link->icon,
+                    'gradient' => $link->gradient,
+                    'href' => $link->href,
+                ])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * G17: the two side-banner slots next to Trending are CMS rows, subject
+     * to the same published/active/schedule rules as the hero carousel.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sideBanners(): array
+    {
+        try {
+            $now = now();
+
+            return DB::table('cms_banners')
+                ->whereIn('position', ['side_top', 'side_bottom'])
+                ->where('is_active', true)
+                ->where('status', 'published')
+                ->whereNull('deleted_at')
+                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now))
+                ->orderBy('position')
+                ->orderBy('sort_order')
+                ->limit(8)
+                ->get([
+                    'title', 'subtitle', 'cta_label', 'link_url', 'position',
+                    'gradient', 'icon', 'alt_text', 'image_url',
+                ])
+                ->map(fn ($row) => [
+                    'title' => (string) $row->title,
+                    'subtitle' => (string) ($row->subtitle ?? ''),
+                    'cta' => (string) ($row->cta_label ?? ''),
+                    'link' => (string) ($row->link_url ?? '/products'),
+                    'position' => (string) $row->position,
+                    'gradient' => (string) ($row->gradient ?? ''),
+                    'icon' => (string) ($row->icon ?? 'sparkles'),
+                    'alt_text' => (string) ($row->alt_text ?? $row->title),
+                    'image_url' => $row->image_url,
+                ])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * G9: only genuinely time-limited, currently-open sales appear. The
+     * countdown end is an absolute ISO-8601 timestamp so the browser does
+     * not depend on the server's timezone or a relative "hours left" value.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function flashDeals(): array
+    {
+        try {
+            return NeedItem::liveFlashSales()
+                ->orderBy('ends_at')
+                ->limit(6)
+                ->get()
+                ->map(fn (NeedItem $deal) => [
+                    'id' => $deal->id,
+                    'title' => $deal->name,
+                    'subtitle' => \Illuminate\Support\Str::limit((string) $deal->description, 80),
+                    'image' => $deal->image_url,
+                    'url' => "/deals/{$deal->id}",
+                    'badge' => 'Flash Sale',
+                    'price' => (float) ($deal->flash_price ?? $deal->price),
+                    'originalPrice' => (float) $deal->price,
+                    'rating' => null,
+                    'endsAt' => $deal->ends_at?->toIso8601String(),
+                ])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * G3: real trending from the TrendingService. Cached for 5 minutes so
+     * the homepage doesn't recompute the aggregate on every visit.
+     */
+    private function trendingProducts(): array
+    {
+        try {
+            return Cache::remember('home_trending', 300, function (): array {
+                return app(TrendingService::class)->homepageTrending(8);
+            });
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * G2: server-backed recently viewed for authed users. Returns an empty
+     * list for guests (the frontend hook still serves them from localStorage).
+     */
+    private function recentlyViewedProducts(): array
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return [];
+        }
+
+        try {
+            return app(TrendingService::class)->recentViews($userId, null, 10);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
      * Home vertical sections payload (spec S8). Every key is always
      * present; a section with no real rows carries an empty list and the
      * frontend hides it - never fabricates placeholder content.
@@ -175,6 +366,7 @@ class HomePageController extends Controller
     private function sections(): array
     {
         return [
+            'flashDeals' => $this->flashDeals(),
             'dailyDeals' => $this->dailyDeals(),
             'featured' => $this->featuredProducts(),
             'deals' => $this->dealCards(),
@@ -196,6 +388,7 @@ class HomePageController extends Controller
     {
         try {
             return Product::where('is_active', true)
+                ->whereNotNull('approved_at')
                 ->whereNotNull('compare_price')
                 ->whereColumn('compare_price', '>', 'price')
                 ->orderByDesc('created_at')
@@ -214,12 +407,21 @@ class HomePageController extends Controller
     private function featuredProducts(): array
     {
         try {
+            // G5: the Super Admin's `products.featured` toggle is decisive.
+            // Pinned products always lead the rail; rating/created_at only
+            // break ties, and remaining slots are filled with top-rated rows
+            // so the rail never looks thin when nothing has been pinned.
             return Product::where('is_active', true)
+                ->whereNotNull('approved_at')
+                ->orderByDesc('featured')
                 ->orderByRaw('COALESCE(rating, 0) DESC')
                 ->orderByDesc('created_at')
                 ->limit(6)
                 ->get()
-                ->map(fn (Product $product) => $this->productCard($product))
+                ->map(fn (Product $product) => $this->productCard(
+                    $product,
+                    (bool) $product->featured ? 'Featured' : null,
+                ))
                 ->all();
         } catch (\Throwable) {
             return [];
@@ -233,6 +435,14 @@ class HomePageController extends Controller
     {
         try {
             return NeedItem::where('is_available', true)
+                ->where('status', 'published')
+                // G9: an expired flash-sale window must not keep promoting
+                // the deal in the evergreen rail either.
+                ->where(function ($q) {
+                    $q->where('deal_type', '!=', NeedItem::DEAL_FLASH)
+                        ->orWhereNull('ends_at')
+                        ->orWhere('ends_at', '>=', now());
+                })
                 ->orderByDesc('created_at')
                 ->limit(6)
                 ->get()
@@ -426,6 +636,7 @@ class HomePageController extends Controller
     {
         try {
             return Product::where('is_active', true)
+                ->whereNotNull('approved_at')
                 ->where('category', 'ilike', '%agric%')
                 ->orderByDesc('created_at')
                 ->limit(6)
@@ -570,7 +781,7 @@ class HomePageController extends Controller
                     'vendor' => null,
                     'type' => 'healthcare',
                     'badge' => 'Doctor',
-                    'link' => "/healthcare/book?doctor={$doctor->id}",
+                    'link' => "/healthcare/doctors/{$doctor->id}/book",
                 ];
             }
         } catch (\Throwable) {
@@ -628,7 +839,7 @@ class HomePageController extends Controller
                     'name' => $doctor->full_name,
                     'role' => $doctor->specialization ?? 'Health Expert',
                     'source' => 'healthcare',
-                    'link' => "/healthcare/book?doctor={$doctor->id}",
+                    'link' => "/healthcare/doctors/{$doctor->id}/book",
                 ];
             }
         } catch (\Throwable) {

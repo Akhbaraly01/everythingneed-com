@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { Button } from '@/components/shared/Button';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCcw, Car } from 'lucide-react';
+import { RefreshCcw, Car, Truck } from 'lucide-react';
 
 interface EarningsData {
     total_earned: number;
@@ -11,10 +11,27 @@ interface EarningsData {
     week: number;
     month: number;
     ride_count: number;
+    transport_count: number;
     average_fare: number;
     currency: string;
-    driver: { full_name: string; total_rides: number; rating?: number | null; vehicle_type?: string | null };
-    recent: { id: string; dropoff_address?: string | null; fare?: string | number | null; distance_km?: string | number | null; completed_at?: string | null }[];
+    driver: {
+        full_name: string;
+        total_rides: number;
+        rating?: number | null;
+        vehicle_type?: string | null;
+        verification_status?: string | null;
+    };
+    recent: {
+        id: string;
+        dropoff_address?: string | null;
+        fare?: string | number | null;
+        distance_km?: string | number | null;
+        completed_at?: string | null;
+    }[];
+    transport: {
+        total_earned: number;
+        by_vertical: { service_type: string; count: number; earned: number }[];
+    };
 }
 
 export default function DriverEarnings() {
@@ -38,18 +55,26 @@ export default function DriverEarnings() {
     return (
         <AppLayout title="Driver Earnings">
             <Head title="Driver Earnings" />
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Driver Earnings</h1>
                 <div className="flex items-center justify-between">
-                    
-                    <Link href="/transportation/ride-booking" className="text-sm text-blue-600 hover:underline">Back to rides</Link>
+                    <Link href="/transportation/ride-booking" className="text-sm text-blue-600 hover:underline">
+                        Back to rides
+                    </Link>
                 </div>
 
                 {loading ? (
                     <p className="text-gray-500">Loading...</p>
                 ) : error ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
-                        <p className="text-red-600 font-medium">{error}</p>
-                        <Button onClick={load} variant="ghost" size="sm" className="mt-4 gap-2" iconLeft={<RefreshCcw className="h-4 w-4" />}>
+                        <p className="font-medium text-red-600">{error}</p>
+                        <Button
+                            onClick={load}
+                            variant="ghost"
+                            size="sm"
+                            className="mt-4 gap-2"
+                            iconLeft={<RefreshCcw className="h-4 w-4" />}
+                        >
                             Retry
                         </Button>
                     </div>
@@ -57,14 +82,20 @@ export default function DriverEarnings() {
                     <>
                         <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                             <p className="text-sm text-gray-500">
-                                {data.driver.full_name} · {data.driver.vehicle_type ?? 'driver'} · {data.driver.rating ? `★ ${data.driver.rating}` : 'New driver'}
+                                {data.driver.full_name} · {data.driver.vehicle_type ?? 'driver'} ·{' '}
+                                {data.driver.rating ? `★ ${data.driver.rating}` : 'New driver'}
                             </p>
                             <p className="mt-2 text-4xl font-bold text-gray-900 dark:text-white">
-                                {money(data.total_earned)} <span className="text-base font-normal text-gray-400">{data.currency}</span>
+                                {money(data.total_earned)}{' '}
+                                <span className="text-base font-normal text-gray-400">{data.currency}</span>
                             </p>
-                            <p className="mt-1 text-sm text-gray-500">Total from {data.ride_count} completed ride(s) · avg {money(data.average_fare)}</p>
+                            <p className="mt-1 text-sm text-gray-500">
+                                {data.ride_count} on-demand ride(s) · {data.transport_count} transport booking(s)
+                                {data.ride_count > 0 ? ` · avg ${money(data.average_fare)}` : ''}
+                            </p>
                             <p className="mt-3 rounded bg-amber-50 p-2 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-                                Earnings are confirmed fares from completed rides. Payouts arrive once ride payments go live.
+                                Earnings are confirmed fares from completed work. Payouts arrive once ride payments go
+                                live.
                             </p>
                         </div>
 
@@ -83,6 +114,36 @@ export default function DriverEarnings() {
                             </div>
                         </div>
 
+                        {/* The transportation vertical's own earnings. */}
+                        <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                            <h2 className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
+                                <Truck className="h-4 w-4" /> Transport earnings
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-500">
+                                {money(data.transport.total_earned)} from {data.transport_count} completed transport
+                                booking(s)
+                            </p>
+                            {data.transport.by_vertical.length === 0 ? (
+                                <p className="mt-3 text-sm text-gray-500">No completed transport bookings yet.</p>
+                            ) : (
+                                <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-700">
+                                    {data.transport.by_vertical.map((row) => (
+                                        <li key={row.service_type} className="flex items-center justify-between py-2 text-sm">
+                                            <span className="font-medium capitalize text-gray-900 dark:text-white">
+                                                {row.service_type.replace(/-/g, ' ')}
+                                            </span>
+                                            <span className="text-gray-500">
+                                                {row.count} booking(s) ·{' '}
+                                                <span className="font-semibold text-gray-900 dark:text-white">
+                                                    {money(row.earned)}
+                                                </span>
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
                         <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                             <h2 className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
                                 <Car className="h-4 w-4" /> Recent rides
@@ -94,7 +155,9 @@ export default function DriverEarnings() {
                                     {data.recent.map((r) => (
                                         <li key={r.id} className="flex items-center justify-between py-2 text-sm">
                                             <div>
-                                                <p className="font-medium text-gray-900 dark:text-white">{r.dropoff_address || 'Ride'}</p>
+                                                <p className="font-medium text-gray-900 dark:text-white">
+                                                    {r.dropoff_address || 'Ride'}
+                                                </p>
                                                 <p className="text-xs text-gray-400">
                                                     {r.completed_at ? new Date(r.completed_at).toLocaleString() : ''}
                                                     {r.distance_km != null && ` · ${Number(r.distance_km)} km`}

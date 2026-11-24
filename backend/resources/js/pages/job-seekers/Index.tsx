@@ -42,6 +42,7 @@ export default function JobSeekersIndex({ workers, categories, filters }: Props)
         <AppLayout title="Job Seekers">
             <Head title="Job Seekers" />
             <div className="mx-auto max-w-7xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Job Seekers</h1>
                 {/* Header */}
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                     <div>

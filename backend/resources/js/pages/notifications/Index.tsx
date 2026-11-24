@@ -128,6 +128,7 @@ export default function NotificationsIndex() {
             <Head title="Notifications" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Notifications</h1>
                 <div className="flex items-center justify-between">
                     <p className="text-sm text-gray-500">
                         {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'All caught up'}

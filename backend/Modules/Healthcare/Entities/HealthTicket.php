@@ -23,11 +23,13 @@ class HealthTicket extends Model
         'slot_capacity',
         'home_address',
         'is_random_assignment',
+        'flow_type',
         'status',
         'payment_status',
         'payment_id',
         'paid_at',
         'images',
+        'metadata',
     ];
 
     protected $casts = [
@@ -39,6 +41,7 @@ class HealthTicket extends Model
         'is_random_assignment' => 'boolean',
         'paid_at' => 'datetime',
         'images' => 'array',
+        'metadata' => 'array',
     ];
 
     const STATUS_PENDING = 'pending';

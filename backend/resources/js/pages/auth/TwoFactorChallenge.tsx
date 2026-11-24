@@ -25,6 +25,7 @@ export default function TwoFactorChallenge() {
         <AuthLayout title="Two-factor authentication" description="Enter the code from your authenticator app">
             <Head title="Verify it's you" />
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Two-factor authentication</h1>
                 <ShieldCheck className="h-6 w-6 text-primary" />
             </div>
             <form onSubmit={submit} className="space-y-4">

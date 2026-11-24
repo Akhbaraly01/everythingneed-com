@@ -250,11 +250,12 @@ class ProviderAvailabilityService
             throw new ValidationException('Please choose a valid appointment time.');
         }
 
-        $slots = $this->slotsForDate($doctor, $date, $consultationType);
+        $type = $this->normalizeConsultationType($consultationType);
+        $slots = $this->slotsForDate($doctor, $date, $type);
         $match = collect($slots)->first(
             fn (array $slot) => $slot['time'] === $time
-                && ($consultationType === null
-                    || $slot['consultation_type'] === $consultationType
+                && ($type === null
+                    || $slot['consultation_type'] === $type
                     || $slot['consultation_type'] === 'all')
         );
 
@@ -619,6 +620,10 @@ class ProviderAvailabilityService
         }
 
         $type = strtolower(trim($type));
+
+        if (in_array($type, ['virtual_at_center', 'self_service'], true)) {
+            return 'virtual';
+        }
 
         return in_array($type, ['in_person', 'virtual', 'home_visit', 'all'], true) ? $type : null;
     }

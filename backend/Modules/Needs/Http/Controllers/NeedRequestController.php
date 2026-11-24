@@ -16,13 +16,15 @@ use Modules\Needs\Entities\NeedOffer;
 use Modules\Needs\Entities\NeedProviderProfile;
 use Modules\Needs\Entities\NeedRequest;
 use Modules\Needs\Entities\NeedRequestEvent;
+use Modules\Needs\Services\CategoryAdminResolver;
 use Modules\Needs\Services\NeedMatcher;
 
 class NeedRequestController extends Controller
 {
     public function __construct(
         private NotificationService $notifications,
-        private NeedMatcher $matcher
+        private NeedMatcher $matcher,
+        private CategoryAdminResolver $categoryAdmins,
     ) {}
 
     /**
@@ -36,19 +38,18 @@ class NeedRequestController extends Controller
         if ($scope === 'open') {
             // Public marketplace of requests seeking offers (spec S13 open states)
             $query->whereIn('status', NeedRequest::OPEN_STATUSES);
-            // Invitation-only rows stay invisible to strangers (TODO 06 §7).
-            $query->where(function ($w) use ($request) {
-                $w->where('visibility', NeedRequest::VISIBILITY_PUBLIC)
-                    ->orWhereJsonContains('invited_provider_ids', (string) $request->user()->id);
-            });
+            $query->visibleTo($request->user()?->id);
 
             if ($request->filled('category_id')) {
-                $query->where('category_id', $request->category_id);
+                // Root verticals roll up: filtering by building-services
+                // returns the requests of every building vertical under it.
+                $rollup = NeedCategory::rollupIdsForId((string) $request->query('category_id'));
+                $query->whereIn('category_id', $rollup !== [] ? $rollup : [(string) $request->query('category_id')]);
             }
 
             if ($request->filled('category_slug')) {
-                $category = NeedCategory::where('slug', $request->category_slug)->first();
-                $query->where('category_id', $category?->id);
+                $rollup = NeedCategory::rollupIdsForSlug((string) $request->query('category_slug'));
+                $query->whereIn('category_id', $rollup !== [] ? $rollup : ['__no_such_category__']);
             }
 
             if ($request->filled('q')) {
@@ -106,7 +107,10 @@ class NeedRequestController extends Controller
                 ->paginate($request->get('per_page', 15));
 
             return response()->json([
-                'data' => $requests->items(),
+                'data' => array_map(
+                    fn ($row) => $this->publicRequestData($row->toArray()),
+                    $requests->items()
+                ),
                 'meta' => [
                     'current_page' => $requests->currentPage(),
                     'last_page' => $requests->lastPage(),
@@ -176,7 +180,7 @@ class NeedRequestController extends Controller
             'city' => 'nullable|string|max:120',
             'is_asap' => 'nullable|boolean',
             'preferred_time_window' => 'nullable|string|max:120',
-            'visibility' => ['nullable', 'string', \Illuminate\Validation\Rule::in([NeedRequest::VISIBILITY_PUBLIC, NeedRequest::VISIBILITY_INVITE_ONLY])],
+            'visibility' => ['nullable', 'string', \Illuminate\Validation\Rule::in([NeedRequest::VISIBILITY_PUBLIC, NeedRequest::VISIBILITY_INVITE_ONLY, NeedRequest::VISIBILITY_REVIEW])],
             'invited_provider_ids' => 'nullable|array|max:50',
             'invited_provider_ids.*' => 'uuid|exists:users,id',
             'client_key' => 'nullable|uuid',
@@ -227,11 +231,11 @@ class NeedRequestController extends Controller
             return response()->json(['message' => 'A range budget needs both ends'], 422);
         }
 
-        // Invitation-only without invitees is just a hidden request: refuse it.
-        $visibility = $validated['visibility'] ?? NeedRequest::VISIBILITY_PUBLIC;
-        if ($visibility === NeedRequest::VISIBILITY_INVITE_ONLY && empty($validated['invited_provider_ids'])) {
-            return response()->json(['message' => 'Invitation-only requests need at least one invited provider'], 422);
-        }
+        // The requester never chooses visibility: every submission enters the
+        // private administrative review queue. Only a moderator may later
+        // publish it to the open marketplace or provide it directly.
+        $validated['visibility'] = NeedRequest::VISIBILITY_REVIEW;
+        $validated['invited_provider_ids'] = null;
 
         // N-22: resolve the chosen tier + extras against the LIVE listing
         // and snapshot the server's copy of the prices. Pairing is strict:
@@ -304,6 +308,17 @@ class NeedRequestController extends Controller
 
         if (! empty($validated['category_id'])) {
             $category = \Modules\Needs\Entities\NeedCategory::find($validated['category_id']);
+
+            // Per-category photo policy: a visual vertical (vehicle damage,
+            // property work, custom furniture...) cannot be quoted without a
+            // picture. Drafts stay editable, so only real submissions check.
+            if (! $isDraft && ($photoError = $this->photoRequiredError($category, $validated['images'] ?? null))) {
+                return response()->json([
+                    'message' => 'A photo is required for this category',
+                    'errors' => ['images' => [$photoError]],
+                ], 422);
+            }
+
             $schema = is_array($category?->form_schema) ? $category->form_schema : [];
 
             if ($schema !== []) {
@@ -353,6 +368,11 @@ class NeedRequestController extends Controller
             });
         } catch (\Core\Exceptions\ValidationException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        // Notify administrators that a new request awaits review (spec §8.2).
+        if (!$isDraft) {
+            $this->notifyAdminsOfNewRequest($needRequest);
         }
 
         return response()->json([
@@ -423,7 +443,7 @@ class NeedRequestController extends Controller
             'delivery_requirements' => 'sometimes|nullable|string|max:5000',
             'notes' => 'sometimes|nullable|string|max:5000',
             'answers' => 'sometimes|nullable|array',
-            'visibility' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in([NeedRequest::VISIBILITY_PUBLIC, NeedRequest::VISIBILITY_INVITE_ONLY])],
+            'visibility' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in([NeedRequest::VISIBILITY_PUBLIC, NeedRequest::VISIBILITY_INVITE_ONLY, NeedRequest::VISIBILITY_REVIEW])],
             'invited_provider_ids' => 'sometimes|nullable|array|max:50',
             'invited_provider_ids.*' => 'uuid|exists:users,id',
         ]);
@@ -452,14 +472,9 @@ class NeedRequestController extends Controller
             }
         }
 
-        if (($validated['visibility'] ?? $needRequest->visibility) === NeedRequest::VISIBILITY_INVITE_ONLY) {
-            $invitees = array_key_exists('invited_provider_ids', $validated)
-                ? $validated['invited_provider_ids']
-                : $needRequest->invited_provider_ids;
-            if (empty($invitees)) {
-                return response()->json(['message' => 'Invitation-only requests need at least one invited provider'], 422);
-            }
-        }
+        // Owner revisions never choose visibility and never bypass review.
+        $validated['visibility'] = NeedRequest::VISIBILITY_REVIEW;
+        $validated['invited_provider_ids'] = null;
 
         $needRequest->update(array_merge($validated, [
             'form_schema_snapshot' => $schema === [] ? $needRequest->form_schema_snapshot : $schema,
@@ -959,6 +974,10 @@ class NeedRequestController extends Controller
         // N-27: applicant availability flags ride the detail payload.
         $data['offers'] = $this->attachApplicantFlags($data['offers'] ?? []);
 
+        if (!$isOwner && !$isAdmin) {
+            $data = $this->publicRequestData($data);
+        }
+
         return response()->json(['data' => $data]);
     }
 
@@ -1409,22 +1428,94 @@ class NeedRequestController extends Controller
                 if ($status !== NeedRequest::STATUS_DRAFT) {
                     return response()->json(['message' => "Only drafts can be submitted ('{$status}')"], 422);
                 }
+                // A draft created before the photo requirement existed must
+                // satisfy it at submit time, not silently bypass it.
+                $photoCategory = $needRequest->category_id
+                    ? \Modules\Needs\Entities\NeedCategory::find($needRequest->category_id)
+                    : null;
+                if ($photoError = $this->photoRequiredError($photoCategory, $needRequest->images)) {
+                    return response()->json([
+                        'message' => 'A photo is required for this category',
+                        'errors' => ['images' => [$photoError]],
+                    ], 422);
+                }
                 $needRequest->update(['status' => NeedRequest::STATUS_PENDING]);
                 $this->record($needRequest, $status, NeedRequest::STATUS_PENDING, 'submit');
+                $this->notifyAdminsOfNewRequest($needRequest);
                 $message = 'Request submitted';
                 break;
 
             case 'publish':
-                if (!$isOwner) {
-                    return response()->json(['message' => 'Only the owner can publish this request'], 403);
+                // Spec §8.2: All customer requests must enter a private administrative
+                // review workflow before becoming publicly visible. Only a moderator
+                // can publish; the owner submits and the administrator approves.
+                if (!$isModerator) {
+                    return response()->json(['message' => 'Only a moderator can publish this request'], 403);
                 }
                 if ($status !== NeedRequest::STATUS_PENDING) {
                     return response()->json(['message' => "Only submitted requests can be published ('{$status}')"], 422);
                 }
-                $needRequest->update(['status' => NeedRequest::STATUS_PUBLISHED]);
+                $needRequest->update([
+                    'status' => NeedRequest::STATUS_PUBLISHED,
+                    'visibility' => NeedRequest::VISIBILITY_PUBLIC,
+                    'approved_by' => $user->id,
+                    'approved_at' => now(),
+                ]);
                 $this->record($needRequest, $status, NeedRequest::STATUS_PUBLISHED, 'publish');
                 $this->notifyMatchedProviders($needRequest);
                 $message = 'Request published';
+                break;
+
+            case 'approve':
+                // Alias for publish with clearer intent for administrative review.
+                if (!$isModerator) {
+                    return response()->json(['message' => 'Only a moderator can approve this request'], 403);
+                }
+                if ($status !== NeedRequest::STATUS_PENDING) {
+                    return response()->json(['message' => "Only submitted requests can be approved ('{$status}')"], 422);
+                }
+                $needRequest->update([
+                    'status' => NeedRequest::STATUS_PUBLISHED,
+                    'visibility' => NeedRequest::VISIBILITY_PUBLIC,
+                    'approved_by' => $user->id,
+                    'approved_at' => now(),
+                    'original_title' => $needRequest->title,
+                    'original_description' => $needRequest->description,
+                ]);
+                $this->record($needRequest, $status, NeedRequest::STATUS_PUBLISHED, 'approve');
+                $this->notifyMatchedProviders($needRequest);
+                $message = 'Request approved and published';
+                break;
+
+            case 'provide':
+                // Administrator chose to source the item directly instead of
+                // publishing it. The requester is notified; personal details
+                // never enter the public marketplace.
+                if (!$isModerator) {
+                    return response()->json(['message' => 'Only a moderator can provide this request'], 403);
+                }
+                if ($status !== NeedRequest::STATUS_PENDING) {
+                    return response()->json(['message' => "Only submitted requests can be provided ('{$status}')"], 422);
+                }
+                $needRequest->update([
+                    'status' => NeedRequest::STATUS_IN_PROGRESS,
+                    'visibility' => NeedRequest::VISIBILITY_REVIEW,
+                    'approved_by' => $user->id,
+                    'approved_at' => now(),
+                ]);
+                $this->record($needRequest, $status, NeedRequest::STATUS_IN_PROGRESS, 'provide');
+                try {
+                    $this->notifications->notify(
+                        (string) $needRequest->user_id,
+                        'Your request is being handled',
+                        "An administrator is now sourcing '{$needRequest->title}'. They will contact you with the outcome.",
+                        'need_request_admin_providing',
+                        $needRequest->id,
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Need provide notification failed: '.$e->getMessage());
+                }
+                $message = 'Request assigned for direct provision';
                 break;
 
             case 'payment':
@@ -1691,6 +1782,27 @@ class NeedRequestController extends Controller
     }
 
     /**
+     * Category-driven photo policy. Returns the error message when a real
+     * submission has no usable image, null otherwise. Empty array entries are
+     * allowed by the validator but do not count as a photo.
+     */
+    private function photoRequiredError(?\Modules\Needs\Entities\NeedCategory $category, mixed $images): ?string
+    {
+        if (! $category || ! $category->requires_image) {
+            return null;
+        }
+
+        $usable = array_filter(
+            (array) $images,
+            fn ($value) => is_string($value) && trim($value) !== '',
+        );
+
+        return $usable === []
+            ? "'{$category->name}' requests need at least one photo so providers can quote accurately"
+            : null;
+    }
+
+    /**
      * Accept either a legacy public URL (already-uploaded requests) or a
      * private path inside the caller's own needs/ scope. Anything else is a
      * forged reference and is refused before persistence.
@@ -1880,6 +1992,64 @@ class NeedRequestController extends Controller
                 ['kind' => 'need_payout'],
             )]);
         }
+    }
+
+    /**
+     * Spec §8.2: Notify administrators that a new request awaits review.
+     */
+    private function notifyAdminsOfNewRequest(NeedRequest $needRequest): void
+    {
+        // Route the request to the responsible category administrator first,
+        // then to the platform-wide review team. Super admins are included in
+        // both layers so nothing can be lost to an unassigned category.
+        try {
+            $categoryAdminIds = collect($this->categoryAdmins->forCategory($needRequest->category))
+                ->pluck('id')
+                ->map(fn ($id) => (string) $id)
+                ->all();
+            $platformIds = \App\Models\User::whereHas('roles', function ($q) {
+                $q->whereIn('name', ['super_admin', 'administrator', 'needs_admin', 'platform_ops', 'category_admin', 'marketplace_admin']);
+            })->pluck('id')->map(fn ($id) => (string) $id)->all();
+            $adminIds = array_values(array_unique([...$categoryAdminIds, ...$platformIds]));
+            $admins = \App\Models\User::whereIn('id', $adminIds)->get();
+
+            foreach ($admins as $admin) {
+                $this->notifications->notify(
+                    (string) $admin->id,
+                    'New need request submitted',
+                    "'{$needRequest->title}' has been submitted and is awaiting your review.",
+                    'need_request_submitted',
+                    $needRequest->id,
+                );
+            }
+        } catch (\Throwable $e) {
+            // Notification failure must not block request submission
+        }
+    }
+
+    /**
+     * Public marketplace payload: only the need itself and its terms.
+     * Requester identity, exact location, notes, attachments and moderation
+     * internals stay with the owner and administrators (admin-mediated P2P).
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function publicRequestData(array $data): array
+    {
+        $private = [
+            'user_id', 'user', 'country', 'state', 'lga', 'city', 'location',
+            'notes', 'attachments', 'images', 'image_sources', 'attachment_sources',
+            'invited_provider_ids', 'client_key', 'approved_by', 'approved_at',
+            'approval_notes', 'original_title', 'original_description',
+            'events', 'timeline', 'payment',
+        ];
+
+        foreach ($private as $key) {
+            unset($data[$key]);
+        }
+
+        return $data;
     }
 
     private function isAdmin(Request $request): bool

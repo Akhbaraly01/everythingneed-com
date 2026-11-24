@@ -1,18 +1,41 @@
 import { Link } from '@inertiajs/react';
-import { Clock } from 'lucide-react';
+import { Clock, Package } from 'lucide-react';
 import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { useLanguage } from '@/lib/use-language';
 import { formatPrice } from '@/lib/currency';
+import Image from '@/components/shared/Image';
 
 /**
  * Recently Viewed rail (compact): tight card, small heading, thumbnail
- * items — a slim strip, not a hero. Source stays localStorage
- * (`recently_viewed_products`), written by the product detail page; the
- * authed `/api/recently-viewed` endpoint is the future server source.
+ * items — a slim strip, not a hero.
+ *
+ * G2: authed users get a server-backed trail (passed from Inertia props).
+ * Guests use localStorage (the hook writes on every product page visit).
+ * The hook also fires a fire-and-forget POST to record server-side views.
  * Empty state renders honest helper copy.
  */
-export default function RecentlyViewedSection() {
-    const { recentlyViewed } = useRecentlyViewed();
+export default function RecentlyViewedSection({
+    serverRecentlyViewed,
+}: {
+    serverRecentlyViewed?: Array<{
+        id: string;
+        name: string;
+        price: number;
+        image?: string | null;
+        category?: string | null;
+        link?: string;
+    }>;
+}) {
+    const { recentlyViewed } = useRecentlyViewed(
+        serverRecentlyViewed?.map((item) => ({
+            id: item.id,
+            name: item.name,
+            image: item.image ?? '',
+            price: item.price,
+            category: item.category ?? undefined,
+            viewedAt: 0,
+        })),
+    );
     const { t } = useLanguage();
 
     return (
@@ -54,14 +77,12 @@ export default function RecentlyViewedSection() {
                         >
                             <div className="overflow-hidden rounded-lg border border-border bg-card transition-all duration-300 hover:scale-[1.03] hover:shadow-lg">
                                 <div className="h-20 bg-muted md:h-24">
-                                    {item.image && (
-                                        <img
-                                            src={item.image}
-                                            alt={item.name}
-                                            className="h-full w-full object-cover"
-                                            loading="lazy"
-                                        />
-                                    )}
+                                    <Image
+                                        src={item.image || null}
+                                        alt={item.name}
+                                        className="h-full w-full object-cover"
+                                        fallbackNode={<Package className="h-8 w-8 text-muted-foreground" />}
+                                    />
                                 </div>
                                 <div className="p-1.5">
                                     <p className="line-clamp-2 min-h-7 text-[11px] font-medium leading-tight">{item.name}</p>

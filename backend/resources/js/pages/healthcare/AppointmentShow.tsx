@@ -25,6 +25,10 @@ interface Appointment {
     appointment_date?: string;
     appointment_time?: string;
     home_address?: string | null;
+    metadata?: {
+        location?: { country?: string; state?: string; city?: string; address?: string };
+        intake?: { condition?: string; answers?: Record<string, string>; notes?: string } | null;
+    } | null;
     status: string;
     payment_status?: string;
     paid_at?: string | null;
@@ -131,12 +135,15 @@ export default function AppointmentShow({ appointment: a, consultation, payment 
     };
 
     const cancellable = ['pending', 'assigned'].includes(a.status);
-    const canJoin = a.consultation_type === 'virtual' && ['assigned', 'in_consultation'].includes(a.status);
+    const canJoin = a.consultation_type === 'virtual'
+        && ['assigned', 'in_consultation'].includes(a.status)
+        && a.payment_status === 'paid';
 
     return (
         <AppLayout title="Appointment details">
             <Head title={`Appointment ${a.ticket_number}`} />
             <div className="mx-auto max-w-2xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Appointment details</h1>
                 <Link href="/healthcare/appointments" className="mb-6 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-rose-600">
                     <ArrowLeft className="h-4 w-4" /> Back to appointments
                 </Link>
@@ -186,6 +193,16 @@ export default function AppointmentShow({ appointment: a, consultation, payment 
                         {a.home_address ? (
                             <Info label="Visit address">{a.home_address}</Info>
                         ) : null}
+                        {a.metadata?.location ? (
+                            <Info label="Location">
+                                {[
+                                    a.metadata.location.address,
+                                    a.metadata.location.city,
+                                    a.metadata.location.state,
+                                    a.metadata.location.country,
+                                ].filter(Boolean).join(', ')}
+                            </Info>
+                        ) : null}
                         <Info label="Booked">{formatDate(a.created_at)}</Info>
                         <Info label="Doctor">
                             {a.doctor
@@ -193,6 +210,24 @@ export default function AppointmentShow({ appointment: a, consultation, payment 
                                 : 'Awaiting assignment'}
                         </Info>
                     </dl>
+
+                    {a.metadata?.intake && (
+                        <div className="mt-4 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-sm dark:border-indigo-900 dark:bg-indigo-900/20">
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                                Intake: {a.metadata.intake.condition || 'Not specified'}
+                            </p>
+                            {a.metadata.intake.answers && Object.keys(a.metadata.intake.answers).length > 0 && (
+                                <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                                    {Object.entries(a.metadata.intake.answers)
+                                        .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
+                                        .join(' · ')}
+                                </p>
+                            )}
+                            {a.metadata.intake.notes && (
+                                <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{a.metadata.intake.notes}</p>
+                            )}
+                        </div>
+                    )}
 
                     {canJoin && !room && (
                         <Button

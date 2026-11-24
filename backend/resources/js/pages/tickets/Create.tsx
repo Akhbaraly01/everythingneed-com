@@ -56,6 +56,7 @@ export default function TicketCreate() {
         <AppLayout title="Create Ticket">
             <Head title="Create Support Ticket" />
             <div className="space-y-6 max-w-2xl">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Create Ticket</h1>
                 <Link href="/account/support" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
                     <ArrowLeft className="h-4 w-4" /> Back to tickets
                 </Link>

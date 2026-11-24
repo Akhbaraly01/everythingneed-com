@@ -56,6 +56,7 @@ export default function AccountDashboard() {
             <Head title="My Account" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Account</h1>
                 
 
                 {loading ? (

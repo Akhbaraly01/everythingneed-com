@@ -68,6 +68,7 @@ export default function VendorDashboard({ vendor, stats, recentOrders }: Props) 
         <AppLayout title="Vendor portal">
             <Head title="Vendor dashboard" />
             <div className="mx-auto max-w-6xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor portal</h1>
                 <VendorTabs />
                 {/* Header */}
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

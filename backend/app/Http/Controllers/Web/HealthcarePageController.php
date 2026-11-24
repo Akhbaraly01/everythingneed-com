@@ -152,6 +152,7 @@ class HealthcarePageController extends Controller
             'rating' => $doctor->rating !== null ? (float) $doctor->rating : null,
             'consultation_fee' => (float) $doctor->consultation_fee,
             'virtual_fee' => $doctor->virtual_fee !== null ? (float) $doctor->virtual_fee : null,
+            'virtual_center_fee' => $doctor->virtual_center_fee !== null ? (float) $doctor->virtual_center_fee : null,
             'home_visit_fee' => $doctor->home_visit_fee !== null ? (float) $doctor->home_visit_fee : null,
             'years_experience' => (int) $doctor->experience_years,
             'is_available' => (bool) $doctor->is_available,

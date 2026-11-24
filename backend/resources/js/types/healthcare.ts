@@ -1,4 +1,4 @@
-export type ConsultationType = 'in_person' | 'virtual' | 'home_visit';
+export type ConsultationType = 'in_person' | 'virtual' | 'home_visit' | 'virtual_at_center' | 'self_service';
 
 export type SlotStatus = 'available' | 'booked' | 'past';
 

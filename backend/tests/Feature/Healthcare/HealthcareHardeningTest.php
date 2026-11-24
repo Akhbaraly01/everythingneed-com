@@ -116,7 +116,11 @@ class HealthcareHardeningTest extends TestCase
         $admin = $this->actingAsAdmin();
         $patient = $this->createUser();
         $doctor = $this->createDoctor();
-        $ticket = $this->createTicket($patient, ['doctor_id' => $doctor->id, 'status' => 'assigned']);
+        $ticket = $this->createTicket($patient, [
+            'doctor_id' => $doctor->id,
+            'status' => 'assigned',
+            'payment_status' => 'paid',
+        ]);
 
         $this->postJson("/api/appointments/{$ticket->id}/start")->assertOk();
 
@@ -127,9 +131,23 @@ class HealthcareHardeningTest extends TestCase
     {
         $this->actingAsAdmin();
         $patient = $this->createUser();
-        $ticket = $this->createTicket($patient, ['status' => 'pending']);
+        $ticket = $this->createTicket($patient, ['status' => 'pending', 'payment_status' => 'paid']);
 
         $this->postJson("/api/appointments/{$ticket->id}/start")->assertStatus(422);
+    }
+
+    public function test_unpaid_consultation_cannot_start(): void
+    {
+        $this->actingAsAdmin();
+        $patient = $this->createUser();
+        $doctor = $this->createDoctor();
+        $ticket = $this->createTicket($patient, [
+            'doctor_id' => $doctor->id,
+            'status' => 'assigned',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->postJson("/api/appointments/{$ticket->id}/start")->assertStatus(402);
     }
 
     public function test_patient_cannot_complete_consultation(): void

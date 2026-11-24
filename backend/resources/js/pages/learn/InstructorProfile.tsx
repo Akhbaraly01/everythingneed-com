@@ -77,6 +77,7 @@ export default function InstructorProfile({ instructor_id, seo }: { instructor_i
             <Head title={seo?.title ?? instructor.full_name} />
             <SeoMeta seo={seo} />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Instructor</h1>
                 <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
                     <div className="flex items-center gap-6">
                         <div className="h-20 w-20 overflow-hidden rounded-full bg-blue-100 flex items-center justify-center">

@@ -3,6 +3,40 @@
 Only recorded here after a command was actually run. Each entry states scope,
 isolation, and limitations. Timezone: local workstation, 2026-10-25.
 
+## 2026-10-29 (cycle 023 — transportation vertical: five lanes, quote lifecycle, fleet moderation)
+
+Isolation: PostgreSQL `everythingneed_test_building` (`$env:DB_DATABASE='everythingneed_test_building'`),
+`--configuration phpunit.xml` so the run uses the isolated database. The shared
+`everythingneed` database was never reset — it was only migrated forward and
+re-seeded with the idempotent transportation catalogue seeder.
+
+| Command | Scope | Result |
+|---|---|---|
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Transportation` | New vertical: server-owned price, idempotent create, quote/accept/decline, start/complete, cancel, event trail, access control, fleet CRUD, driver + vehicle moderation, admin counters | **38 passed / 188 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Rides tests/Feature/Transport` | Regression on the legacy on-demand ride flow after the `RideController`/`DriverController`/`DriverEarningsController` rewrite | **44 passed / 187 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Architecture` | Module ownership + cross-module dependency ratchet (the new Rides→Needs edge goes through a Core contract) | **clean** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Security` | Route authorization coverage (the public price estimate is allowlisted as side-effect free), audit chain, object-level authz, PII, signed events/attachments | **80 passed / 391 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/BuildingServices tests/Feature/Transportation tests/Feature/Rides tests/Feature/Transport` | Both verticals end to end together | **101 passed / 632 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Needs` | Needs domain regression (taxonomy roll-up) | **172 passed / 949 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/WaveA … tests/Feature/WaveU` | Wave regression suites | **252 passed / 2 255 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Api … tests/Feature/Forms` | Api, Authentication, Bills, Bookings, Brands, Categories, Checkout, Database, Delivery, Engagement, Events, Experts, Food, Forms | **228 passed / 897 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Healthcare … tests/Feature/Performance` | Healthcare, Hotels, Inventory, Jobs, JobSeekers, Journeys, Learn, Localization, Messaging, Notifications, Orders, Payments, Performance | **481 passed / 2 454 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Production … tests/Feature/Workspace tests/Feature/Analytics` | Production, Products, RealEstate, Search, Services, Settings, Subscriptions, Upload, Users, Vendors, Wallet, Web, Workspace, Analytics | **433 passed / 1 970 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Feature/Admin tests/Feature/Reviews tests/Feature/Architecture tests/Feature/Seed tests/Feature/Seo tests/Feature/Pharmacy` | Admin consoles, reviews, architecture, seeders, SEO, pharmacy | **503 passed / 5 153 assertions** |
+| `php artisan test --configuration phpunit.xml --compact tests/Unit` | Unit suites | **103 passed / 512 assertions**, 2 deprecated |
+| `npm run typecheck` | Entire frontend | clean |
+| `npm run lint` | Entire frontend | clean (0 errors; 1 pre-existing warning in `i18n.tsx`) |
+| `vendor\bin\pint` on the new files only | New PHP files (transport entities, services, controllers, the Core contract, the seeder, the new tests) | **fixed** — the repository baseline is not Pint-clean, so only files authored in this cycle were formatted |
+| `npm run build` | Vite production build | green (51.87s) |
+| `npx playwright test e2e/transportation.spec.ts` | Transport journey (customer books → provider quotes → customer accepts → provider starts and completes) and the lane hub, on chromium/mobile/tablet against the seeded dev DB and a local `php artisan serve` | **6 passed** (2.7m) |
+| `npx playwright test e2e/needs-dead-ends.spec.ts` | The D1 transport quote-request dead end, rewritten against the new booking endpoint | **9 passed** (2.7m) |
+
+Limitations
+- The full suite does not fit one command inside the 30-minute tool timeout, so it was run in the chunks listed above. Every test directory under `tests/Feature` and `tests/Unit` is covered by one of those chunks.
+- `Pint --test` reports the pre-existing repository baseline as unformatted (hundreds of untouched files). Pint is not part of the CI gate (`backend.yml` runs PHPUnit, ESLint, tsc and the Vite build), so only the files authored in this cycle were formatted rather than reformatting the repository.
+- The transport vertical takes no customer payment: there is no authorize/hold/capture gateway or credential in this environment. `payment_status` stays `unpaid` and the provider's earnings are a simulated ledger. Recorded as `EXT-006`; the vertical fails closed.
+- The REA MCP server could not be started from the workspace directory (`npx` resolves its own helper scripts against the working directory and the package is not installed there). The package was installed globally as `rea-agents@6.8.0`; the MCP registration itself is the user's to fix.
+
 ## 2026-10-26 (cycle 016 — driver open-request feed: resolve RIDE-002)
 
 | Command | Scope | Result |

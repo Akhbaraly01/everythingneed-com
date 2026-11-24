@@ -45,6 +45,7 @@ class BookLabTest
                     'price' => $test->price,
                     'status' => LabBooking::STATUS_PENDING,
                     'notes' => $data['notes'] ?? null,
+                    'metadata' => $this->locationMetadata($data),
                 ]);
             } catch (QueryException $e) {
                 if ((string) ($e->errorInfo[0] ?? '') === '23505') {
@@ -59,5 +60,30 @@ class BookLabTest
     private function generateBookingNumber(): string
     {
         return 'LB-' . strtoupper(Str::random(8));
+    }
+
+    /**
+     * Build the booking metadata payload: the patient's selected
+     * country/state/city plus the free-text address or landmark.
+     */
+    private function locationMetadata(array $data): ?array
+    {
+        $country = $data['country'] ?? null;
+        $state = $data['state'] ?? null;
+        $city = $data['city'] ?? null;
+        $address = $data['address'] ?? null;
+
+        if (! $country && ! $state && ! $city && ! $address) {
+            return null;
+        }
+
+        return [
+            'location' => [
+                'country' => $country,
+                'state' => $state,
+                'city' => $city,
+                'address' => $address,
+            ],
+        ];
     }
 }

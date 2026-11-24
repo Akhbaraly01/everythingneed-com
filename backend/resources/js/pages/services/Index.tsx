@@ -122,6 +122,7 @@ export default function ServicesIndex({ categories, services, filters, activeCat
         <AppLayout title="Services">
             <Head title="Services" />
             <div className="mx-auto max-w-6xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Services</h1>
                 <div className="mb-8 rounded-2xl bg-gradient-to-r from-indigo-700 to-blue-600 p-8 text-white">
                     <div className="flex items-center gap-3">
                         <Sparkles className="h-9 w-9" />

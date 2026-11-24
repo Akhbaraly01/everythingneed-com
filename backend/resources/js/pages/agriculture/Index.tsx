@@ -32,6 +32,7 @@ export default function AgricultureIndex({ products, filters }: Props) {
         <AppLayout title="Agriculture">
             <Head title="Agriculture" />
             <div className="mx-auto max-w-6xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Agriculture</h1>
                 {/* Hero */}
                 <div className="mb-8 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-8 text-white">
                     <div className="flex items-center gap-3">
@@ -102,6 +103,13 @@ export default function AgricultureIndex({ products, filters }: Props) {
                         )}
                     </div>
                 )}
+
+                <div className="mt-8 rounded-lg border border-green-200 bg-green-50 p-6 text-center dark:border-green-800 dark:bg-green-900/20">
+                    <p className="text-sm text-gray-600 dark:text-gray-300">Looking for specific agricultural products or services?</p>
+                    <Link href="/needs/request?category=agriculture" className="mt-2 inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-500">
+                        Request Your Need
+                    </Link>
+                </div>
             </div>
         </AppLayout>
     );

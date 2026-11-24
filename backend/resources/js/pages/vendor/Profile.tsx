@@ -60,6 +60,7 @@ export default function VendorProfile() {
         <AppLayout title="Vendor profile">
             <Head title="Vendor profile" />
             <div className="mx-auto max-w-3xl space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor profile</h1>
                 <VendorTabs />
 
                 {loading ? (

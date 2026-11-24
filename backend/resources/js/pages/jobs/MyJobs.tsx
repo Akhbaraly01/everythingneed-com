@@ -32,6 +32,7 @@ export default function MyJobs() {
         <AppLayout title="My Jobs">
             <Head title="My Jobs" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Jobs</h1>
                 <div className="flex items-center justify-between">
                     
                     <div className="flex items-center gap-3">

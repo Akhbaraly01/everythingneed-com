@@ -80,6 +80,7 @@ class ModuleDependencyTest extends TestCase
         'Modules/Reviews/Http/Controllers/ReviewController.php' => ['Modules\Hotels\Entities', 'Modules\Learn\Entities', 'Modules\Needs\Entities', 'Modules\Orders\Entities', 'Modules\Products\Entities'],
         'Modules/Reviews/Services/ProductReviewFeed.php' => ['Modules\Products\Entities'],
         'Modules/Rides/Http/Controllers/FlightController.php' => ['Modules\Bookings\Entities'],
+        'Modules/Rides/Http/Controllers/FlightOrderController.php' => ['Modules\Bookings\Entities'],
         'Modules/Services/Http/Controllers/AdminServiceController.php' => ['Modules\Payments\Services'],
         'Modules/Services/Http/Controllers/ServiceCatalogController.php' => ['Modules\Payments\Services'],
         'Modules/Upload/Http/Controllers/UploadController.php' => ['Modules\Admin\Entities'],

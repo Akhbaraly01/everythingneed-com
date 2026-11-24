@@ -192,6 +192,12 @@ export function setGoogleLanguage(code: string, source = 'en', force = false): v
     pending = code;
     setGoogtrans(code);
 
+    // Lazy-load: the widget script is only fetched once a non-source
+    // language is actually selected. English sessions never touch
+    // translate.google.com (no request, no CSP/console noise), and a
+    // cold selection waits for the script via the pending/retry path.
+    loadGoogleWidget(source);
+
     if (!applyPending(force)) {
         retryApply();
     }

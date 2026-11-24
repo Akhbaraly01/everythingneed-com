@@ -16,6 +16,7 @@ interface PharmacyOrder {
     shipping_address?: string;
     tracking_number?: string;
     created_at: string;
+    prescriptionCode?: string;
 }
 
 export default function PharmacyOrderTracking() {
@@ -31,19 +32,34 @@ export default function PharmacyOrderTracking() {
             .then((res) => {
                 const o = res.data ?? {};
                 const items = Array.isArray(o.items) ? o.items as Array<Record<string, unknown>> : [];
+                const prescription = o.prescription as
+                    | { code?: string; items?: Array<Record<string, unknown>> }
+                    | undefined;
+                const requestedItems = Array.isArray(prescription?.items) ? prescription.items : [];
                 setOrder({
                     id: String(o.id ?? ''),
                     reference: String(o.order_number ?? o.id ?? ''),
                     status: String(o.status ?? 'pending'),
                     total: Number(o.total_amount ?? 0),
-                    items: items.map((it) => ({
-                        name: String(it.name ?? 'Medicine'),
-                        quantity: Number(it.quantity ?? 1),
-                        unit_price: Number(it.unit_price ?? 0),
-                    })),
+                    items:
+                        items.length > 0
+                            ? items.map((it) => {
+                                  const medicine = it.medicine as { name?: string } | undefined;
+                                  return {
+                                      name: String(it.name ?? medicine?.name ?? 'Medicine'),
+                                      quantity: Number(it.quantity ?? 1),
+                                      unit_price: Number(it.unit_price ?? 0),
+                                  };
+                              })
+                            : requestedItems.map((it) => ({
+                                  name: String(it.name ?? 'Medicine'),
+                                  quantity: Number(it.quantity ?? 1),
+                                  unit_price: 0,
+                              })),
                     shipping_address: o.delivery_address != null ? String(o.delivery_address) : undefined,
                     tracking_number: o.tracking_number != null ? String(o.tracking_number) : undefined,
                     created_at: String(o.created_at ?? ''),
+                    prescriptionCode: prescription?.code,
                 });
             })
             .catch(() => setOrder(null))
@@ -90,6 +106,12 @@ export default function PharmacyOrderTracking() {
                                     : 'bg-blue-100 text-blue-800'
                                 }`}>{order.status}</span>
                             </div>
+                            {order.prescriptionCode && (
+                                <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                                    Request {order.prescriptionCode} - the pharmacy will confirm availability and pricing
+                                    before payment.
+                                </p>
+                            )}
                             {order.status === 'pending' && (
                                 <button
                                     onClick={() => setConfirmCancel(true)}

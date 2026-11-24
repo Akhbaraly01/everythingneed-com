@@ -178,6 +178,7 @@ export default function CheckoutPage({ paymentMode = 'sandbox' }: CheckoutProps)
             <Head title="Checkout" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Checkout</h1>
                 {/* Progress steps */}
                 <div className="flex items-center justify-center gap-4 text-sm">
                     {(['details', 'payment', 'done'] as const).map((s, i) => (

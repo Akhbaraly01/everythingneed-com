@@ -3,14 +3,15 @@ import { usePage } from '@inertiajs/react';
 import { Gift, Send } from 'lucide-react';
 import MarketplaceLayout from '@/layouts/MarketplaceLayout';
 import BannerSlider from '@/components/Marketplace/BannerSlider';
-import CategoryGrid from '@/components/Marketplace/CategoryGrid';
+import CategoryGrid, { type QuickLinkOption } from '@/components/Marketplace/CategoryGrid';
 import NeedCarousel from '@/components/Marketplace/NeedCarousel';
-import TripleBanner from '@/components/Marketplace/TripleBanner';
+import TripleBanner, { type SideBanner } from '@/components/Marketplace/TripleBanner';
 import SearchTabs, { type ContentTab } from '@/components/Marketplace/SearchTabs';
 import type { MarketplaceProduct } from '@/components/Marketplace/ProductCard';
 import ExpertsShowcase from '@/components/experts/ExpertsShowcase';
 import RecentlyViewedSection from '@/components/home/RecentlyViewedSection';
 import SectionRail from '@/components/home/SectionRail';
+import FlashSaleRail, { type FlashDealItem } from '@/components/home/FlashSaleRail';
 import InfiniteProductFeed from '@/components/home/InfiniteProductFeed';
 import PromoCard from '@/components/home/PromoCard';
 import SeoMeta, { type LearnSeo } from '@/components/learn/SeoMeta';
@@ -27,6 +28,8 @@ interface TopExpert {
 }
 
 export interface HomeSections {
+    /** G9: time-limited offers with an absolute server-side end time. */
+    flashDeals?: FlashDealItem[];
     dailyDeals?: HomeSectionItem[];
     featured?: HomeSectionItem[];
     deals?: HomeSectionItem[];
@@ -49,7 +52,7 @@ export interface HomeSectionConfig {
     order?: number;
 }
 
-interface HomeProps {
+export interface HomeProps {
     products?: {
         data: MarketplaceProduct[];
         current_page?: number;
@@ -61,6 +64,21 @@ interface HomeProps {
     /** Admin-ordered active sections; empty on a fresh DB (fallback order). */
     homeSections?: HomeSectionConfig[];
     categories?: { id: string | number; name: string; slug?: string; icon?: string | null }[];
+    /** G8: admin-owned quick-link icons. */
+    quickLinks?: QuickLinkOption[];
+    /** G17: CMS rows for the two side-banner slots. */
+    sideBanners?: SideBanner[];
+    /** G3: server-computed trending products (views + cart + orders). */
+    trending?: MarketplaceProduct[];
+    /** G2: server-backed recently viewed trail for authed users. */
+    recentlyViewed?: Array<{
+        id: string;
+        name: string;
+        price: number;
+        image?: string | null;
+        category?: string | null;
+        link?: string;
+    }>;
     learning?: MarketplaceProduct[];
     healthcareCards?: MarketplaceProduct[];
     topExperts?: TopExpert[];
@@ -71,6 +89,7 @@ interface HomeProps {
 
 /** Fallback scroll order (mirrors HomePageSectionsSeeder) when unseeded. */
 const FALLBACK_ORDER = [
+    'flash-deals',
     'featured',
     'deals',
     'services',
@@ -103,6 +122,10 @@ export default function HomeIndex({
     productsPerBatch = 12,
     homeSections = [],
     categories = [],
+    quickLinks = [],
+    sideBanners = [],
+    trending: serverTrending,
+    recentlyViewed: serverRecentlyViewed,
     learning = [],
     healthcareCards = [],
     topExperts = [],
@@ -145,20 +168,24 @@ export default function HomeIndex({
         [realProducts, learning, healthcareCards],
     );
 
-    // Promotional blocks rotate per browser session: the page keeps the
-    // same content but stops looking identical on every visit.
+    // G3: trending is server-computed (views + cart adds + orders over a
+    // rolling 7-day window). Falls back to a client-side sort of the first
+    // batch only when the server didn't send trending data (e.g. during
+    // tests or a cache miss).
     const rotationSeed = useMemo(() => pageSeed(), []);
-    const trending = useMemo(
-        () =>
-            rotate(
-                [...spotlight]
-                    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-                    .slice(0, 8),
-                rotationSeed,
-                1,
-            ),
-        [spotlight, rotationSeed],
-    );
+    const trending = useMemo(() => {
+        if (serverTrending && serverTrending.length > 0) {
+            return serverTrending;
+        }
+        // Fallback: highest-rated from the first batch, deterministically rotated.
+        return rotate(
+            [...spotlight]
+                .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+                .slice(0, 8),
+            rotationSeed,
+            1,
+        );
+    }, [serverTrending, spotlight, rotationSeed]);
 
     const healthcareItems = useMemo(() => healthcareCards.map(toSectionItem), [healthcareCards]);
     const learnItems = useMemo(() => learning.map(toSectionItem), [learning]);
@@ -187,6 +214,8 @@ export default function HomeIndex({
         );
 
         switch (slug) {
+            case 'flash-deals':
+                return <FlashSaleRail key="rail-flash-deals" items={sections.flashDeals} />;
             case 'daily-deals':
                 return rail('home.dailyDeals', sections.dailyDeals, '/products');
             case 'featured':
@@ -196,7 +225,7 @@ export default function HomeIndex({
             case 'deals':
                 return rail('home.deals', sections.deals, '/deals');
             case 'services':
-                return rail('home.services', sections.services, '/tasks');
+                return rail('home.services', sections.services, '/services');
             case 'healthcare':
                 // L-H-5: providers rail named like the e-healthcare vertical.
                 return rail('home.healthcareProviders', healthcareItems, '/healthcare');
@@ -255,9 +284,9 @@ export default function HomeIndex({
                         title={uiValue('home_need_title', 'Need something?')}
                         text={uiValue(
                             'home_need_text',
-                            'Post a request and receive offers from providers across every category.',
+                            'Request Your Need and receive offers from providers across every category.',
                         )}
-                        cta={uiValue('home_need_cta', 'Submit your need')}
+                        cta={uiValue('home_need_cta', 'Request Your Need')}
                         href="/needs/request"
                         icon={Send}
                     />,
@@ -275,6 +304,7 @@ export default function HomeIndex({
                 [
                     <TripleBanner
                         key="trending"
+                        banners={sideBanners}
                         trending={trending.map((p) => ({
                             id: p.id,
                             name: p.name,
@@ -307,20 +337,21 @@ export default function HomeIndex({
                 3,
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [rotationSeed, trending, auth, ui],
+        [rotationSeed, trending, auth, ui, sideBanners],
     );
 
     return (
         <MarketplaceLayout title="Home" cartCount={cartCount}>
             <SeoMeta seo={seo} />
             <div className="min-h-screen pb-6 bg-background">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">EverythingNeed</h1>
                 <div className="container mx-auto px-3 py-4 space-y-5">
                     {/* Sliding banners first - immediately after the fixed header. */}
                     <BannerSlider />
 
                     {/* Category icons: 4 + 4 with SeeMore for the rest. */}
                     <section data-testid="home-section-categories">
-                        <CategoryGrid categories={categories} />
+                        <CategoryGrid categories={categories} quickLinks={quickLinks} />
                     </section>
 
                     {/* Rotating promo slot above the feed (Submit-Your-Need
@@ -356,7 +387,7 @@ export default function HomeIndex({
                     />
 
                     {/* Recently Viewed - highly visible. */}
-                    <RecentlyViewedSection />
+                    <RecentlyViewedSection serverRecentlyViewed={serverRecentlyViewed} />
 
                     {/* Rotating promo slot below the feed (trending banners /
                         Submit-Your-Need carousel / new-user bonus). */}

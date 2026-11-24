@@ -38,12 +38,16 @@ class ModularMonolithTest extends TestCase
         // (requests, offers, tasks, saved items, provider profiles). `users`
         // and `kyc_verifications` are identity reads for provider matching
         // — they stay here until a Core identity contract replaces them.
-        'Needs'            => ['need_categories', 'need_items', 'need_requests', 'need_offers', 'need_saved_items', 'need_provider_profiles', 'need_cost_guides', 'task_applications', 'task_posts', 'users', 'kyc_verifications'],
+        'Needs'            => ['need_categories', 'need_items', 'need_requests', 'need_offers', 'need_saved_items', 'need_provider_profiles', 'need_cost_guides', 'task_applications', 'task_posts', 'users', 'kyc_verifications', 'user_roles'],
         'Orders'           => ['vendor_orders'],
         'Products'         => ['rejected_products'],
         // P0 trust: moderation spans marketplace + expert reviews.
         'Reviews'          => ['expert_reviews'],
-        'Rides'            => ['flights'],
+        // The Rides module owns the fleet and the booking tables it grew
+        // into: flights, the driver/vehicle fleet, the ride rows (both the
+        // on-demand rides and the transportation bookings that reuse them),
+        // their quotes and their event trail.
+        'Rides'            => ['flights', 'drivers', 'vehicles', 'rides', 'transport_quotes', 'transport_events'],
         'Settings'         => ['feature_flags', 'system_settings'],
         'Vendors'          => ['vendor_commissions', 'vendor_withdrawals', 'vendors'],
     ];

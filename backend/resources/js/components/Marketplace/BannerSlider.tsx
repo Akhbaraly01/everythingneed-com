@@ -11,19 +11,26 @@ import {
     ChevronLeft,
     ChevronRight,
 } from 'lucide-react';
+import { useLanguage } from '@/lib/use-language';
+
+type BannerIcon = 'zap' | 'gift' | 'sparkles' | 'percent' | 'trending' | 'star';
 
 interface Campaign {
     id: number | string;
     title: string;
-    subtitle?: string;
-    cta?: string;
+    subtitle: string;
+    cta: string;
     link: string;
     gradient: string;
-    icon: 'zap' | 'gift' | 'sparkles' | 'percent' | 'trending' | 'star';
+    icon: BannerIcon;
     image_url?: string | null;
+    mobile_image_url?: string | null;
+    alt_text?: string | null;
+    image_position?: string | null;
+    background?: string | null;
 }
 
-const GRADIENTS = [
+const DEFAULT_GRADIENTS = [
     'from-orange-500 via-rose-500 to-red-500',
     'from-purple-500 via-pink-500 to-rose-500',
     'from-blue-500 via-indigo-500 to-purple-500',
@@ -32,17 +39,34 @@ const GRADIENTS = [
     'from-yellow-500 via-amber-500 to-orange-500',
 ];
 
-const ICONS: Campaign['icon'][] = ['zap', 'gift', 'sparkles', 'percent', 'trending', 'star'];
+const DEFAULT_ICONS: BannerIcon[] = ['zap', 'gift', 'sparkles', 'percent', 'trending', 'star'];
 
+const OBJECT_POSITION: Record<string, string> = {
+    center: 'center',
+    top: 'center top',
+    bottom: 'center bottom',
+    left: 'left center',
+    right: 'right center',
+};
+
+/** Shape returned by /api/cms/banners/public (all fields are CMS-managed). */
 interface CmsBanner {
     id: number | string;
     title: string;
+    subtitle?: string | null;
+    cta_label?: string | null;
     image_url?: string | null;
+    mobile_image_url?: string | null;
+    alt_text?: string | null;
     link_url?: string | null;
     position?: string;
+    gradient?: string | null;
+    icon?: string | null;
+    image_position?: string | null;
+    background?: string | null;
 }
 
-function CampaignIcon({ icon }: { icon: Campaign['icon'] }) {
+function CampaignIcon({ icon }: { icon: BannerIcon }) {
     const cls = 'h-6 w-6 text-white';
     switch (icon) {
         case 'zap':
@@ -60,7 +84,9 @@ function CampaignIcon({ icon }: { icon: Campaign['icon'] }) {
     }
 }
 
-import { useLanguage } from '@/lib/use-language';
+function isBannerIcon(value: string | null | undefined): value is BannerIcon {
+    return value !== null && value !== undefined && (DEFAULT_ICONS as string[]).includes(value);
+}
 
 export default function BannerSlider() {
     const { t } = useLanguage();
@@ -70,7 +96,9 @@ export default function BannerSlider() {
 
     useEffect(() => {
         let cancelled = false;
-        api.get<{ data: CmsBanner[] | null }>('/api/cms/banners/public')
+        // G17: the hero owns the `homepage` slot only; CMS side banners are
+        // served to TripleBanner through the Home Inertia props.
+        api.get<{ data: CmsBanner[] | null }>('/api/cms/banners/public?position=homepage')
             .then((payload) => {
                 if (cancelled) return;
                 const rows: CmsBanner[] = Array.isArray(payload?.data) ? payload.data : [];
@@ -78,12 +106,21 @@ export default function BannerSlider() {
                     rows.map((b, i) => ({
                         id: b.id,
                         title: b.title,
-                        subtitle: '',
-                        cta: '',
+                        // G4: subtitle/CTA/gradient/icon now come from CMS.
+                        // Fallbacks exist only for legacy rows created before
+                        // the Phase 16 migration.
+                        subtitle: b.subtitle ?? '',
+                        cta: b.cta_label ?? t('floating.view', { defaultValue: 'View' }),
                         link: b.link_url || '/products',
-                        gradient: GRADIENTS[i % GRADIENTS.length],
-                        icon: ICONS[i % ICONS.length],
+                        gradient: b.gradient || DEFAULT_GRADIENTS[i % DEFAULT_GRADIENTS.length],
+                        icon: isBannerIcon(b.icon)
+                            ? b.icon
+                            : DEFAULT_ICONS[i % DEFAULT_ICONS.length],
                         image_url: b.image_url,
+                        mobile_image_url: b.mobile_image_url,
+                        alt_text: b.alt_text,
+                        image_position: b.image_position,
+                        background: b.background,
                     })),
                 );
             })
@@ -93,7 +130,7 @@ export default function BannerSlider() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (!isAutoPlaying || campaigns.length === 0) return;
@@ -121,36 +158,63 @@ export default function BannerSlider() {
         setCurrentIndex((prev) => (prev - 1 + campaigns.length) % campaigns.length);
 
     return (
-        <>
         <div
             data-testid="home-banners"
             className="relative overflow-hidden rounded-xl"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t('banner.carouselAria', { defaultValue: 'Promotional banners' })}
             onMouseEnter={() => setIsAutoPlaying(false)}
             onMouseLeave={() => setIsAutoPlaying(true)}
             onTouchStart={() => setIsAutoPlaying(false)}
             onTouchEnd={() => setIsAutoPlaying(true)}
+            onKeyDown={(event) => {
+                if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    goPrev();
+                } else if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    goNext();
+                }
+            }}
+            tabIndex={0}
         >
             <div
-                className="flex transition-transform duration-500 ease-out"
+                className="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
                 style={{ transform: `translateX(-${currentIndex * 100}%)` }}
             >
-                {campaigns.map((campaign) => (
-                    <Link key={campaign.id} href={campaign.link} className="min-w-full">
+                {campaigns.map((campaign, idx) => (
+                    <Link
+                        key={campaign.id}
+                        href={campaign.link}
+                        className="min-w-full"
+                        aria-label={campaign.alt_text || campaign.title}
+                    >
                         <div
                             className={`relative h-24 md:h-28 overflow-hidden rounded-xl bg-gradient-to-r ${campaign.gradient} p-4`}
+                            style={campaign.background ? { backgroundImage: campaign.background } : undefined}
                         >
                             {campaign.image_url ? (
-                                <img
-                                    src={campaign.image_url}
-                                    alt=""
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                    loading="lazy"
-                                />
+                                <picture>
+                                    {campaign.mobile_image_url ? (
+                                        <source media="(max-width: 640px)" srcSet={campaign.mobile_image_url} />
+                                    ) : null}
+                                    <img
+                                        src={campaign.image_url}
+                                        // G6: descriptive alt text from CMS, with
+                                        // the headline as a guaranteed fallback.
+                                        alt={campaign.alt_text || campaign.title}
+                                        className="absolute inset-0 h-full w-full object-cover"
+                                        style={{
+                                            objectPosition:
+                                                OBJECT_POSITION[campaign.image_position ?? 'center'] ?? 'center',
+                                        }}
+                                        loading={idx === 0 ? 'eager' : 'lazy'}
+                                        fetchPriority={idx === 0 ? 'high' : 'auto'}
+                                    />
+                                </picture>
                             ) : null}
-                            <div className="absolute inset-0 opacity-10">
-                                <div className="absolute -top-4 -right-8 w-24 h-24 rounded-full bg-white/20" />
-                                <div className="absolute -bottom-4 -left-8 w-32 h-32 rounded-full bg-white/10" />
-                            </div>
+                            <div className="absolute inset-0 bg-black/10" aria-hidden="true" />
                             <div className="relative z-10 h-full flex items-center justify-between">
                                 <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-1">
@@ -168,7 +232,7 @@ export default function BannerSlider() {
                                     ) : null}
                                 </div>
                                 <span className="h-8 text-xs px-4 bg-white/20 hover:bg-white/30 text-white border-0 shrink-0 ml-2 inline-flex items-center rounded-md font-medium">
-                                    {campaign.cta || t('floating.view', { defaultValue: 'View' })}
+                                    {campaign.cta}
                                 </span>
                             </div>
                         </div>
@@ -200,6 +264,7 @@ export default function BannerSlider() {
                         type="button"
                         onClick={() => setCurrentIndex(idx)}
                         aria-label={`Go to banner ${idx + 1}`}
+                        aria-current={idx === currentIndex ? 'true' : undefined}
                         className={`h-1.5 rounded-full transition-all ${
                             idx === currentIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/50'
                         }`}
@@ -207,6 +272,5 @@ export default function BannerSlider() {
                 ))}
             </div>
         </div>
-        </>
     );
 }

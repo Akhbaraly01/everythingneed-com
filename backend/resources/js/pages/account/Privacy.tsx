@@ -62,6 +62,7 @@ export default function Privacy() {
         <AppLayout title="Privacy">
             <Head title="Privacy" />
             <div className="mx-auto max-w-2xl space-y-6 px-3 py-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Privacy</h1>
                 <div>
                     
                     <p className="text-sm text-gray-500">Control what others see and how we may contact you.</p>

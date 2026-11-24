@@ -41,6 +41,7 @@ export default function Providers() {
         <AppLayout title="Healthcare Providers">
             <Head title="Healthcare Providers" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Healthcare Providers</h1>
                 
 
                 {loading ? (

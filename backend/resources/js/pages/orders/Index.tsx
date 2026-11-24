@@ -43,6 +43,7 @@ export default function Orders({ orders }: OrdersProps) {
             <Head title="Orders" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Orders</h1>
                 {list.length === 0 ? (
                     <EmptyState
                         icon={<Package className="h-10 w-10 text-gray-300" />}

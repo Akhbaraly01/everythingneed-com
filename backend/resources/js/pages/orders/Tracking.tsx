@@ -48,6 +48,7 @@ export default function OrderTracking({ order_id }: { order_id?: string }) {
         <AppLayout title="Order Tracking">
             <Head title="Order Tracking" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Order Tracking</h1>
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                     
                     <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">

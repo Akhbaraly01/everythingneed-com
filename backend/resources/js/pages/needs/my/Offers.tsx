@@ -105,6 +105,7 @@ export default function MyNeedOffers({ need_id }: { need_id: string }) {
         <AppLayout title="Offers">
             <Head title="Offers" />
             <div className="mx-auto max-w-3xl space-y-6 px-3 py-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Offers</h1>
                 <Link href={`/needs/my-needs/${need_id}`} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
                     <ArrowLeft className="h-4 w-4" /> Back to need
                 </Link>

@@ -1,5 +1,8 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
+import { LocationPicker, type LocationValue } from '@/components/shared/LocationPicker';
+import ConsultationIntake, { EMPTY_INTAKE, type IntakeValue } from '@/components/healthcare/ConsultationIntake';
+import { questionsFor } from '@/lib/healthcareIntake';
 import { api, errorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/currency';
 import { Button } from '@/components/shared/Button';
@@ -48,6 +51,8 @@ export default function HomeVisit() {
     const [selected, setSelected] = useState<Professional | null>(null);
     const [professionFilter, setProfessionFilter] = useState('');
     const [form, setForm] = useState({ symptoms: '', description: '', home_address: '' });
+    const [intake, setIntake] = useState<IntakeValue>(EMPTY_INTAKE);
+    const [location, setLocation] = useState<LocationValue>({});
     const [calendar, setCalendar] = useState<AvailabilityCalendar | null>(null);
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedTime, setSelectedTime] = useState('');
@@ -134,18 +139,33 @@ export default function HomeVisit() {
             toast.error('Please choose an available visit date and time');
             return;
         }
+        if (!intake.condition) {
+            toast.error('Select the main reason for this visit.');
+            return;
+        }
+        const missing = questionsFor(intake.condition)
+            .filter((question) => question.required && !intake.answers[question.key]);
+        if (missing.length > 0) {
+            toast.error(`Answer: ${missing[0].label}`);
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await api.post<{ data: { id: string } }>('/api/appointments', {
                 doctor_id: selected.id,
                 consultation_type: 'home_visit',
-                symptoms: form.symptoms.trim() || 'Home visit request',
-                description: form.description.trim() || undefined,
+                symptoms: intake.condition,
+                description: intake.notes.trim() || form.description.trim() || undefined,
+                intake,
                 home_address: form.home_address.trim(),
+                country: location.country,
+                state: location.state,
+                city: location.city,
+                address: location.address,
                 appointment_date: selectedDate,
                 appointment_time: selectedTime,
             });
-            router.visit(`/healthcare/booking-confirmation?id=${res.data.id}`);
+            router.visit(`/healthcare/appointments/${res.data.id}`);
         } catch (err) {
             toast.error(errorMessage(err, 'Failed to book the home visit'));
             setSelectedTime('');
@@ -160,6 +180,7 @@ export default function HomeVisit() {
         <AppLayout title="Home Visit">
             <Head title="Home Visit" />
             <div className="mx-auto max-w-4xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Home Visit</h1>
                 <Link href="/healthcare/bookings" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline">
                     <ArrowLeft className="h-4 w-4" /> Back to Health Bookings
                 </Link>
@@ -233,27 +254,19 @@ export default function HomeVisit() {
 
                         <div className="space-y-4 rounded-lg bg-white p-6 shadow dark:bg-gray-800">
                             <h2 className="font-semibold text-gray-900 dark:text-white">Visit Details</h2>
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Reason for visit</label>
-                                <input
-                                    required
-                                    value={form.symptoms}
-                                    onChange={(e) => setForm({ ...form, symptoms: e.target.value })}
-                                    className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                    placeholder="Brief description of symptoms or need"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Home address *</label>
-                                <textarea
-                                    required
-                                    value={form.home_address}
-                                    onChange={(e) => setForm({ ...form, home_address: e.target.value })}
-                                    rows={2}
-                                    className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700"
-                                    placeholder="Street, area, city — where should the professional come?"
-                                />
-                            </div>
+                            <ConsultationIntake value={intake} onChange={setIntake} />
+                            <LocationPicker
+                                value={location}
+                                onChange={(next) => {
+                                    setLocation(next);
+                                    setForm((current) => ({
+                                        ...current,
+                                        home_address: [next.address, next.city, next.state, next.country].filter(Boolean).join(', '),
+                                    }));
+                                }}
+                                label="Home address *"
+                                required
+                            />
                             <div>
                                 <div className="mb-2 flex items-center justify-between gap-3">
                                     <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">

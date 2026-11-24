@@ -1,0 +1,698 @@
+[
+  {
+    "page": "/",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed — Products, Services, Learning & Healthcare",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/login",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/register",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/dashboard",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs/request",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs/create",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs/categories",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs/providers",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/needs/cost-guides",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/needs/my-needs",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/doctors",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/labs",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/aid",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/virtual",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/consultations",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/tickets",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/booking-confirmation",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/healthcare/lab-confirmation",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/healthcare/pharmacy",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "EverythingNeed SHOP Dashboard Products Categories Stores Deals Cart Wishlist Compare Products ORDERS Orders Returns "
+  },
+  {
+    "page": "/learn",
+    "user": "customer",
+    "status": 200,
+    "title": "Learn New Skills & Advance Your Career",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/learn/courses",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/learn/categories",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/learn/instructors",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/learn/my-learning",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/learn/certificates",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/learn/feed",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/jobs",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/jobs/my-jobs",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/account",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/account/profile",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/account/addresses",
+    "user": "customer",
+    "status": 200,
+    "title": "Log in - EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/account/bookings",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/account/healthcare-history",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/account/reviews",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/account/notifications",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/settings",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/cart",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/wishlist",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/products",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/pharmacy",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "EverythingNeed SHOP Dashboard Products Categories Stores Deals Cart Wishlist Compare Products ORDERS Orders Returns "
+  },
+  {
+    "page": "/transportation",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/building-services",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/hotels",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/food",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/flights",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/properties",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/agriculture",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/services",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "EverythingNeed SHOP Dashboard Products Categories Stores Deals Cart Wishlist Compare Products ORDERS Orders Returns "
+  },
+  {
+    "page": "/experts",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/job-seekers",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/deals",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/vendor/catalog",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/merchant/cart",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/merchant/orders",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/merchant/profile",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/merchant/quotes",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/merchant/procurement",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/merchant/deliveries",
+    "user": "customer",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/dashboard",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/needs",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/healthcare",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/products",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/orders",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/reviews",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/tickets",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/users",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/returns",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/categories",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/guides",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/cms",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/settings",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/analytics",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/billing",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/disputes",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/notifications",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/wallet",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/deliveries",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/brands",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/newsletter",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/pharmacy",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/building",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": true,
+    "bodySnippet": "Back home everythingneed.com Your one-stop platform for all human needs Sign In Sign Up Email Password Remember me For"
+  },
+  {
+    "page": "/admin/real-estate",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/kyc",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/audit-logs",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  },
+  {
+    "page": "/admin/system-settings",
+    "user": "admin",
+    "status": 200,
+    "title": "EverythingNeed",
+    "hasContent": false,
+    "bodySnippet": ""
+  }
+]

@@ -50,6 +50,8 @@ export interface HomeSectionItem {
     badge?: string | null;
     price?: number | null;
     rating?: number | null;
+    /** Request lifecycle status (Needs active-request rail). */
+    status?: string | null;
 }
 
 /** Spec S13 need-request lifecycle (spec S10/S12/S14 pages). */
@@ -91,6 +93,10 @@ export interface NeedCategory {
     is_active?: boolean;
     form_schema?: NeedCategoryFormField[] | null;
     form_schema_version?: number | null;
+    requires_verified_provider?: boolean;
+    /** When true, submitting a need in this category requires at least one photo. */
+    requires_image?: boolean;
+    children_count?: number;
     children?: NeedCategory[];
 }
 
@@ -196,6 +202,11 @@ export interface Product {
     description?: string;
     category: string;
     subcategory?: string;
+    /** G1 discovery attribute: new | used | refurbished | for_parts. */
+    condition?: string;
+    brand_id?: string | null;
+    featured?: boolean;
+    publication_state?: string;
     price: number;
     compare_price?: number;
     image_url?: string;

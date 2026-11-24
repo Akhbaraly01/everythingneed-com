@@ -4,10 +4,14 @@ namespace Modules\Reviews\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Core\Services\Contracts\AuditServiceInterface;
+use Core\Services\Contracts\BuildingWorkerReviewInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Reviews\Entities\Review;
+use Modules\Reviews\Entities\ReviewReport;
 use Modules\Reviews\Services\CourseRatingAggregator;
+use Modules\Reviews\Services\ProductRatingAggregator;
 
 /**
  * Review moderation (L-B.5): one list endpoint that sees every status, and
@@ -20,6 +24,8 @@ class ReviewModerationController extends Controller
     public function __construct(
         private AuditServiceInterface $audit,
         private CourseRatingAggregator $courseRatings,
+        private BuildingWorkerReviewInterface $workerReviews,
+        private ProductRatingAggregator $productRatings,
     ) {}
 
     /** Every status, newest first - the console needs hidden rows too. */
@@ -34,13 +40,13 @@ class ReviewModerationController extends Controller
 
         $query = Review::with(['user']);
 
-        if (!empty($validated['status'])) {
+        if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
         }
-        if (!empty($validated['reviewable_type'])) {
+        if (! empty($validated['reviewable_type'])) {
             $query->where('reviewable_type', $validated['reviewable_type']);
         }
-        if (!empty($validated['reviewable_id'])) {
+        if (! empty($validated['reviewable_id'])) {
             $query->where('reviewable_id', $validated['reviewable_id']);
         }
 
@@ -67,7 +73,7 @@ class ReviewModerationController extends Controller
         ]);
 
         $review = Review::find($id);
-        if (!$review) {
+        if (! $review) {
             return response()->json(['message' => 'Review not found'], 404);
         }
 
@@ -102,6 +108,12 @@ class ReviewModerationController extends Controller
         if ($review->reviewable_type === 'course') {
             $this->courseRatings->sync($review->reviewable_id);
         }
+        if ($review->reviewable_type === 'worker') {
+            $this->workerReviews->syncWorkerRating($review->reviewable_id);
+        }
+        if ($review->reviewable_type === 'product') {
+            $this->productRatings->sync($review->reviewable_id);
+        }
 
         return response()->json([
             'message' => 'Review '.$validated['status'],
@@ -122,7 +134,7 @@ class ReviewModerationController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $query = \Modules\Reviews\Entities\ReviewReport::with(['review.user:id,name', 'reporter:id,name'])
+        $query = ReviewReport::with(['review.user:id,name', 'reporter:id,name'])
             ->when($validated['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->orderByDesc('created_at');
 
@@ -145,26 +157,35 @@ class ReviewModerationController extends Controller
             'decision' => ['required', 'string', 'in:dismiss,uphold'],
         ]);
 
-        $report = \Modules\Reviews\Entities\ReviewReport::with('review')->find($id);
+        $report = ReviewReport::with('review')->find($id);
         if (! $report) {
             return response()->json(['message' => 'Report not found'], 404);
         }
 
-        if ($report->status !== \Modules\Reviews\Entities\ReviewReport::STATUS_OPEN) {
+        if ($report->status !== ReviewReport::STATUS_OPEN) {
             return response()->json(['message' => 'Report already decided'], 422);
         }
 
         $report->update(['status' => $validated['decision'] === 'dismiss'
-            ? \Modules\Reviews\Entities\ReviewReport::STATUS_DISMISSED
-            : \Modules\Reviews\Entities\ReviewReport::STATUS_REVIEWED]);
+            ? ReviewReport::STATUS_DISMISSED
+            : ReviewReport::STATUS_REVIEWED]);
 
         if ($validated['decision'] === 'uphold' && $report->review) {
             $report->review->update([
                 'status' => Review::STATUS_HIDDEN,
                 'moderated_by' => $request->user()->id,
                 'moderated_at' => now(),
-                'moderation_reason' => 'Upheld report: ' . $report->reason,
+                'moderation_reason' => 'Upheld report: '.$report->reason,
             ]);
+            if ($report->review->reviewable_type === 'worker') {
+                $this->workerReviews->syncWorkerRating($report->review->reviewable_id);
+            }
+            if ($report->review->reviewable_type === 'course') {
+                $this->courseRatings->sync($report->review->reviewable_id);
+            }
+            if ($report->review->reviewable_type === 'product') {
+                $this->productRatings->sync($report->review->reviewable_id);
+            }
         }
 
         try {
@@ -180,7 +201,7 @@ class ReviewModerationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Report ' . $validated['decision'] . 'ed',
+            'message' => 'Report '.$validated['decision'].'ed',
             'data' => $report->fresh(),
         ]);
     }
@@ -196,7 +217,7 @@ class ReviewModerationController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $reviews = \Illuminate\Support\Facades\DB::table('expert_reviews as er')
+        $reviews = DB::table('expert_reviews as er')
             ->leftJoin('users as u', 'u.id', '=', 'er.user_id')
             ->orderByDesc('er.created_at')
             ->select([
@@ -219,9 +240,9 @@ class ReviewModerationController extends Controller
     /** Remove an abusive expert review (audited; deletions are permanent). */
     public function destroyExpertReview(Request $request, string $id): JsonResponse
     {
-        $deleted = \Illuminate\Support\Facades\DB::table('expert_reviews')->where('id', $id)->delete();
+        $deleted = DB::table('expert_reviews')->where('id', $id)->delete();
 
-        if (!$deleted) {
+        if (! $deleted) {
             return response()->json(['message' => 'Review not found'], 404);
         }
 

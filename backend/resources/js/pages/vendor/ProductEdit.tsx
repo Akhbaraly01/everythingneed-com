@@ -42,6 +42,7 @@ export default function VendorProductEdit({ product_id }: { product_id?: string 
             <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
                 
                 <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800 space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Edit Product</h1>
                     <div><label className="block text-sm font-medium mb-1 dark:text-gray-300">Product Name</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></div>
                     <div><label className="block text-sm font-medium mb-1 dark:text-gray-300">Description</label><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="w-full rounded-lg border px-3 py-2 dark:border-gray-600 dark:bg-gray-700" /></div>
                     <div className="grid grid-cols-2 gap-4">

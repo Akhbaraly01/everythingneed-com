@@ -123,6 +123,19 @@ export const adminNavigation: ConsoleNavItem[] = [
     { label: 'Agriculture', href: '/admin/agriculture', icon: Tractor, group: 'Operations', permission: 'agriculture.overview.view' },
     { label: 'Messaging', href: '/admin/messaging', icon: MessageSquare, group: 'Operations', permission: 'messaging.overview.view' },
 
+    // Vertical consoles — these are real, separately gated admin web routes
+    // (routes/web.php). Every one must appear here or
+    // AdminAuthorizationMatrixTest::test_registry_covers_every_admin_route
+    // fails. The declared permission is the first token of each route's gate.
+    { label: 'Transport Drivers', href: '/admin/transport/drivers', icon: Truck, group: 'Operations', permission: 'transport.overview.view' },
+    { label: 'Transport Rides', href: '/admin/transport/rides', icon: Plane, group: 'Operations', permission: 'transport.overview.view' },
+    { label: 'Vehicle Listings', href: '/admin/vehicles', icon: Truck, group: 'Operations', permission: 'vehicles.admin.view' },
+    { label: 'Vehicle Enquiries', href: '/admin/vehicles/enquiries', icon: MessageSquare, group: 'Operations', permission: 'vehicles.admin.view' },
+    { label: 'Vehicle Inspections', href: '/admin/vehicles/inspections', icon: BadgeCheck, group: 'Operations', permission: 'vehicles.admin.view' },
+    { label: 'Vehicle Repairs', href: '/admin/vehicles/repairs', icon: Settings, group: 'Operations', permission: 'vehicles.admin.view' },
+    { label: 'Building Workers', href: '/admin/building-services/workers', icon: Users, group: 'Operations', permission: 'building_services.overview.view' },
+    { label: 'Building Bookings', href: '/admin/building-services/bookings', icon: FileText, group: 'Operations', permission: 'building_services.overview.view' },
+
     // Support
     { label: 'Tickets', href: '/admin/support/tickets', icon: HelpCircle, group: 'Support', permission: 'support.tickets.view' },
     { label: 'Departments', href: '/admin/departments', icon: Building2, group: 'Support', permission: 'support.overview.view' },
@@ -137,6 +150,14 @@ export const adminNavigation: ConsoleNavItem[] = [
     // System
     { label: 'Settings', href: '/admin/settings', icon: Settings, group: 'System', permission: 'settings.system.update' },
     { label: 'System Health', href: '/admin/system', icon: Server, group: 'System', permission: 'settings.system.update' },
+
+    // Merchant (B2B procurement console) — real admin web routes under
+    // routes/web.php §admin/merchant. Must stay in sync with the registry test.
+    { label: 'Merchant Profiles', href: '/admin/merchant/profiles', icon: Users, group: 'Operations', permission: 'merchants.accounts.view' },
+    { label: 'Merchant Suppliers', href: '/admin/merchant/suppliers', icon: Store, group: 'Operations', permission: 'suppliers.manage' },
+    { label: 'Merchant Quotes', href: '/admin/merchant/quotes', icon: Scale, group: 'Operations', permission: 'procurement.quotes.view' },
+    { label: 'Merchant Orders', href: '/admin/merchant/orders', icon: ShoppingCart, group: 'Operations', permission: 'merchants.orders.view' },
+    { label: 'Merchant Deliveries', href: '/admin/merchant/deliveries', icon: Truck, group: 'Operations', permission: 'delivery.deliveries.view' },
 ];
 
 /**
@@ -146,9 +167,15 @@ export const adminNavigation: ConsoleNavItem[] = [
  */
 export const adminRouteAliases: Record<string, string> = {
     '/admin': '/admin/dashboard',
+    '/admin/billing': '/admin/finance',
     '/admin/category': '/admin/categories',
+    '/admin/disputes': '/admin/returns',
+    '/admin/guides': '/admin/cms',
+    '/admin/healthcare': '/admin/healthcare/doctors',
     '/admin/roles': '/admin/rbac',
     '/admin/support': '/admin/support/tickets',
+    '/admin/system-settings': '/admin/system',
+    '/admin/tickets': '/admin/support/tickets',
 };
 
 /**

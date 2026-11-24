@@ -413,7 +413,9 @@ final class BlockRegistry
 
     /**
      * URL rule: internal paths, anchors and http(s)/mailto/tel only.
-     * javascript:, data:, vbscript: etc. never pass.
+     * javascript:, data:, vbscript:, protocol-relative (//host) and
+     * backslash-escaped (/\host) URLs never pass — all four can turn an
+     * admin-authored CMS value into an off-site navigation or script sink.
      */
     public static function safeUrlRule(): array
     {
@@ -430,6 +432,19 @@ final class BlockRegistry
 
                 $value = trim($value);
                 if ($value === '') {
+                    return;
+                }
+
+                // `//evil.example` is an absolute URL to another origin, and
+                // `/\evil.example` is normalised to `//evil.example` by
+                // browsers. Percent-encoded separators are rejected too so
+                // a downstream decoder cannot reintroduce the same bypass.
+                if (str_starts_with($value, '//')
+                    || str_starts_with($value, '/\\')
+                    || str_contains($value, '\\')
+                    || preg_match('/%(?:2f|5c)/i', $value)) {
+                    $fail("The {$attribute} must be an internal path, an anchor or an allowed absolute URL.");
+
                     return;
                 }
 

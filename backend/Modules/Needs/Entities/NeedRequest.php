@@ -30,7 +30,6 @@ class NeedRequest extends Model
 
     /** Statuses shown in the public open-request marketplace. */
     public const OPEN_STATUSES = [
-        self::STATUS_PENDING,
         self::STATUS_PUBLISHED,
         self::STATUS_REVIEWING,
         self::STATUS_OFFERED,
@@ -74,6 +73,11 @@ class NeedRequest extends Model
         'invited_provider_ids',
         'client_key',
         'agreed_price_override',
+        'approved_by',
+        'approved_at',
+        'approval_notes',
+        'original_title',
+        'original_description',
     ];
 
     protected $casts = [
@@ -115,10 +119,23 @@ class NeedRequest extends Model
     /** Visibility modes (§7 step 7). invite_only is enforced, not labeled. */
     public const VISIBILITY_PUBLIC = 'public';
     public const VISIBILITY_INVITE_ONLY = 'invite_only';
+    /** Private queue: only the requester and administrators can see it. */
+    public const VISIBILITY_REVIEW = 'review';
 
     public function isProviderInvited(string $userId): bool
     {
         return in_array($userId, $this->invited_provider_ids ?? [], true);
+    }
+
+    public function scopeVisibleTo($query, ?string $viewerId)
+    {
+        return $query->where(function ($visible) use ($viewerId) {
+            $visible->where('visibility', self::VISIBILITY_PUBLIC);
+
+            if ($viewerId !== null) {
+                $visible->orWhereJsonContains('invited_provider_ids', $viewerId);
+            }
+        });
     }
 
     public function offers()

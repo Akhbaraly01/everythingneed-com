@@ -27,6 +27,7 @@ export default function ResetPassword({ email, token }: Props) {
 
             {status && (
                 <div className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Set a new password</h1>
                     {status}
                 </div>
             )}

@@ -143,6 +143,7 @@ export default function WalletPage({ wallet, available, pending, typeFilter, tra
             <Head title="Wallet" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Wallet</h1>
                 {/* Balance Card */}
                 <div className="rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white shadow-lg">
                     <div className="flex items-center justify-between">

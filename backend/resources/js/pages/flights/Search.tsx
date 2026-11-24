@@ -1,165 +1,205 @@
-import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/AppLayout';
-import { type Flight } from '@/types';
-import { formatPrice } from '@/lib/currency';
-import {Search as SearchIcon, Plane, CalendarDays, ChevronLeft, ChevronRight} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
+import FlightShell from '@/components/flights/FlightShell';
+import SearchForm from '@/components/flights/SearchForm';
+import { Badge, Busy, Notice, Panel, PanelTitle, Stat } from '@/components/flights/Ui';
+import { api, errorMessage } from '@/lib/api';
+import {
+    FS_API, isoDate, searchToQuery, defaultSearchState,
+    type ReferenceData,
+} from '@/lib/flight-services';
+import {
+    CalendarDays, Activity, Ticket, CircleCheck, Bell, Award,
+    ArrowRight, Globe2, ShieldCheck, Wallet, Headphones, Sparkles, Plane,
+} from 'lucide-react';
 
-interface Props {
-    flights: { data: Flight[]; current_page: number; last_page: number; total: number };
-    filters: { origin?: string; destination?: string; date?: string; max_price?: string };
-}
+const TOOLS = [
+    {
+        href: '/flights/calendar',
+        icon: CalendarDays,
+        title: 'Fare calendar',
+        text: 'See the cheapest day to fly across a 30-day window and jump straight to that fare.',
+    },
+    {
+        href: '/flights/status',
+        icon: Activity,
+        title: 'Live flight status',
+        text: 'Gates, delays, diversions and baggage belts from the operations feed.',
+    },
+    {
+        href: '/flights/manage',
+        icon: Ticket,
+        title: 'Manage booking',
+        text: 'Change a flight, add seats or baggage, cancel and request a refund with your PNR.',
+    },
+    {
+        href: '/flights/check-in',
+        icon: CircleCheck,
+        title: 'Online check-in',
+        text: 'Check in from 24 hours before departure and download a mobile boarding pass.',
+    },
+    {
+        href: '/flights/alerts',
+        icon: Bell,
+        title: 'Price alerts',
+        text: 'Track a route or a target price and be notified the moment the fare drops.',
+    },
+    {
+        href: '/flights/loyalty',
+        icon: Award,
+        title: 'Miles & rewards',
+        text: 'Earn miles on every ticket, redeem them at checkout and climb the tiers.',
+    },
+];
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const TRUST = [
+    { icon: ShieldCheck, title: 'Branded fares', text: 'Compare baggage, change and refund rules before you pay.' },
+    { icon: Wallet, title: 'Price intelligence', text: '30-day price history, trend and a buy-or-wait signal.' },
+    { icon: Sparkles, title: 'Full self-service', text: 'Seats, extras, changes, refunds, waitlists and check-in.' },
+    { icon: Headphones, title: 'Human help', text: 'Category admins handle bespoke charters and group requests.' },
+];
 
-export default function FlightsSearch({ flights, filters }: Props) {
-    const [origin, setOrigin] = useState(filters.origin ?? '');
-    const [destination, setDestination] = useState(filters.destination ?? '');
-    const [date, setDate] = useState(filters.date ?? '');
-    const [maxPrice, setMaxPrice] = useState(filters.max_price ?? '');
+const ROUTES = [
+    ['JFK', 'LHR', 'New York', 'London'],
+    ['ACC', 'DXB', 'Accra', 'Dubai'],
+    ['LHR', 'CDG', 'London', 'Paris'],
+    ['SIN', 'NRT', 'Singapore', 'Tokyo'],
+    ['LAX', 'JFK', 'Los Angeles', 'New York'],
+    ['FRA', 'JNB', 'Frankfurt', 'Johannesburg'],
+];
 
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const params: Record<string, string> = {};
-        if (origin) params.origin = origin;
-        if (destination) params.destination = destination;
-        if (date) params.date = date;
-        if (maxPrice) params.max_price = maxPrice;
-        router.get('/flights', params, { preserveState: true });
+export default function FlightServicesHome() {
+    const [reference, setReference] = useState<ReferenceData | null>(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        api.get<{ data: ReferenceData }>(`${FS_API}/reference-data`)
+            .then((res) => {
+                if (active) setReference(res.data ?? null);
+            })
+            .catch((e: unknown) => {
+                if (active) setError(errorMessage(e, 'Could not load flight reference data'));
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const routeHref = (origin: string, destination: string) => {
+        const state = {
+            ...defaultSearchState(),
+            origin,
+            destination,
+            depart_date: isoDate(14),
+        };
+        return `/flights/results?${searchToQuery(state)}`;
     };
 
     return (
-        <AppLayout title="Flights">
-            <Head title="Flight search" />
-            <div className="mx-auto max-w-6xl px-4 py-8">
-                <div className="mb-6 flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100"><Plane className="h-6 w-6 text-sky-600" /></span>
-                    <div>
-                        
-                        <p className="text-sm text-gray-500">{flights.total} departures available</p>
-                    </div>
+        <FlightShell
+            title="Book flights worldwide"
+            description="Search live schedules, compare branded fares, pick your seat, check in and manage every part of your trip — all in one place."
+            active="/flights"
+            heroAside={
+                <div className="flex gap-2">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Book flights worldwide</h1>
+                    <Badge tone="custom" className="bg-white/15 text-white backdrop-blur">
+                        <Globe2 className="h-3.5 w-3.5" /> {reference?.airports.length ?? '—'} airports
+                    </Badge>
+                    <Badge tone="custom" className="bg-white/15 text-white backdrop-blur">
+                        <Plane className="h-3.5 w-3.5" /> {reference?.airlines.length ?? '—'} airlines
+                    </Badge>
                 </div>
+            }
+        >
+            {error && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
 
-                {/* Search form */}
-                <form onSubmit={submit} className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-5 dark:border-gray-700 dark:bg-gray-800">
-                    <Input id="flight-origin" label="From" value={origin} onChange={setOrigin} placeholder="City or code (ACC)" />
-                    <Input id="flight-destination" label="To" value={destination} onChange={setDestination} placeholder="City or code (LHR)" />
-                    <div>
-                        <label htmlFor="flight-departure-date" className="mb-1 block text-xs font-medium text-gray-500">Departure date</label>
-                        <input
-                            id="flight-departure-date"
-                            type="date"
-                            value={date}
-                            min={new Date().toISOString().slice(0, 10)}
-                            onChange={(e) => setDate(e.target.value)}
-                            className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                        />
-                    </div>
-                    <Input id="flight-max-price" label="Max price" value={maxPrice} onChange={setMaxPrice} type="number" placeholder="$" />
-                    <button
-                        type="submit"
-                        className="mt-auto flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-sky-700"
-                    >
-                        <SearchIcon className="h-4 w-4" /> Search flights
-                    </button>
-                </form>
+            <SearchForm airports={reference?.airports} airlines={reference?.airlines} />
 
-                {/* Results */}
-                {flights.data.length === 0 ? (
-                    <EmptyState />
-                ) : (
-                    <div className="space-y-3">
-                        {flights.data.map((flight) => (
-                            <Link
-                                key={flight.id}
-                                href={`/flights/${flight.id}`}
-                                className="block rounded-xl border border-gray-200 bg-white p-5 transition hover:border-sky-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
-                            >
-                                <div className="flex flex-wrap items-center justify-between gap-4">
-                                    {/* Route */}
-                                    <div className="flex items-center gap-4">
-                                        <div className="text-center">
-                                            <p className="text-lg font-bold text-gray-900 dark:text-white">{flight.departure_time?.slice(0, 5)}</p>
-                                            <p className="text-xs font-medium text-gray-500">{flight.origin_code}</p>
-                                        </div>
-                                        <div className="flex flex-col items-center px-2">
-                                            <span className="text-[10px] uppercase tracking-wide text-gray-400">{Math.floor(flight.duration_minutes / 60)}h {flight.duration_minutes % 60}m</span>
-                                            <div className="my-0.5 flex w-28 items-center gap-1">
-                                                <span className="h-1.5 w-1.5 rounded-full bg-gray-300" />
-                                                <span className="h-px flex-1 bg-gradient-to-r from-gray-300 to-sky-400" />
-                                                <Plane className="h-3.5 w-3.5 rotate-90 text-sky-500" />
-                                                <span className="h-px flex-1 bg-gradient-to-l from-gray-300 to-sky-400" />
-                                                <span className="h-1.5 w-1.5 rounded-full bg-gray-300" />
-                                            </div>
-                                            <span className="text-[10px] text-gray-400">Non-stop</span>
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-lg font-bold text-gray-900 dark:text-white">{flight.arrival_time?.slice(0, 5)}</p>
-                                            <p className="text-xs font-medium text-gray-500">{flight.destination_code}</p>
-                                        </div>
-                                    </div>
-                                    {/* Meta */}
-                                    <div className="min-w-40">
-                                        <p className="text-sm font-semibold text-gray-900 dark:text-white">{flight.airline}</p>
-                                        <p className="text-xs text-gray-500">{flight.flight_number}</p>
-                                        <p className="mt-0.5 text-[11px] text-gray-400">{DAYS.filter((_, i) => (flight.days_of_week ?? []).includes(i)).join(' · ')}</p>
-                                    </div>
-                                    {/* Price */}
-                                    <div className="text-right">
-                                        <p className="text-xl font-bold text-sky-600">{formatPrice(Number(flight.price))}</p>
-                                        <p className="text-[11px] text-gray-400">{flight.seats_available} seats left</p>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                )}
-
-                {/* Pagination */}
-                {flights.last_page > 1 && (
-                    <div className="mt-6 flex items-center justify-center gap-3">
-                        {flights.current_page > 1 && (
-                            <Link href={`/flights?page=${flights.current_page - 1}`} preserveState aria-label="Previous page" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
-                                <ChevronLeft className="h-4 w-4" />
-                            </Link>
-                        )}
-                        <span className="text-sm text-gray-600 dark:text-gray-300">Page {flights.current_page} of {flights.last_page}</span>
-                        {flights.current_page < flights.last_page && (
-                            <Link href={`/flights?page=${flights.current_page + 1}`} preserveState aria-label="Next page" className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 dark:text-white">
-                                <ChevronRight className="h-4 w-4" />
-                            </Link>
-                        )}
-                    </div>
-                )}
+            {/* Live counters */}
+            <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stat label="Airports" value={reference?.airports.length ?? '—'} hint="IATA / ICAO autocomplete" />
+                <Stat label="Airlines" value={reference?.airlines.length ?? '—'} hint="Alliances & baggage policies" />
+                <Stat label="Cabins" value={reference?.cabin_classes.length ?? 4} hint="Economy through First" />
+                <Stat label="Fare families" value="6 / flight" hint="Baggage, changes, refunds, miles" />
             </div>
-        </AppLayout>
-    );
-}
 
-function Input({ id, label, value, onChange, placeholder, type = 'text' }: {
-    id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
-}) {
-    return (
-        <div>
-            <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-500">{label}</label>
-            <input
-                id={id}
-                type={type}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-            />
-        </div>
-    );
-}
+            {/* Tools */}
+            <div className="mt-10">
+                <PanelTitle
+                    title="Everything for your trip"
+                    hint="Discovery, booking, operations and post-booking self-service."
+                />
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {TOOLS.map((tool) => (
+                        <Link
+                            key={tool.href}
+                            href={tool.href}
+                            className="group rounded-xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                        >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <tool.icon className="h-5 w-5" />
+                            </span>
+                            <h3 className="mt-3 flex items-center gap-1 font-semibold group-hover:text-primary">
+                                {tool.title}
+                                <ArrowRight className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" />
+                            </h3>
+                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tool.text}</p>
+                        </Link>
+                    ))}
+                </div>
+            </div>
 
-function EmptyState() {
-    return (
-        <div className="rounded-xl border border-dashed border-gray-300 p-16 text-center dark:border-gray-600">
-            <CalendarDays className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-900 dark:text-white">No flights match your search</p>
-            <p className="text-sm text-gray-500">Try different dates or airports — not all routes operate daily.</p>
-        </div>
+            {/* Popular routes — all links resolve to live server-side search */}
+            <Panel className="mt-10">
+                <PanelTitle
+                    title="Popular routes"
+                    hint="Tap a route to see live schedules, fare families and the cheapest date."
+                    action={
+                        <Link href="/flights/calendar" className="text-sm font-medium text-primary hover:underline">
+                            Explore fare calendar →
+                        </Link>
+                    }
+                />
+                {!reference ? (
+                    <Busy label="Loading routes…" />
+                ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {ROUTES.map(([o, d, oc, dc]) => {
+                            const known =
+                                reference.airports.some((a) => a.iata_code === o) &&
+                                reference.airports.some((a) => a.iata_code === d);
+                            return (
+                                <Link
+                                    key={`${o}-${d}`}
+                                    href={routeHref(o, d)}
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-4 py-3 transition hover:border-primary/40 hover:bg-primary/5"
+                                >
+                                    <span className="min-w-0">
+                                        <span className="block font-mono text-sm font-semibold">{o} → {d}</span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {oc} to {dc}{known ? '' : ' · request a route'}
+                                        </span>
+                                    </span>
+                                    <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+            </Panel>
+
+            {/* Trust / differentiators */}
+            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {TRUST.map(({ icon: Icon, title, text }) => (
+                    <div key={title} className="rounded-xl border border-border bg-card p-4">
+                        <Icon className="h-5 w-5 text-primary" />
+                        <h3 className="mt-2 text-sm font-semibold">{title}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
+                    </div>
+                ))}
+            </div>
+        </FlightShell>
     );
 }

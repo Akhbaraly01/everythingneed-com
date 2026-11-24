@@ -2,9 +2,11 @@
 
 namespace Modules\Healthcare\Actions;
 
+use App\Services\Engines\ComposesPrices;
 use Core\Exceptions\ConflictException;
 use Core\Exceptions\ValidationException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Healthcare\Entities\Doctor;
@@ -13,6 +15,8 @@ use Modules\Healthcare\Services\ProviderAvailabilityService;
 
 class BookAppointment
 {
+    use ComposesPrices;
+
     public function __construct(
         private ProviderAvailabilityService $availability
     ) {}
@@ -43,14 +47,18 @@ class BookAppointment
                     throw new ValidationException('Doctor is not available');
                 }
 
-                // Mirror the directory filter (HealthcareService::getDoctors
-                // with virtual=true): a professional who has not published a
+                // Mirror the directory filter: a professional who has not published a
                 // virtual fee does not offer virtual consultations, so the
                 // booking endpoint must refuse the type rather than silently
                 // charge the in-person fee.
                 if ($type === 'virtual' && !((float) ($doctor->virtual_fee ?? 0) > 0)) {
                     throw new ValidationException(
                         'This professional does not offer virtual consultations. Please choose another professional.'
+                    );
+                }
+                if ($type === 'virtual_at_center' && !((float) ($doctor->virtual_center_fee ?? 0) > 0)) {
+                    throw new ValidationException(
+                        'This professional does not offer virtual-at-center consultations. Please choose another professional.'
                     );
                 }
 
@@ -104,8 +112,10 @@ class BookAppointment
                     'slot_capacity' => $slot['capacity'] ?? 1,
                     'home_address' => $data['home_address'] ?? null,
                     'is_random_assignment' => $data['is_random_assignment'] ?? false,
+                    'flow_type' => $data['flow_type'] ?? 'provider_assigned',
                     'status' => $status,
                     'images' => array_values($data['images'] ?? []),
+                    'metadata' => $this->bookingMetadata($data),
                 ]));
             } catch (QueryException $e) {
                 // 23505: duplicate key (same slot start). 23P01: PostgreSQL
@@ -124,6 +134,8 @@ class BookAppointment
             }
 
             event(new \Modules\Healthcare\Events\AppointmentBooked($ticket->fresh('doctor')));
+
+            $this->invalidateAvailabilityCache();
 
             return $ticket->fresh('doctor');
         });
@@ -174,7 +186,7 @@ class BookAppointment
     {
         $type = $data['consultation_type'] ?? 'in_person';
 
-        return in_array($type, ['in_person', 'virtual', 'home_visit'], true) ? $type : 'in_person';
+        return in_array($type, ['in_person', 'virtual', 'home_visit', 'virtual_at_center', 'self_service'], true) ? $type : 'in_person';
     }
 
     private function feeFor(?Doctor $doctor, string $type): ?string
@@ -185,17 +197,78 @@ class BookAppointment
 
         $feeField = match ($type) {
             'virtual' => 'virtual_fee',
+            'virtual_at_center' => 'virtual_center_fee',
             'home_visit' => 'home_visit_fee',
+            'self_service' => 'virtual_fee',
             default => 'consultation_fee',
         };
 
-        $fee = $doctor->{$feeField} ?? $doctor->consultation_fee;
+        $fee = $doctor->{$feeField} ?? $doctor->virtual_fee ?? $doctor->consultation_fee;
 
-        return $fee === null ? null : (string) $fee;
+        if ($fee === null) {
+            return null;
+        }
+
+        // Final money composition goes through the central PricingEngine
+        // (no fee/tax today, but one canonical rounding path for all modes).
+        // Keep the original 2-decimal string format for the decimal column.
+        return number_format(self::composePrice((float) $fee)['total'], 2, '.', '');
     }
 
     private function generateTicketNumber(): string
     {
         return 'HT-'.strtoupper(Str::random(8));
+    }
+
+    /**
+     * Build the ticket metadata payload: the patient's selected
+     * country/state/city plus the free-text address or landmark.
+     */
+    private function locationMetadata(array $data): ?array
+    {
+        $country = $data['country'] ?? null;
+        $state = $data['state'] ?? null;
+        $city = $data['city'] ?? null;
+        $address = $data['address'] ?? null;
+
+        if (! $country && ! $state && ! $city && ! $address) {
+            return null;
+        }
+
+        return [
+            'location' => [
+                'country' => $country,
+                'state' => $state,
+                'city' => $city,
+                'address' => $address,
+            ],
+        ];
+    }
+
+    private function invalidateAvailabilityCache(): void
+    {
+        try {
+            Cache::increment('health.availability.version');
+        } catch (\Throwable $e) {
+            Cache::put('health.availability.version', 1, now()->addDay());
+        }
+    }
+
+    /**
+     * Structured pre-visit intake answers plus the selected location.
+     */
+    private function bookingMetadata(array $data): ?array
+    {
+        $location = $this->locationMetadata($data)['location'] ?? null;
+        $intake = is_array($data['intake'] ?? null) ? $data['intake'] : null;
+
+        if (! $location && ! $intake) {
+            return null;
+        }
+
+        return array_filter([
+            'location' => $location,
+            'intake' => $intake,
+        ], fn ($value) => $value !== null && $value !== []);
     }
 }

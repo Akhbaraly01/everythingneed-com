@@ -21,11 +21,13 @@ class HealthServiceRequest extends Model
         'decided_by',
         'decided_at',
         'idempotency_key',
+        'metadata',
     ];
 
     protected $casts = [
         'preferred_date' => 'date',
         'decided_at' => 'datetime',
+        'metadata' => 'array',
     ];
 
     const STATUS_OPEN = 'open';

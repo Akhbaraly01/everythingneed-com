@@ -68,6 +68,11 @@ class PharmacyDemoSeeder extends Seeder
     private function seedCatalogue(): void
     {
         $rows = [
+            ['Paracetamol', 'Acetaminophen', 'Pain Relief', 'Relieves pain and fever', 2.99, false, 500, 'tablets', '500mg', 'ReliefCo'],
+            ['Ibuprofen', 'Ibuprofen', 'Pain Relief', 'Anti-inflammatory pain relief', 3.49, false, 450, 'tablets', '200mg', 'ReliefCo'],
+            ['Cetirizine', 'Cetirizine HCl', 'Allergy', '24-hour allergy relief', 4.25, false, 300, 'tablets', '10mg', 'AllergyFree'],
+            ['Omeprazole', 'Omeprazole', 'Digestive Health', 'Acid reflux relief capsules', 8.99, true, 160, 'capsules', '20mg', 'GastroCare'],
+            ['Amoxicillin', 'Amoxicillin', 'Antibiotics', 'Broad-spectrum antibiotic', 12.99, true, 100, 'capsules', '500mg', 'MediTrust'],
             ['Vitamin C', 'Ascorbic Acid', 'Vitamins', 'Daily immune support chewables', 6.49, false, 400, 'tablets', '500mg', 'HealthPlus'],
             ['Multivitamin', 'Multivitamin Complex', 'Vitamins', 'One-a-day complete formula', 11.99, false, 320, 'tablets', null, 'HealthPlus'],
             ['Bandage Roll', null, 'First Aid', 'Sterile gauze bandage roll', 3.25, false, 150, 'roll', null, 'SafeCare'],
@@ -91,6 +96,7 @@ class PharmacyDemoSeeder extends Seeder
                 'description' => $desc,
                 'price' => $price,
                 'requires_prescription' => $rx,
+                'classification' => $rx ? Medicine::CLASSIFICATION_RX : Medicine::CLASSIFICATION_OTC,
                 'stock_quantity' => $stock,
                 'dosage_form' => $form,
                 'strength' => $strength,

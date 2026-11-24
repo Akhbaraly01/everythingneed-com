@@ -1,0 +1,660 @@
+{
+  "pages": [
+    {
+      "page": "/",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/login",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/register",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/dashboard",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/request",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/create",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/categories",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/providers",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/cost-guides",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/needs/my-needs",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/courses",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/categories",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/instructors",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/my-learning",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/certificates",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/learn/feed",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/doctors",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/labs",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/aid",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/virtual",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/consultations",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/tickets",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/booking-confirmation",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/lab-confirmation",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/healthcare/pharmacy",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/profile",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/addresses",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/bookings",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/healthcare-history",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/reviews",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/account/notifications",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/settings",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/cart",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/wishlist",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/products",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/cart",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/orders",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/profile",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/quotes",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/procurement",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/merchant/deliveries",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/hotels",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/food",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/flights",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/properties",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/agriculture",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/services",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/experts",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/job-seekers",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/deals",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/dashboard",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/needs",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/healthcare",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/products",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/orders",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/reviews",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/tickets",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/users",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/returns",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/categories",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/guides",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/cms",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/settings",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/analytics",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/billing",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/disputes",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/notifications",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/wallet",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/deliveries",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/brands",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/newsletter",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/pharmacy",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/building",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/real-estate",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/kyc",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/audit-logs",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    },
+    {
+      "page": "/admin/system-settings",
+      "status": 200,
+      "title": "",
+      "hasContent": true,
+      "hasError": false,
+      "statusText": "PASS"
+    }
+  ],
+  "brokenLinks": [],
+  "missingPages": [],
+  "errors": [],
+  "summary": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0
+  }
+}

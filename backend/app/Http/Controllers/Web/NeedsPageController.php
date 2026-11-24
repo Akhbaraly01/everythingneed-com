@@ -50,6 +50,7 @@ class NeedsPageController extends Controller
                 'pharmacy' => $this->pharmacy(),
                 'healthcare' => $this->healthcare(),
                 'generalServices' => $this->generalServices(),
+                'merchantServices' => $this->merchantServices(),
             ],
         ]);
     }
@@ -58,13 +59,19 @@ class NeedsPageController extends Controller
     {
         $category = NeedCategory::where('slug', $slug)->first();
 
+        // A vertical page owns its whole subtree: browsing Building Services
+        // shows the requests and items of all nine building verticals, not
+        // just the rows tagged with the root category id.
+        $categoryIds = $category ? $category->selfAndDescendantIds() : [];
+
         return Inertia::render('needs/Category', [
             'slug' => $slug,
             'category' => $category
                 ? ['id' => $category->id, 'name' => $category->name, 'slug' => $category->slug, 'description' => $category->description]
                 : null,
-            'requests' => $this->requestsForCategory($category?->id),
-            'items' => $this->itemsForCategory($category?->id),
+            'subcategories' => $category ? $this->subcategoriesOf($category) : [],
+            'requests' => $this->requestsForCategories($categoryIds),
+            'items' => $this->itemsForCategories($categoryIds),
         ]);
     }
 
@@ -73,7 +80,14 @@ class NeedsPageController extends Controller
     private function categories(): array
     {
         try {
-            return NeedCategory::orderBy('sort_order')->get()
+            // Only root verticals are top-level browse tiles. The verticals
+            // underneath (building-*, transport-*) live on their parent's
+            // page, so the same building service is never listed twice.
+            return NeedCategory::query()
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get()
                 ->map(fn (NeedCategory $c) => [
                     'id' => $c->id,
                     'name' => $c->name,
@@ -81,6 +95,7 @@ class NeedsPageController extends Controller
                     'description' => $c->description,
                     'icon' => $c->icon,
                     'color' => $c->color,
+                    'children_count' => $c->childCategories()->count(),
                 ])->all();
         } catch (\Throwable) {
             return [];
@@ -92,6 +107,7 @@ class NeedsPageController extends Controller
         try {
             return NeedRequest::with('category:id,name,slug')
                 ->whereIn('status', NeedRequest::OPEN_STATUSES)
+                ->visibleTo(auth()->id())
                 ->orderByDesc('created_at')
                 ->limit(6)
                 ->get()
@@ -106,6 +122,7 @@ class NeedsPageController extends Controller
                     'badge' => $r->category?->name,
                     'price' => $r->budget_max,
                     'rating' => null,
+                    'status' => $r->status,
                 ])->all();
         } catch (\Throwable) {
             return [];
@@ -173,7 +190,8 @@ class NeedsPageController extends Controller
     private function deals(): array
     {
         try {
-            return NeedItem::where('is_available', true)
+            return NeedItem::where('status', NeedItem::STATUS_PUBLISHED)
+                ->where('is_available', true)
                 ->orderByDesc('created_at')
                 ->limit(6)
                 ->get()
@@ -302,6 +320,7 @@ class NeedsPageController extends Controller
     {
         try {
             return Product::where('is_active', true)
+                ->whereNotNull('approved_at')
                 ->where('category', 'ilike', '%agric%')
                 ->orderByDesc('created_at')
                 ->limit(6)
@@ -398,7 +417,7 @@ class NeedsPageController extends Controller
                     'title' => $m->name,
                     'subtitle' => $m->generic_name ?? $m->category,
                     'image' => $m->image_url,
-                    'url' => '/pharmacy',
+                    'url' => '/pharmacy/products/'.$m->id,
                     'badge' => $m->requires_prescription ? 'Rx' : null,
                     'price' => $m->price,
                     'rating' => null,
@@ -420,7 +439,7 @@ class NeedsPageController extends Controller
                     'title' => $d->full_name,
                     'subtitle' => $d->specialization,
                     'image' => $d->avatar_url,
-                    'url' => '/healthcare',
+                    'url' => '/healthcare/doctors/'.$d->id,
                     'badge' => $d->qualification,
                     'price' => $d->consultation_fee,
                     'rating' => $d->rating ?? null,
@@ -452,6 +471,24 @@ class NeedsPageController extends Controller
         }
     }
 
+    private function merchantServices(): array
+    {
+        try {
+            return [
+                'id' => 'merchant-services',
+                'title' => 'Merchant Services & Supply',
+                'subtitle' => 'Wholesale pricing, bulk procurement and B2B delivery',
+                'image' => null,
+                'url' => '/merchant/catalog',
+                'badge' => 'B2B',
+                'price' => null,
+                'rating' => null,
+            ];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     private function workerProfileCard(WorkerProfile $w): array
     {
         return [
@@ -459,7 +496,7 @@ class NeedsPageController extends Controller
             'title' => $w->headline,
             'subtitle' => trim(($w->user?->name ? $w->user->name.' · ' : '').($w->city ?? '')),
             'image' => null,
-            'url' => '/job-seekers',
+            'url' => '/job-seekers/'.$w->id,
             'badge' => $w->category,
             'price' => $w->hourly_rate,
             'rating' => (float) $w->rating_avg,
@@ -468,18 +505,53 @@ class NeedsPageController extends Controller
 
     // ── Spec S12 category browse ───────────────────────────────────────────
 
-    private function requestsForCategory(?string $categoryId): array
+    /**
+     * Direct verticals underneath a root category, each with live counts so
+     * the parent page can show what is actually inside each one.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function subcategoriesOf(NeedCategory $category): array
     {
-        if (!$categoryId) {
+        try {
+            return $category->childCategories()->map(function (NeedCategory $child) {
+                $ids = $child->selfAndDescendantIds();
+
+                return [
+                    'id' => $child->id,
+                    'name' => $child->name,
+                    'slug' => $child->slug,
+                    'description' => $child->description,
+                    'icon' => $child->icon,
+                    'color' => $child->color,
+                    'requests_count' => $this->countRequests($ids),
+                    'items_count' => $this->countItems($ids),
+                ];
+            })->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Open requests across a category and all of its descendants.
+     *
+     * @param  list<string>  $categoryIds
+     * @return list<array<string, mixed>>
+     */
+    private function requestsForCategories(array $categoryIds): array
+    {
+        if ($categoryIds === []) {
             return [];
         }
 
         try {
             return NeedRequest::with('category:id,name,slug')
-                ->where('category_id', $categoryId)
+                ->whereIn('category_id', $categoryIds)
                 ->whereIn('status', NeedRequest::OPEN_STATUSES)
+                ->visibleTo(auth()->id())
                 ->orderByDesc('created_at')
-                ->limit(24)
+                ->limit(48)
                 ->get()
                 ->map(fn (NeedRequest $r) => [
                     'id' => $r->id,
@@ -492,6 +564,8 @@ class NeedsPageController extends Controller
                     'location' => $r->location,
                     'deadline' => $r->deadline?->toDateString(),
                     'created_at' => $r->created_at,
+                    'category_name' => $r->category?->name,
+                    'category_slug' => $r->category?->slug,
                     'url' => '/needs/'.$r->category?->slug.'/'.$r->id,
                 ])->all();
         } catch (\Throwable) {
@@ -499,18 +573,28 @@ class NeedsPageController extends Controller
         }
     }
 
-    private function itemsForCategory(?string $categoryId): array
+    /**
+     * Published items across a category and all of its descendants.
+     *
+     * @param  list<string>  $categoryIds
+     * @return list<array<string, mixed>>
+     */
+    private function itemsForCategories(array $categoryIds): array
     {
-        if (!$categoryId) {
+        if ($categoryIds === []) {
             return [];
         }
 
         try {
             return DB::table('need_items')
-                ->where('category_id', $categoryId)
-                ->where('is_available', true)
-                ->orderByDesc('created_at')
-                ->limit(24)
+                ->join('need_categories', 'need_items.category_id', '=', 'need_categories.id')
+                ->whereIn('need_items.category_id', $categoryIds)
+                ->where('need_items.status', \Modules\Needs\Entities\NeedItem::STATUS_PUBLISHED)
+                ->where('need_items.is_available', true)
+                ->where('need_categories.is_active', true)
+                ->select('need_items.*', 'need_categories.name as category_name', 'need_categories.slug as category_slug')
+                ->orderByDesc('need_items.created_at')
+                ->limit(48)
                 ->get()
                 ->map(fn ($item) => [
                     'id' => $item->id,
@@ -518,10 +602,52 @@ class NeedsPageController extends Controller
                     'description' => \Illuminate\Support\Str::limit((string) $item->description, 140),
                     'price' => $item->price,
                     'image_url' => $item->image_url,
+                    'category_name' => $item->category_name,
+                    'category_slug' => $item->category_slug,
                     'url' => '/deals/'.$item->id,
                 ])->all();
         } catch (\Throwable) {
             return [];
+        }
+    }
+
+    /**
+     * @param  list<string>  $categoryIds
+     */
+    private function countRequests(array $categoryIds): int
+    {
+        if ($categoryIds === []) {
+            return 0;
+        }
+
+        try {
+            return NeedRequest::query()
+                ->whereIn('category_id', $categoryIds)
+                ->whereIn('status', NeedRequest::OPEN_STATUSES)
+                ->visibleTo(auth()->id())
+                ->count();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * @param  list<string>  $categoryIds
+     */
+    private function countItems(array $categoryIds): int
+    {
+        if ($categoryIds === []) {
+            return 0;
+        }
+
+        try {
+            return DB::table('need_items')
+                ->whereIn('category_id', $categoryIds)
+                ->where('status', \Modules\Needs\Entities\NeedItem::STATUS_PUBLISHED)
+                ->where('is_available', true)
+                ->count();
+        } catch (\Throwable) {
+            return 0;
         }
     }
 }

@@ -14,12 +14,16 @@ interface ConfirmationOrder {
     total: number;
     delivery_address?: string;
     created_at: string;
+    prescriptionCode?: string;
     items: Array<{ name: string; quantity: number; unit_price: number }>;
 }
 
 export default function PharmacyOrderConfirmation() {
     const [order, setOrder] = useState<ConfirmationOrder | null>(null);
     const [loading, setLoading] = useState(true);
+    const [paid] = useState(
+        () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1',
+    );
 
     useEffect(() => {
         const match = window.location.pathname.match(/\/pharmacy\/orders\/([^/]+)/);
@@ -32,6 +36,10 @@ export default function PharmacyOrderConfirmation() {
             .then((res) => {
                 const o = res.data ?? {};
                 const items = Array.isArray(o.items) ? (o.items as Array<Record<string, unknown>>) : [];
+                const prescription = o.prescription as
+                    | { code?: string; items?: Array<Record<string, unknown>> }
+                    | undefined;
+                const requestedItems = Array.isArray(prescription?.items) ? prescription.items : [];
                 setOrder({
                     id: String(o.id ?? ''),
                     reference: String(o.order_number ?? o.id ?? ''),
@@ -44,11 +52,22 @@ export default function PharmacyOrderConfirmation() {
                               ? String(o.shipping_address)
                               : undefined,
                     created_at: String(o.created_at ?? ''),
-                    items: items.map((it) => ({
-                        name: String(it.name ?? 'Medicine'),
-                        quantity: Number(it.quantity ?? 1),
-                        unit_price: Number(it.unit_price ?? it.price ?? 0),
-                    })),
+                    prescriptionCode: prescription?.code,
+                    items:
+                        items.length > 0
+                            ? items.map((it) => {
+                                  const medicine = it.medicine as { name?: string } | undefined;
+                                  return {
+                                      name: String(it.name ?? medicine?.name ?? 'Medicine'),
+                                      quantity: Number(it.quantity ?? 1),
+                                      unit_price: Number(it.unit_price ?? it.price ?? 0),
+                                  };
+                              })
+                            : requestedItems.map((it) => ({
+                                  name: String(it.name ?? 'Medicine'),
+                                  quantity: Number(it.quantity ?? 1),
+                                  unit_price: 0,
+                              })),
                 });
             })
             .catch(() => setOrder(null))
@@ -59,6 +78,7 @@ export default function PharmacyOrderConfirmation() {
         <AppLayout title="Order Confirmation">
             <Head title="Order Confirmed" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Order Confirmation</h1>
                 {loading ? (
                     <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
                         <p className="text-gray-500">Loading order details…</p>
@@ -81,6 +101,11 @@ export default function PharmacyOrderConfirmation() {
                         </div>
 
                         
+                        {paid && (
+                            <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
+                                Payment received - no further action is needed.
+                            </div>
+                        )}
                         <p className="mb-6 text-gray-500">Your order has been received and is being processed.</p>
 
                         <div className="mb-6 rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
@@ -122,6 +147,12 @@ export default function PharmacyOrderConfirmation() {
                             {order.items.length > 0 && (
                                 <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
                                     <p className="mb-2 font-medium text-gray-900 dark:text-white">Items</p>
+                                    {order.prescriptionCode && (
+                                        <p className="mb-2 text-xs text-gray-500">
+                                            Request {order.prescriptionCode} - the pharmacy will confirm availability and
+                                            pricing.
+                                        </p>
+                                    )}
                                     {order.items.map((item, idx) => (
                                         <div key={idx} className="flex justify-between text-sm py-1">
                                             <span>

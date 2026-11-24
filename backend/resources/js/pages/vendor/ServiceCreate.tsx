@@ -35,6 +35,7 @@ export default function VendorServiceCreate() {
         <AppLayout title="New service">
             <Head title="New service" />
             <div className="mx-auto max-w-2xl space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">New service</h1>
                 <VendorTabs />
 
                 <form onSubmit={save} className="space-y-4 rounded-lg bg-white p-6 shadow dark:bg-gray-800">

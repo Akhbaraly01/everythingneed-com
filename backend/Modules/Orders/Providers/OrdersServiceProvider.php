@@ -26,6 +26,7 @@ class OrdersServiceProvider extends ServiceProvider
     {
         Event::listen(Events\OrderPlaced::class, Listeners\SendOrderConfirmation::class);
         Event::listen(Events\OrderCancelled::class, Listeners\ProcessOrderCancellation::class);
+        Event::listen(Events\OrderStatusUpdated::class, Listeners\NotifyOrderStatusChange::class);
     }
 
     protected function registerRoutes(): void

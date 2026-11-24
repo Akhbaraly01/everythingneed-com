@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { useLanguage } from '@/lib/use-language';
-import { iconForSlug, iconFromName, verticalFor, VERTICALS } from '@/lib/verticals';
+import { iconForSlug, iconFromName, verticalFor } from '@/lib/verticals';
+import {
+    DEFAULT_HOME_QUICK_LINKS,
+    resolveHomeQuickLinks,
+    type HomeQuickLinkOption,
+} from '@/lib/home-catalog';
 import type { SiteNav } from '@/types';
 import {
     MoreHorizontal,
@@ -28,21 +33,12 @@ const GRADIENTS = [
     'from-purple-500 to-fuchsia-500',
 ];
 
-/**
- * The quick row: the storefront verticals that have a real page. Every
- * tile links to the page that serves it (not a generic product filter)
- * and carries its own icon.
- */
-const SECTION_CATEGORIES: Category[] = VERTICALS.filter((vertical) =>
-    ['learn', 'healthcare', 'pharmacy', 'needs', 'hotels', 'jobs', 'services'].includes(
-        vertical.slug,
-    ),
-).map((vertical) => ({
-    name: vertical.name,
-    icon: vertical.icon,
-    link: vertical.href,
-    gradient: vertical.gradient,
-    blurb: vertical.blurb,
+const DEFAULT_TILES: Category[] = DEFAULT_HOME_QUICK_LINKS.map((link) => ({
+    name: link.title,
+    icon: iconFromName(link.icon) ?? iconForSlug(link.slug, link.title),
+    link: link.href,
+    gradient: link.gradient || GRADIENTS[0],
+    blurb: link.blurb,
 }));
 
 function CategoryTile({ name, icon: Icon, link, gradient }: Category) {
@@ -70,7 +66,15 @@ export interface CategoryOption {
     icon?: string | null;
 }
 
-export default function CategoryGrid({ categories = [] }: { categories?: CategoryOption[] }) {
+export type QuickLinkOption = HomeQuickLinkOption;
+
+export default function CategoryGrid({
+    categories = [],
+    quickLinks = [],
+}: {
+    categories?: CategoryOption[];
+    quickLinks?: QuickLinkOption[];
+}) {
     const { t } = useLanguage();
     const [showAll, setShowAll] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -120,9 +124,18 @@ export default function CategoryGrid({ categories = [] }: { categories?: Categor
         })),
     );
 
-    const quick = real.length >= 7 ? real.slice(0, 7) : [...real, ...SECTION_CATEGORIES].slice(0, 7);
+    const resolvedLinks = resolveHomeQuickLinks(quickLinks);
+    const configured: Category[] = resolvedLinks.map((link, index) => ({
+        name: link.title,
+        icon: iconFromName(link.icon) ?? iconForSlug(link.slug, link.title),
+        link: link.href,
+        gradient: link.gradient || GRADIENTS[index % GRADIENTS.length],
+    }));
+
+    const quick = configured.slice(0, 7);
+
     const seen = new Set<string>();
-    const all = [...real, ...SECTION_CATEGORIES, ...navCategories].filter((c) => {
+    const all = [...configured, ...DEFAULT_TILES, ...real, ...navCategories].filter((c) => {
         const key = c.name.toLowerCase();
         if (seen.has(key)) return false;
         seen.add(key);

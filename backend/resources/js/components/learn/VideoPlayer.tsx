@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { DIRECT_FILE, embedUrlFor, isPlaybackProvider, type PlaybackProvider } from '@/lib/video';
+import { DIRECT_FILE, embedUrlFor, isPlaybackProvider, resolveVideoUrl, type PlaybackProvider } from '@/lib/video';
 import { useEffect, useRef, useState } from 'react';
 
 /**
@@ -255,6 +255,8 @@ export default function VideoPlayer({ post, autoplay = true, heartbeat = true, c
         };
     }, [provider, embedId, autoplay]);
 
+    const resolvedFallback = post.video_url ? resolveVideoUrl(post.video_url) : null;
+
     // A stored upload/file URL. Only URLs that are actually playable media
     // (a direct file extension or our own storage path) reach the native
     // player; anything else falls through to the generic embed below.
@@ -341,17 +343,16 @@ export default function VideoPlayer({ post, autoplay = true, heartbeat = true, c
         );
     }
 
-    // Generic/unknown video URLs: direct media files play natively; unknown
-    // https hosts render in a generic iframe with an honest notice. This covers
-    // vidmate-type and any other video host not in the allowlist, without
-    // reflecting arbitrary HTML into the app.
+    // Fallback URLs are resolved at render time so a stored watch/short link
+    // becomes a provider embed instead of a frame-blocked page. Unknown hosts
+    // are linked out rather than framed.
     if (post.video_url && /^https?:\/\//i.test(post.video_url)) {
-        if (DIRECT_FILE.test(post.video_url)) {
+        if (resolvedFallback && (resolvedFallback.provider === 'upload' || resolvedFallback.provider === 'file')) {
             return (
                 <div className={className}>
                     <video
                         ref={videoRef}
-                        src={post.video_url}
+                        src={resolvedFallback.url}
                         controls
                         playsInline
                         muted={autoplay}
@@ -364,18 +365,44 @@ export default function VideoPlayer({ post, autoplay = true, heartbeat = true, c
                 </div>
             );
         }
+
+        const fallbackEmbed = resolvedFallback
+            ? embedUrlFor(resolvedFallback.provider, resolvedFallback.videoId)
+            : null;
+
+        if (fallbackEmbed) {
+            return (
+                <div className={className}>
+                    <iframe
+                        src={fallbackEmbed}
+                        className="aspect-video w-full rounded-lg border-0"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        allowFullScreen
+                        title="Video"
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                        Watch time for this video is not measured (the player runs on an external host).
+                    </p>
+                </div>
+            );
+        }
+
         return (
             <div className={className}>
-                <iframe
-                    src={post.video_url}
-                    className="aspect-video w-full rounded-lg border-0"
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    allowFullScreen
-                    title="Video"
-                />
-                <p className="mt-1 text-xs text-gray-500">
-                    Watch time for this video is not measured (the player runs on an external host).
-                </p>
+                <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-gray-100 p-6 text-center dark:bg-gray-800">
+                    <p className="text-sm font-medium text-gray-700 dark:text-gray-200">This video opens on its original site</p>
+                    <p className="max-w-md text-xs text-gray-500">
+                        This host does not allow in-app playback, so the link opens in a new tab.
+                    </p>
+                    <a
+                        href={post.video_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 text-xs font-medium text-indigo-600 underline hover:text-indigo-500"
+                    >
+                        Open video (leaves the app)
+                    </a>
+                </div>
             </div>
         );
     }

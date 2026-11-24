@@ -74,6 +74,7 @@ export default function Documentation() {
         <AppLayout title="Documentation">
             <Head title="Documentation" />
             <div className="mx-auto max-w-4xl space-y-8 px-4 py-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Documentation</h1>
                 <div className="flex items-center justify-between">
                     <div>
                         

@@ -1,246 +1,557 @@
-import { useMemo, useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import AppLayout from '@/layouts/AppLayout';
-import { type Flight } from '@/types';
-import { api, errorMessage } from '@/lib/api';
-import { formatPrice } from '@/lib/currency';
-import { toast } from 'sonner';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import FlightShell from '@/components/flights/FlightShell';
+import SeatMapPicker from '@/components/flights/SeatMapPicker';
 import {
-    ArrowLeft, Plane, ArrowRight, Clock, Users, ShieldCheck, Plus, Trash2,
+    Badge, Busy, Notice, Panel, PanelTitle, inputClass, labelClass,
+} from '@/components/flights/Ui';
+import { api, errorMessage } from '@/lib/api';
+import {
+    FS_API, duration, isoDate, money, saveSelection, statusTone, titleCase,
+    type FareFamily, type FlightDetail, type SeatCell,
+} from '@/lib/flight-services';
+import { cn } from '@/lib/utils';
+import {
+    ArrowLeft, ArrowRight, Bell, BriefcaseBusiness, CalendarDays,
+    Check, CircleCheck, Clock3, Gauge, Leaf, Luggage, MapPin, Plane,
+    ShieldCheck, Sparkles, Ticket, Wifi, Utensils, PlugZap, Tv2, Activity,
 } from 'lucide-react';
 
-interface PassengerForm {
-    name: string;
-    passport: string;
-}
+type Tab = 'overview' | 'fares' | 'seats' | 'policies' | 'extras';
 
+const TABS: { code: Tab; label: string }[] = [
+    { code: 'overview', label: 'Overview' },
+    { code: 'fares', label: 'Fare families' },
+    { code: 'seats', label: 'Seat map' },
+    { code: 'policies', label: 'Policies' },
+    { code: 'extras', label: 'Extras' },
+];
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** The controller hands us the legacy model; the modern API is the source of truth. */
 interface Props {
-    flight: Flight & { days_of_week?: number[] };
+    flight?: { id?: string } | null;
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export default function FlightDetailPage({ flight }: Props) {
+    const shared = usePage().props as { auth?: { id?: string } | null };
+    const pathId = typeof window !== 'undefined'
+        ? window.location.pathname.split('/').filter(Boolean).pop()
+        : undefined;
+    const flightId = flight?.id ?? pathId ?? '';
 
-/** Local calendar date as YYYY-MM-DD (never shifts across time zones). */
-const localDate = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const [detail, setDetail] = useState<FlightDetail | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [tab, setTab] = useState<Tab>('overview');
+    const [travelDate, setTravelDate] = useState(isoDate(7));
+    const [fareId, setFareId] = useState('');
+    const [previewSeat, setPreviewSeat] = useState<SeatCell | null>(null);
 
-/** The server requires a travel date after today, so the floor is tomorrow. */
-const earliestTravelDate = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return localDate(d);
-};
+    useEffect(() => {
+        if (!flightId) {
+            setLoading(false);
+            setError('No flight reference was supplied.');
+            return;
+        }
+        let active = true;
+        api.get<{ data: FlightDetail }>(
+            `${FS_API}/flights/${encodeURIComponent(flightId)}?date=${travelDate}`,
+        )
+            .then((res) => {
+                if (!active) return;
+                const data = res.data ?? null;
+                setDetail(data);
+                if (data?.fare_families?.length) {
+                    setFareId((current) =>
+                        current || [...data.fare_families].sort((a, b) => a.total_price - b.total_price)[0].id,
+                    );
+                }
+            })
+            .catch((err: unknown) => {
+                if (active) setError(errorMessage(err, 'Unable to load this flight.'));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+        // Status is date-sensitive; re-read it whenever the travel date changes.
+    }, [flightId, travelDate]);
 
-export default function FlightShow({ flight }: Props) {
-    const { auth } = usePage().props as { auth?: { user?: { id?: string } } };
-    const [passengers, setPassengers] = useState<PassengerForm[]>([{ name: '', passport: '' }]);
-    const [travelDate, setTravelDate] = useState('');
-    const [contactEmail, setContactEmail] = useState('');
-    const [submitting, setSubmitting] = useState(false);
+    const selectedFare = useMemo<FareFamily | null>(
+        () => detail?.fare_families?.find((f) => f.id === fareId) ?? null,
+        [detail, fareId],
+    );
 
-    const seatCount = passengers.length;
-    const total = useMemo(() => (Number(flight.price) * seatCount).toFixed(2), [flight.price, seatCount]);
-    const seatsLeft = flight.seats_available;
-    const operatingDays = flight.days_of_week ?? [];
+    const operatingDays = detail?.days_of_week ?? [];
+    const operatesOnSelectedDate =
+        operatingDays.length === 0 ||
+        operatingDays.includes(new Date(`${travelDate}T00:00:00Z`).getUTCDay());
 
-    // The flight only flies on its published operating days.
-    const operatesOn = (date: string) => {
-        if (!date || operatingDays.length === 0) return true;
-        const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-        return operatingDays.includes(day);
-    };
-
-    const addPassenger = () => {
-        if (seatCount >= 6 || seatCount >= seatsLeft) return;
-        setPassengers((p) => [...p, { name: '', passport: '' }]);
-    };
-
-    const removePassenger = (idx: number) => {
-        if (seatCount === 1) return;
-        setPassengers((p) => p.filter((_, i) => i !== idx));
-    };
-
-    const updatePassenger = (idx: number, patch: Partial<PassengerForm>) =>
-        setPassengers((p) => p.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
-
-    const book = async () => {
-        if (!auth?.user) {
+    const book = () => {
+        if (!detail || !selectedFare || !operatesOnSelectedDate) return;
+        if (!shared.auth?.id) {
             router.visit('/login');
             return;
         }
-        setSubmitting(true);
-        try {
-            const res = await api.post<{ data: { booking_id: string; reference: string } }>(`/api/flights/${flight.id}/book`, {
-                travel_date: travelDate,
-                contact_email: contactEmail || null,
-                passengers: passengers.map((p) => ({ name: p.name.trim(), passport: p.passport.trim() || null })),
-            });
-            toast.success('Flight booked', { description: `Reference ${res.data.reference}` });
-            router.visit(`/flights/confirmation/${res.data.booking_id}`);
-        } catch (err) {
-            toast.error(errorMessage(err, 'Booking failed'));
-        } finally {
-            setSubmitting(false);
-        }
+        saveSelection([{
+            flight_id: detail.id,
+            fare_id: selectedFare.id,
+            travel_date: travelDate,
+        }]);
+        router.visit(`/flights/book/${detail.id}`);
     };
 
-    const valid =
-        travelDate &&
-        operatesOn(travelDate) &&
-        passengers.every((p) => p.name.trim().length > 1) &&
-        seatCount <= seatsLeft;
+    const searchHref = detail
+        ? `/flights/results?${new URLSearchParams({
+            origin: detail.origin_code,
+            destination: detail.destination_code,
+            depart_date: travelDate,
+            adults: '1',
+            cabin_class: selectedFare?.cabin_class ?? 'economy',
+            sort: 'best',
+        })}`
+        : '/flights/results';
 
     return (
-        <AppLayout title="Flight details">
-            <Head title={`${flight.flight_number} — ${flight.origin_city} to ${flight.destination_city}`} />
-            <div className="mx-auto max-w-4xl px-4 py-8">
-                <Link href="/flights" className="mb-6 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-sky-600">
-                    <ArrowLeft className="h-4 w-4" /> Back to search
-                </Link>
-
-                {/* Flight summary */}
-                <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <p className="text-sm font-semibold text-gray-900 dark:text-white">{flight.airline} · {flight.flight_number}</p>
-                            <p className="text-xs text-gray-500">Operates: {(flight.days_of_week ?? []).map((d) => DAYS[d]).join(', ')}</p>
-                        </div>
-                        <span className={`rounded-full px-3 py-1 text-xs font-medium ${seatsLeft <= 10 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-800'}`}>
-                            {seatsLeft} seats left
-                        </span>
-                    </div>
-
-                    <div className="flex items-center justify-between border-y border-dashed border-gray-200 py-5 dark:border-gray-600">
-                        <div>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{flight.departure_time?.slice(0, 5)}</p>
-                            <p className="text-sm font-medium text-gray-600">{flight.origin_code}</p>
-                            <p className="text-xs text-gray-400">{flight.origin_city}</p>
-                        </div>
-                        <div className="flex flex-col items-center px-4">
-                            <Clock className="mb-1 h-4 w-4 text-gray-400" />
-                            <span className="text-xs text-gray-500">{Math.floor(flight.duration_minutes / 60)}h {flight.duration_minutes % 60}m</span>
-                            <Plane className="my-1 h-5 w-5 rotate-90 text-sky-500" />
-                            <span className="text-[10px] uppercase tracking-wide text-gray-400">Direct</span>
-                        </div>
-                        <div className="text-right">
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{flight.arrival_time?.slice(0, 5)}</p>
-                            <p className="text-sm font-medium text-gray-600">{flight.destination_code}</p>
-                            <p className="text-xs text-gray-400">{flight.destination_city}</p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 flex items-baseline justify-between">
-                        <span className="text-sm text-gray-500">Fare per passenger</span>
-                        <span className="text-2xl font-bold text-sky-600">{formatPrice(Number(flight.price))}</span>
-                    </div>
+        <FlightShell
+            title={detail ? `${detail.origin_code} → ${detail.destination_code} flight details` : 'Flight details'}
+            description="Compare branded fares, inspect the live seat map, review baggage and change rules, then continue to secure checkout."
+            active="/flights/results"
+            heroAside={detail ? (
+                <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">On board &amp; at the airport</h1>
+                    <p className="text-xs text-sky-100">Flight status</p>
+                    <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize', statusTone(detail.status.code))}>
+                        {titleCase(detail.status.code)}
+                    </span>
                 </div>
-
-                {/* Booking form */}
-                <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
-                    <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
-                        <Users className="h-5 w-5" /> Passenger information ({seatCount})
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label htmlFor="flight-travel-date" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Travel date</label>
-                            <input
-                                id="flight-travel-date"
-                                type="date"
-                                min={earliestTravelDate()}
-                                value={travelDate}
-                                onChange={(e) => setTravelDate(e.target.value)}
-                                className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                            />
-                            {travelDate && !operatesOn(travelDate) && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    This flight does not operate on the selected date. It flies on {operatingDays.map((d) => DAYS[d]).join(', ')}.
-                                </p>
-                            )}
-                        </div>
-                        <div>
-                            <label htmlFor="flight-contact-email" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Contact email <span className="font-normal text-gray-400">(optional)</span></label>
-                            <input
-                                id="flight-contact-email"
-                                type="email"
-                                value={contactEmail}
-                                onChange={(e) => setContactEmail(e.target.value)}
-                                placeholder="Confirmations go to your account email by default"
-                                className="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                            />
-                        </div>
-                    </div>
-
-                    {passengers.map((p, i) => (
-                        <div key={i} className="grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-4 sm:grid-cols-[auto_1fr_1fr_auto] dark:bg-gray-700/40">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-700">{i + 1}</span>
-                            <div>
-                                <label htmlFor={`flight-passenger-name-${i}`} className="sr-only">Passenger {i + 1} full name</label>
-                                <input
-                                    id={`flight-passenger-name-${i}`}
-                                    required
-                                    value={p.name}
-                                    onChange={(e) => updatePassenger(i, { name: e.target.value })}
-                                    placeholder="Full name (as on ID)"
-                                    className="rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor={`flight-passenger-passport-${i}`} className="sr-only">Passenger {i + 1} passport or ID number</label>
-                                <input
-                                    id={`flight-passenger-passport-${i}`}
-                                    value={p.passport}
-                                    onChange={(e) => updatePassenger(i, { passport: e.target.value })}
-                                    placeholder="Passport / ID number (optional)"
-                                    className="rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                />
-                            </div>
-                            {seatCount > 1 && (
-                                <button type="button" onClick={() => removePassenger(i)} aria-label={`Remove passenger ${i + 1}`} title={`Remove passenger ${i + 1}`} className="text-gray-400 hover:text-red-500">
-                                    <Trash2 className="h-4 w-4" />
-                                </button>
-                            )}
-                        </div>
-                    ))}
-
-                    <button
-                        type="button"
-                        onClick={addPassenger}
-                        disabled={seatCount >= 6 || seatCount >= seatsLeft}
-                        className="flex items-center gap-1.5 text-sm font-medium text-sky-600 hover:text-sky-700 disabled:text-gray-300"
-                    >
-                        <Plus className="h-4 w-4" /> Add another passenger
-                    </button>
-
-                    {/* Review + confirm */}
-                    <div className="border-t border-gray-200 pt-4 dark:border-gray-700">
-                        <div className="mb-3 space-y-1.5 text-sm">
-                            <Row label={`${formatPrice(Number(flight.price))} × ${seatCount} passenger${seatCount > 1 ? 's' : ''}`} value={formatPrice(Number(total))} />
-                            <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-bold text-gray-900 dark:border-gray-700 dark:text-white">
-                                <span>Total</span><span>{formatPrice(Number(total))}</span>
-                            </div>
-                        </div>
-                        <p className="mb-4 flex items-center gap-1.5 text-xs text-gray-500"><ShieldCheck className="h-4 w-4 text-green-500" /> Free cancellation — seats are released back to inventory.</p>
-                        <div className="flex justify-end">
-                            <button
-                                onClick={book}
-                                disabled={!valid || submitting}
-                                className="flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {submitting ? 'Processing…' : <>Confirm booking <ArrowRight className="h-4 w-4" /></>}
-                            </button>
-                        </div>
-                    </div>
+            ) : undefined}
+        >
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <Link href="/flights" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
+                    <ArrowLeft className="h-4 w-4" /> Back to Flight Services
+                </Link>
+                <div className="flex flex-wrap gap-2 text-xs">
+                    <Link href="/flights/status" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 font-medium hover:text-primary">
+                        <Activity className="h-3.5 w-3.5" /> Track flight
+                    </Link>
+                    <Link href="/flights/alerts" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 font-medium hover:text-primary">
+                        <Bell className="h-3.5 w-3.5" /> Price alert
+                    </Link>
                 </div>
             </div>
-        </AppLayout>
-    );
-}
 
-function Row({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex justify-between text-gray-600 dark:text-gray-300">
-            <span>{label}</span><span>{value}</span>
-        </div>
+            {loading ? (
+                <Busy label="Loading live schedule, fares and seat map…" />
+            ) : error || !detail ? (
+                <Notice tone="error">
+                    <p>{error || 'This flight is no longer available.'}</p>
+                    <Link className="mt-2 inline-flex items-center gap-1 font-semibold underline" href="/flights">
+                        Search other flights <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                </Notice>
+            ) : (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    {/* ── Left column ─────────────────────────────────────── */}
+                    <div className="space-y-5 lg:col-span-2">
+                        <Panel>
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-semibold">{detail.airline} · {detail.flight_number}</p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        {detail.aircraft_type ?? 'Aircraft TBC'}
+                                        {detail.operated_by ? ` · Operated by ${detail.operated_by}` : ''}
+                                        {detail.carrier_alliance ? ` · ${detail.carrier_alliance}` : ''}
+                                    </p>
+                                </div>
+                                <Badge tone={detail.seats_available <= 10 ? 'warn' : 'good'}>
+                                    {detail.seats_available} seats available
+                                </Badge>
+                            </div>
+
+                            <div className="mt-5 flex items-center justify-between gap-2 border-y border-dashed border-border py-5">
+                                <div className="min-w-0">
+                                    <p className="text-2xl font-bold sm:text-3xl">{detail.departure_time?.slice(0, 5)}</p>
+                                    <p className="font-medium">{detail.origin_code}</p>
+                                    <p className="truncate text-xs text-muted-foreground">{detail.origin_city}</p>
+                                    {detail.origin_terminal && (
+                                        <p className="mt-0.5 text-[11px] text-muted-foreground">Terminal {detail.origin_terminal}</p>
+                                    )}
+                                </div>
+                                <div className="flex min-w-0 flex-col items-center px-2 text-center">
+                                    <Clock3 className="h-4 w-4 text-muted-foreground" />
+                                    <span className="mt-1 text-xs font-medium">{duration(detail.duration_minutes)}</span>
+                                    <div className="my-2 flex w-full items-center gap-1">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                        <span className="h-px flex-1 bg-border" />
+                                        <Plane className="h-4 w-4 text-primary" />
+                                        <span className="h-px flex-1 bg-border" />
+                                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                    </div>
+                                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                        {(detail.stops ?? 0) > 0 ? `${detail.stops} stop` : 'Direct'}
+                                    </span>
+                                </div>
+                                <div className="min-w-0 text-right">
+                                    <p className="text-2xl font-bold sm:text-3xl">{detail.arrival_time?.slice(0, 5)}</p>
+                                    <p className="font-medium">{detail.destination_code}</p>
+                                    <p className="truncate text-xs text-muted-foreground">{detail.destination_city}</p>
+                                    {detail.destination_terminal && (
+                                        <p className="mt-0.5 text-[11px] text-muted-foreground">Terminal {detail.destination_terminal}</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+                                <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {detail.route_label ?? `${detail.origin_city} → ${detail.destination_city}`}</span>
+                                <span className="inline-flex items-center gap-1.5"><Gauge className="h-3.5 w-3.5" /> {detail.on_time_percentage}% on time</span>
+                                <span className="inline-flex items-center gap-1.5"><Leaf className="h-3.5 w-3.5" /> {detail.carbon_kg} kg CO₂</span>
+                                {detail.gate && <span className="inline-flex items-center gap-1.5"><Ticket className="h-3.5 w-3.5" /> Gate {detail.gate}</span>}
+                            </div>
+                        </Panel>
+
+                        {/* Tabs — scrollable on phones */}
+                        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                            {TABS.map((t) => (
+                                <button
+                                    key={t.code}
+                                    type="button"
+                                    onClick={() => setTab(t.code)}
+                                    className={cn(
+                                        'shrink-0 rounded-full border px-3.5 py-2 text-xs font-medium transition sm:text-sm',
+                                        tab === t.code
+                                            ? 'border-primary bg-primary text-primary-foreground'
+                                            : 'border-border bg-card text-muted-foreground hover:text-primary',
+                                    )}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {tab === 'overview' && (
+                            <Panel>
+                                <PanelTitle title="On board & at the airport" hint="Everything published by the operating carrier for this service." />
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {[
+                                        { icon: Luggage, label: 'Checked baggage', value: `${detail.checked_baggage_kg} kg` },
+                                        { icon: BriefcaseBusiness, label: 'Cabin bag', value: `${detail.carry_on_kg} kg` },
+                                        { icon: Utensils, label: 'Meals', value: detail.meals_included ? 'Included' : 'For purchase' },
+                                        { icon: Wifi, label: 'Wi-Fi', value: detail.wifi_available ? 'Available' : 'Not available' },
+                                        { icon: Tv2, label: 'Entertainment', value: detail.entertainment ? 'Seat-back' : 'Bring your own' },
+                                        { icon: PlugZap, label: 'Power outlets', value: detail.power_outlets ? 'At seat' : 'Not available' },
+                                    ].map((item) => {
+                                        const Icon = item.icon;
+                                        return (
+                                            <div key={item.label} className="rounded-lg border border-border bg-background/60 p-3">
+                                                <Icon className="h-4 w-4 text-primary" />
+                                                <p className="mt-2 text-xs text-muted-foreground">{item.label}</p>
+                                                <p className="text-sm font-semibold">{item.value}</p>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="rounded-lg border border-border p-3 text-sm">
+                                        <p className="font-medium">Cabin classes on this aircraft</p>
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                            {(detail.cabin_classes ?? []).map((c) => <Badge key={c}>{titleCase(c)}</Badge>)}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-lg border border-border p-3 text-sm">
+                                        <p className="font-medium">Operating days</p>
+                                        <p className="mt-2 text-xs text-muted-foreground">
+                                            {operatingDays.length ? operatingDays.map((d) => WEEKDAYS[d]).join(', ') : 'Daily'}
+                                        </p>
+                                        {detail.check_in_opens_hours && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Online check-in opens {detail.check_in_opens_hours}h before departure.
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                {(detail.amenities ?? []).length > 0 && (
+                                    <div className="mt-4">
+                                        <p className="text-xs font-medium text-muted-foreground">Amenities</p>
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                            {detail.amenities.map((a) => (
+                                                <Badge key={a} tone="info"><Check className="h-3 w-3" /> {a}</Badge>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {(detail.codeshare ?? []).length > 0 && (
+                                    <p className="mt-4 text-xs text-muted-foreground">
+                                        Also sold as: {detail.codeshare.join(', ')}
+                                    </p>
+                                )}
+                            </Panel>
+                        )}
+
+                        {tab === 'fares' && (
+                            <Panel>
+                                <PanelTitle
+                                    title="Branded fare families"
+                                    hint="Choose what is included before you pay — baggage, changes, refunds and seat selection differ by fare."
+                                />
+                                <div className="space-y-3">
+                                    {detail.fare_families.map((fare) => {
+                                        const active = fare.id === fareId;
+                                        return (
+                                            <button
+                                                key={fare.id}
+                                                type="button"
+                                                onClick={() => setFareId(fare.id)}
+                                                className={cn(
+                                                    'w-full rounded-xl border p-4 text-left transition',
+                                                    active ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border hover:border-primary/50',
+                                                )}
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <p className="font-semibold">{fare.name}</p>
+                                                            <Badge tone="info">{titleCase(fare.cabin_class)}</Badge>
+                                                            {fare.refundable && <Badge tone="good">Refundable</Badge>}
+                                                            {fare.changeable && <Badge tone="good">Changeable</Badge>}
+                                                        </div>
+                                                        {fare.description && (
+                                                            <p className="mt-1 text-xs text-muted-foreground">{fare.description}</p>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <p className="text-xl font-bold">{money(fare.total_price, fare.currency)}</p>
+                                                        <p className="text-[11px] text-muted-foreground">per adult · incl. taxes</p>
+                                                    </div>
+                                                </div>
+                                                <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                                                    {Object.entries(fare.conditions ?? {}).map(([key, value]) => (
+                                                        <div key={key} className="rounded-md bg-background/70 px-2.5 py-2">
+                                                            <p className="capitalize text-muted-foreground">{key}</p>
+                                                            <p className="mt-0.5 font-medium">{value}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                                                    <span>{fare.checked_baggage_kg} kg checked</span>
+                                                    <span>·</span>
+                                                    <span>{fare.carry_on_kg} kg cabin</span>
+                                                    <span>·</span>
+                                                    <span>{fare.seat_selection_included ? 'Free seat choice' : 'Paid seat choice'}</span>
+                                                    <span>·</span>
+                                                    <span>{fare.seats_left} left</span>
+                                                    {active && (
+                                                        <span className="ml-auto inline-flex items-center gap-1 font-semibold text-primary">
+                                                            <CircleCheck className="h-3.5 w-3.5" /> Selected
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                    {detail.fare_families.length === 0 && (
+                                        <Notice>No branded fares are published for this service yet. The base fare still applies.</Notice>
+                                    )}
+                                </div>
+                            </Panel>
+                        )}
+
+                        {tab === 'seats' && (
+                            <Panel>
+                                <PanelTitle
+                                    title="Live seat map"
+                                    hint="Preview availability here. Seats are confirmed and charged during checkout."
+                                />
+                                <SeatMapPicker
+                                    seatMap={detail.seat_map ?? null}
+                                    cabinClass={selectedFare?.cabin_class ?? 'economy'}
+                                    selectedSeatId={previewSeat?.id}
+                                    onSelect={setPreviewSeat}
+                                    passengerLabel="preview"
+                                />
+                                {previewSeat && (
+                                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-3 text-sm">
+                                        <span>Seat <strong>{previewSeat.number}</strong> · {titleCase(previewSeat.type)} · {money(previewSeat.price)}</span>
+                                        <button type="button" onClick={book} className="font-semibold text-primary hover:underline">
+                                            Continue with this fare <ArrowRight className="inline h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                )}
+                            </Panel>
+                        )}
+
+                        {tab === 'policies' && (
+                            <Panel>
+                                <PanelTitle title="Fare rules & airline policies" hint={`Rules for ${selectedFare?.name ?? 'the selected fare'}.`} />
+                                <div className="space-y-3 text-sm">
+                                    {[
+                                        { label: 'Changes', value: selectedFare?.changeable ? `Allowed · fee ${money(selectedFare.change_fee, selectedFare.currency)} plus any fare difference` : 'Not permitted on this fare' },
+                                        { label: 'Refunds / cancellation', value: selectedFare?.refundable ? `Refundable · cancellation fee ${money(selectedFare.cancellation_fee, selectedFare.currency)}` : 'Non-refundable; taxes may be reclaimable' },
+                                        { label: 'Baggage', value: `${selectedFare?.checked_baggage_kg ?? detail.checked_baggage_kg} kg checked + ${selectedFare?.carry_on_kg ?? detail.carry_on_kg} kg cabin` },
+                                        { label: 'Seat selection', value: selectedFare?.seat_selection_included ? 'Included at no extra cost' : 'Available for a fee at checkout' },
+                                        { label: 'Priority & lounge', value: `${selectedFare?.priority_boarding ? 'Priority boarding' : 'Standard boarding'} · ${selectedFare?.lounge_access ? 'Lounge included' : 'No lounge access'}` },
+                                        { label: 'Miles earning', value: `${Math.round((selectedFare?.miles_multiplier ?? 1) * 100)}% of standard miles` },
+                                        { label: 'Check-in', value: `Opens ${detail.check_in_opens_hours}h before departure, closes 60 minutes before` },
+                                    ].map((row) => (
+                                        <div key={row.label} className="flex flex-col gap-1 rounded-lg border border-border p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                            <span className="font-medium">{row.label}</span>
+                                            <span className="text-muted-foreground sm:text-right">{row.value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                                {detail.airline_profile?.baggage_policy && (
+                                    <p className="mt-4 text-xs text-muted-foreground">
+                                        Carrier policy: {JSON.stringify(detail.airline_profile.baggage_policy)}
+                                    </p>
+                                )}
+                                <div className="mt-4">
+                                    <Link href="/flights/manage" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                                        <ShieldCheck className="h-4 w-4" /> Already booked? Manage changes and refunds here
+                                    </Link>
+                                </div>
+                            </Panel>
+                        )}
+
+                        {tab === 'extras' && (
+                            <Panel>
+                                <PanelTitle title="Optional services" hint="Bags, meals, lounge, insurance and more — add them at checkout." />
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {(detail.ancillaries ?? []).map((extra) => (
+                                        <div key={extra.id} className="rounded-lg border border-border p-3">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <p className="text-sm font-semibold">{extra.name}</p>
+                                                    <Badge className="mt-1">{titleCase(extra.type)}</Badge>
+                                                </div>
+                                                <p className="shrink-0 font-semibold">{money(extra.price, extra.currency)}</p>
+                                            </div>
+                                            {extra.description && (
+                                                <p className="mt-2 text-xs text-muted-foreground">{extra.description}</p>
+                                            )}
+                                            <p className="mt-2 text-[11px] text-muted-foreground">
+                                                Per {extra.unit} · up to {extra.max_quantity}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                                {detail.ancillaries.length === 0 && (
+                                    <Notice>No extras are published for this service.</Notice>
+                                )}
+                            </Panel>
+                        )}
+                    </div>
+
+                    {/* ── Right column: booking card ─────────────────────── */}
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                        <Panel>
+                            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Fare per adult</p>
+                            <p className="mt-1 text-3xl font-bold text-primary">
+                                {money(selectedFare?.total_price ?? detail.price, selectedFare?.currency ?? detail.currency)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {selectedFare ? `${selectedFare.name} · ${titleCase(selectedFare.cabin_class)}` : 'Base fare'} · taxes included
+                            </p>
+
+                            <div className="mt-4 space-y-3">
+                                <div>
+                                    <label htmlFor="flight-detail-date" className={labelClass}>Travel date</label>
+                                    <input
+                                        id="flight-detail-date"
+                                        type="date"
+                                        min={isoDate(1)}
+                                        value={travelDate}
+                                        onChange={(e) => setTravelDate(e.target.value)}
+                                        className={inputClass}
+                                    />
+                                    {!operatesOnSelectedDate && (
+                                        <p className="mt-1.5 text-xs text-red-600">
+                                            This service does not operate on that day. It flies on {operatingDays.map((d) => WEEKDAYS[d]).join(', ')}.
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label htmlFor="flight-detail-fare" className={labelClass}>Fare family</label>
+                                    <select
+                                        id="flight-detail-fare"
+                                        value={fareId}
+                                        onChange={(e) => setFareId(e.target.value)}
+                                        className={inputClass}
+                                    >
+                                        {detail.fare_families.map((f) => (
+                                            <option key={f.id} value={f.id}>
+                                                {f.name} · {money(f.total_price, f.currency)}
+                                            </option>
+                                        ))}
+                                        {detail.fare_families.length === 0 && <option value="">Base fare</option>}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="my-4 space-y-2 border-y border-border py-4 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>Base fare</span>
+                                    <span>{money(selectedFare?.base_price ?? detail.price, detail.currency)}</span>
+                                </div>
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>Taxes & fees</span>
+                                    <span>{money(selectedFare?.taxes ?? detail.taxes, detail.currency)}</span>
+                                </div>
+                                <div className="flex justify-between font-semibold">
+                                    <span>Total today</span>
+                                    <span>{money(selectedFare?.total_price ?? detail.price, detail.currency)}</span>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={book}
+                                disabled={!selectedFare && detail.fare_families.length > 0}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {shared.auth?.id ? 'Continue to checkout' : 'Sign in to book'} <ArrowRight className="h-4 w-4" />
+                            </button>
+                            <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+                                <ShieldCheck className="h-3.5 w-3.5" /> Secure booking · seats held for 15 minutes
+                            </p>
+
+                            <div className="mt-4 space-y-2 border-t border-border pt-4">
+                                <Link href={searchHref} className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-muted">
+                                    <span className="inline-flex items-center gap-2"><Plane className="h-4 w-4" /> Compare all flights on this route</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </Link>
+                                <Link href="/flights/calendar" className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-muted">
+                                    <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" /> Check the fare calendar</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </Link>
+                                <Link href="/flights/alerts" className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-muted">
+                                    <span className="inline-flex items-center gap-2"><Bell className="h-4 w-4" /> Get a price-drop alert</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </Link>
+                            </div>
+                        </Panel>
+
+                        <Panel className="mt-4">
+                            <div className="flex items-start gap-3">
+                                <Sparkles className="h-5 w-5 shrink-0 text-primary" />
+                                <div className="text-sm">
+                                    <p className="font-semibold">Need something this schedule can't cover?</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Charter flights, group bookings, unaccompanied minors, special assistance or a different routing — Request Your Need and the Flight Services admin will source it.
+                                    </p>
+                                    <Link href="/needs/request?category=flight-services" className="mt-2 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                                        Request Your Need <ArrowRight className="h-3.5 w-3.5" />
+                                    </Link>
+                                </div>
+                            </div>
+                        </Panel>
+                    </aside>
+                </div>
+            )}
+        </FlightShell>
     );
 }

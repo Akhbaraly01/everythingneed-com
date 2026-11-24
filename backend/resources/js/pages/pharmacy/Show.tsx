@@ -14,6 +14,8 @@ interface Medicine {
     price: number;
     image_url?: string | null;
     requires_prescription: boolean;
+    classification?: 'OTC' | 'Rx' | 'Controlled' | null;
+    active_ingredient?: string | null;
     stock_quantity: number;
     dosage_form?: string | null;
     strength?: string | null;
@@ -82,11 +84,22 @@ export default function PharmacyShow({ product_id }: ShowProps) {
                     </div>
                 ) : (
                     <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                        <div className="flex flex-wrap items-center gap-2">
-                            
+                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{medicine.name}</h1>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                                medicine.classification === 'Controlled'
+                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                                    : medicine.classification === 'Rx'
+                                        ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
+                                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                            }`}>
+                                {medicine.classification ?? 'OTC'}
+                            </span>
                             {medicine.requires_prescription && (
                                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                                    Prescription required
+                                    {medicine.classification === 'Controlled'
+                                        ? 'Verified prescription required'
+                                        : 'Prescription required'}
                                 </span>
                             )}
                         </div>
@@ -99,6 +112,22 @@ export default function PharmacyShow({ product_id }: ShowProps) {
                                 <dt className="text-gray-500">Category</dt>
                                 <dd className="font-medium capitalize text-gray-900 dark:text-white">{medicine.category}</dd>
                             </div>
+                            <div className="flex justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
+                                <dt className="text-gray-500">Classification</dt>
+                                <dd className="font-medium text-gray-900 dark:text-white">
+                                    {medicine.classification === 'Controlled'
+                                        ? 'Controlled Substance'
+                                        : medicine.classification === 'Rx'
+                                            ? 'Prescription-only (Rx)'
+                                            : 'Over-the-Counter (OTC)'}
+                                </dd>
+                            </div>
+                            {medicine.active_ingredient && (
+                                <div className="flex justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
+                                    <dt className="text-gray-500">Active ingredient</dt>
+                                    <dd className="font-medium text-gray-900 dark:text-white">{medicine.active_ingredient}</dd>
+                                </div>
+                            )}
                             {medicine.dosage_form && (
                                 <div className="flex justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
                                     <dt className="text-gray-500">Dosage form</dt>

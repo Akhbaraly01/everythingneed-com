@@ -64,6 +64,7 @@ export default function JobApplicants({ job_id }: JobApplicantsProps) {
         <AppLayout title="Applicants">
             <Head title="Applicants" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Applicants</h1>
                 <div className="flex items-center justify-between">
                     <div>
                         

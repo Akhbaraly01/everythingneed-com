@@ -55,6 +55,9 @@ export default function Healthcare({ doctors, appointments }: HealthcareProps) {
                         <Link href="/pharmacy" className="inline-flex h-9 items-center rounded-md bg-white/20 px-4 text-xs font-medium text-white hover:bg-white/30">
                             Order Medicines
                         </Link>
+                        <Link href="/needs/request?category=healthcare" className="inline-flex h-9 items-center rounded-md bg-white/20 px-4 text-xs font-medium text-white hover:bg-white/30">
+                            Request Your Need
+                        </Link>
                     </div>
                 </div>
 
@@ -68,7 +71,7 @@ export default function Healthcare({ doctors, appointments }: HealthcareProps) {
                         { label: 'Providers', href: '/healthcare/providers', icon: Stethoscope },
                         { label: 'Services', href: '/healthcare/health-services', icon: HeartPulse },
                         { label: 'Search', href: '/healthcare/search', icon: Search },
-                        { label: 'Prescriptions', href: '/healthcare/prescriptions', icon: Pill },
+                        { label: 'Pharmaceutical Services', href: '/healthcare/pharmaceutical-services', icon: Pill },
                         { label: 'Health Bookings', href: '/healthcare/bookings', icon: CalendarCheck },
                     ].map((item) => (
                         <Link

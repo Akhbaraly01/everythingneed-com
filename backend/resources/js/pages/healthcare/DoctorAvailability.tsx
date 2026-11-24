@@ -138,6 +138,7 @@ export default function DoctorAvailability({
         <AppLayout title="Doctor Availability">
             <Head title="Doctor Availability" />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Doctor Availability</h1>
                 <Link
                     href={`/healthcare/doctors/${doctor.id}`}
                     className="text-sm font-medium text-indigo-600 hover:text-indigo-500"

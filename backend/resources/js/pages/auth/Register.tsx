@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthLayout from '@/layouts/AuthLayout';
 import TurnstileWidget from '@/components/auth/TurnstileWidget';
+import { LocationPicker } from '@/components/shared/LocationPicker';
 
 export default function Register() {
     const { data, setData, post, processing, errors } = useForm({
@@ -9,6 +10,10 @@ export default function Register() {
         phone: '',
         password: '',
         password_confirmation: '',
+        country: '',
+        state: '',
+        city: '',
+        address: '',
         'cf-turnstile-response': '',
     });
 
@@ -23,6 +28,7 @@ export default function Register() {
 
             <form onSubmit={submit} className="space-y-6">
                 <div>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Create an account</h1>
                     <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                         Full name
                     </label>
@@ -65,6 +71,23 @@ export default function Register() {
                     />
                     {errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone}</p>}
                 </div>
+
+                <LocationPicker
+                    value={{
+                        country: data.country,
+                        state: data.state,
+                        city: data.city,
+                        address: data.address,
+                    }}
+                    onChange={(loc) => {
+                        setData('country', loc.country ?? '');
+                        setData('state', loc.state ?? '');
+                        setData('city', loc.city ?? '');
+                        setData('address', loc.address ?? '');
+                    }}
+                    label="Home location"
+                    required
+                />
 
                 <div>
                     <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">

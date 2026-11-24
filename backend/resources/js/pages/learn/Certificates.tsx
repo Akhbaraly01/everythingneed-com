@@ -1,8 +1,8 @@
 import AppLayout from '@/layouts/AppLayout';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/utils';
-import { Award, Download } from 'lucide-react';
+import { Award, Download, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import EmptyState from '@/components/shared/EmptyState';
 import LoadingState, { ErrorState } from '@/components/shared/LoadingState';
@@ -39,19 +39,6 @@ export default function MyCertificates({ certificates: initialCertificates }: My
             .finally(() => setLoading(false));
     }, [initialCertificates, attempt]);
 
-    const handleDownload = (certId: string) => {
-        const card = document.getElementById(`certificate-${certId}`);
-        if (!card) return;
-        const printWindow = window.open('', '_blank', 'width=800,height=600');
-        if (!printWindow) return;
-        printWindow.document.write(
-            `<html><head><title>Certificate</title></head><body>${card.outerHTML}</body></html>`,
-        );
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-    };
-
     if (loading) {
         return (
             <AppLayout>
@@ -79,15 +66,26 @@ export default function MyCertificates({ certificates: initialCertificates }: My
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2">
                         {certificates.map((cert) => (
-                            <div key={cert.id} id={`certificate-${cert.id}`} className="rounded-lg border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-6 shadow dark:from-indigo-900/20 dark:to-gray-800 dark:border-indigo-800">
-                                <Award className="h-10 w-10 text-indigo-600" />
-                                <p className="mt-3 font-bold text-gray-900 dark:text-white">{cert.course_title ?? cert.course?.title ?? 'Course'}</p>
-                                <p className="text-sm text-gray-500">Certificate #{cert.certificate_number}</p>
+                            <div key={cert.id} id={`certificate-${cert.id}`} className="relative overflow-hidden rounded-xl border border-[#b58a2c]/40 bg-gradient-to-br from-[#fcf8ee] via-white to-[#f3ecda] p-6 shadow-sm dark:from-gray-800 dark:via-gray-800 dark:to-gray-900">
+                                <div className="absolute inset-x-4 top-2 border-t border-[#b58a2c]/30" />
+                                <Award className="h-10 w-10 text-[#b58a2c]" />
+                                <p className="mt-3 font-semibold text-gray-900 dark:text-white">{cert.course_title ?? cert.course?.title ?? 'Course'}</p>
+                                <p className="mt-1 font-mono text-xs text-gray-500">{cert.certificate_number}</p>
                                 <p className="text-sm text-gray-500">Issued: {formatDateTime(cert.issued_at)}</p>
-                                <button onClick={() => handleDownload(cert.id)}
-                                    className="mt-4 inline-flex items-center gap-2 rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
-                                    <Download className="h-4 w-4" /> Download
-                                </button>
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                    <Link
+                                        href={`/learn/certificates/${cert.id}`}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-[#0d3b33] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1c5c4d]"
+                                    >
+                                        <ShieldCheck className="h-4 w-4" /> View certificate
+                                    </Link>
+                                    <a
+                                        href={`/learn/certificates/${cert.id}/download`}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-[#b58a2c]/50 px-4 py-2 text-sm font-medium text-[#0d3b33] hover:bg-[#b58a2c]/10 dark:text-amber-200"
+                                    >
+                                        <Download className="h-4 w-4" /> Download
+                                    </a>
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -96,3 +94,4 @@ export default function MyCertificates({ certificates: initialCertificates }: My
         </AppLayout>
     );
 }
+

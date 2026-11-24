@@ -94,6 +94,7 @@ export default function AidDetail({ aid_id }: { aid_id: string }) {
         <AppLayout title={aid ? aid.title : 'Aid request'}>
             <Head title={aid ? aid.title : 'Aid request'} />
             <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">AidDetail</h1>
                 <Link
                     href="/healthcare/aid"
                     className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"

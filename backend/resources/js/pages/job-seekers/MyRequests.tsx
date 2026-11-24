@@ -40,6 +40,7 @@ export default function MyWorkRequests({ requests }: Props) {
         <AppLayout title="My work requests">
             <Head title="My work requests" />
             <div className="mx-auto max-w-4xl px-4 py-8">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My work requests</h1>
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <Link href="/job-seekers" className="mb-1 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-indigo-600">

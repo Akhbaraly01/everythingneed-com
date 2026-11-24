@@ -9,6 +9,7 @@ use Modules\BuildingServices\Entities\ServiceWorker;
 use Modules\Food\Entities\FoodOrder;
 use Modules\Food\Entities\MenuItem;
 use Modules\Food\Entities\Restaurant;
+use Modules\Healthcare\Entities\Doctor;
 use Modules\Hotels\Entities\Hotel;
 use Modules\Jobs\Entities\JobApplication;
 use Modules\Jobs\Entities\JobPost;
@@ -247,6 +248,7 @@ class WaveNVerticalsTest extends TestCase
     {
         $customer = $this->createUser();
         $stranger = $this->createUser();
+        $admin = $this->createAdmin();
         $workerUser = $this->createUser();
         $busy = ServiceWorker::create([
             'user_id' => $workerUser->id, 'full_name' => 'Busy Bee',
@@ -266,23 +268,31 @@ class WaveNVerticalsTest extends TestCase
             ['worker_id' => $busy->id]
         )->assertStatus(403);
 
-        // Unavailable worker rejected even by the owner.
+        // Customers cannot assign or price after creation.
         $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/building-services/bookings/{$bookingId}/assign",
+            ['worker_id' => $busy->id]
+        )->assertStatus(403);
+
+        // Unavailable worker rejected even for an operator.
+        $this->actingAs($admin, 'sanctum')->postJson(
             "/api/building-services/bookings/{$bookingId}/assign",
             ['worker_id' => $busy->id]
         )->assertStatus(422);
 
         // Flip available, assign with a quote, complete, then double-complete 422s.
         $busy->update(['is_available' => true]);
-        $this->actingAs($customer, 'sanctum')->postJson(
+        $this->actingAs($admin, 'sanctum')->postJson(
             "/api/building-services/bookings/{$bookingId}/assign",
             ['worker_id' => $busy->id, 'quoted_price' => 150]
         )->assertOk()->assertJsonPath('data.worker_id', $busy->id);
 
-        $this->actingAs($workerUser, 'sanctum')->postJson(
-            "/api/building-services/bookings/{$bookingId}/transition",
-            ['status' => 'completed']
-        )->assertOk()->assertJsonPath('data.status', 'completed');
+        foreach (['confirmed', 'in_progress', 'completed'] as $status) {
+            $this->actingAs($workerUser, 'sanctum')->postJson(
+                "/api/building-services/bookings/{$bookingId}/transition",
+                ['status' => $status, 'completion_note' => 'Completed the assigned building work.']
+            )->assertOk()->assertJsonPath('data.status', $status);
+        }
 
         $this->assertEqualsWithDelta(150, (float) BuildingServiceBooking::find($bookingId)->quoted_price, 0.01);
 
@@ -403,7 +413,7 @@ class WaveNVerticalsTest extends TestCase
 
     public function test_expert_categories_and_filters(): void
     {
-        \Modules\Healthcare\Entities\Doctor::create([
+        Doctor::create([
             'full_name' => 'Dr. Category Seed',
             'specialization' => 'Neurology',
             'qualification' => 'MBBS',

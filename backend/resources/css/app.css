@@ -133,9 +133,9 @@
        Dock height and icon/label sizes scale by viewport width per the
        iOS HIG table (320-359 / 360-429 / 430-767). Clearance reserves
        dock + safe area + 16px so nothing hides behind the dock. */
-    --dock-h: 64px;
-    --dock-icon: 22px;
-    --dock-label: 9.5px;
+    --dock-h: 78px;
+    --dock-icon: 20px;
+    --dock-label: 10px;
     --dock-clearance: calc(var(--dock-h) + var(--safe-bottom) + 16px);
 
     /* --- Ambient background blobs (the light behind the glass) ---

@@ -3,6 +3,7 @@ import {
     Armchair,
     Baby,
     BookOpen,
+    BriefcaseBusiness,
     Bug,
     Building2,
     Bus,
@@ -80,9 +81,9 @@ export const VERTICALS: Vertical[] = [
     { slug: 'healthcare', name: 'Healthcare', icon: HeartPulse, gradient: 'from-rose-500 to-pink-500', href: '/healthcare', blurb: 'Doctors, labs and appointments' },
     { slug: 'pharmacy', name: 'Pharmacy', icon: Pill, gradient: 'from-blue-500 to-cyan-500', href: '/pharmacy', blurb: 'Medicines delivered to your door' },
     { slug: 'needs', name: 'Needs', icon: Users, gradient: 'from-purple-500 to-fuchsia-500', href: '/needs', blurb: 'Post it and get offers from providers' },
-    { slug: 'hotels', name: 'Hotels', icon: Hotel, gradient: 'from-yellow-500 to-amber-500', href: '/hotels', blurb: 'Stays for every trip' },
+    { slug: 'hotels', name: 'Hotels', icon: Hotel, gradient: 'from-violet-500 to-purple-600', href: '/hotels', blurb: 'Stays for every trip' },
     { slug: 'food', name: 'Food', icon: UtensilsCrossed, gradient: 'from-orange-500 to-red-500', href: '/food', blurb: 'Restaurants and delivery' },
-    { slug: 'transportation', name: 'Transport', icon: Plane, gradient: 'from-sky-500 to-blue-600', href: '/flights', blurb: 'Flights, buses and rides' },
+    { slug: 'transportation', name: 'Transport', icon: Plane, gradient: 'from-sky-500 to-blue-600', href: '/transportation', blurb: 'Flights, buses and rides' },
     { slug: 'jobs', name: 'Jobs', icon: Building2, gradient: 'from-indigo-500 to-violet-600', href: '/jobs', blurb: 'Work and hiring' },
     { slug: 'real-estate', name: 'Real Estate', icon: Building2, gradient: 'from-teal-600 to-cyan-700', href: '/properties', blurb: 'Homes, land and rentals' },
     { slug: 'building-services', name: 'Building Services', icon: Wrench, gradient: 'from-slate-500 to-gray-700', href: '/building-services', blurb: 'Engineers and materials' },
@@ -135,6 +136,8 @@ const ICON_NAME_MAP: Record<string, LucideIcon> = {
     armchair: Armchair,
     baby: Baby,
     book: BookOpen,
+    briefcase: BriefcaseBusiness,
+    'briefcase-business': BriefcaseBusiness,
     'book-open': BookOpen,
     bug: Bug,
     building: Building2,
@@ -183,13 +186,23 @@ const ICON_NAME_MAP: Record<string, LucideIcon> = {
 
 const normalizeIconKey = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/**
+ * Keys are stored in kebab-case for readability but admins enter Lucide's
+ * PascalCase names (`GraduationCap`, `BriefcaseBusiness`). Normalising both
+ * sides makes every spelling resolve; previously only simple lowercase keys
+ * worked, so admin-entered icons silently fell back to slug matching.
+ */
+const NORMALIZED_ICON_NAME_MAP: Record<string, LucideIcon> = Object.fromEntries(
+    Object.entries(ICON_NAME_MAP).map(([key, icon]) => [normalizeIconKey(key), icon]),
+);
+
 /** Resolve an admin-entered Lucide icon name; null when unknown. */
 export function iconFromName(name: string | null | undefined): LucideIcon | null {
     if (!name) {
         return null;
     }
 
-    return ICON_NAME_MAP[normalizeIconKey(name)] ?? null;
+    return NORMALIZED_ICON_NAME_MAP[normalizeIconKey(name)] ?? null;
 }
 
 /**

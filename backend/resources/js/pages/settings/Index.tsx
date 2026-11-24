@@ -90,6 +90,7 @@ export default function Settings({ user, settings }: SettingsProps) {
             <Head title={t('nav.settings', { defaultValue: 'Settings' })} />
 
             <div className="max-w-4xl">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Settings</h1>
                 <div className="rounded-lg bg-white shadow dark:bg-gray-800">
                     <div className="border-b border-gray-200 dark:border-gray-700">
                         <nav className="flex gap-6 px-6">

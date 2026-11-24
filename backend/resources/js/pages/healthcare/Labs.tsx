@@ -1,8 +1,8 @@
 import AppLayout from '@/layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 import { api, errorMessage } from '@/lib/api';
-import { Beaker, Clock } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Beaker, Clock, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import EmptyState from '@/components/shared/EmptyState';
 import LoadingState, { ErrorState } from '@/components/shared/LoadingState';
 
@@ -21,6 +21,18 @@ export default function HealthcareLabs() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Client-side search filter
+    const filteredLabs = useMemo(() => {
+        if (!searchQuery.trim()) return labs;
+        const q = searchQuery.toLowerCase();
+        return labs.filter(l =>
+            l.name.toLowerCase().includes(q) ||
+            (l.category ?? '').toLowerCase().includes(q) ||
+            (l.description ?? '').toLowerCase().includes(q)
+        );
+    }, [labs, searchQuery]);
 
     useEffect(() => {
         setLoading(true);
@@ -38,6 +50,7 @@ export default function HealthcareLabs() {
         <AppLayout title="Lab Tests">
             <Head title="Lab Tests" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Lab Tests</h1>
                 
                 <p className="text-sm text-gray-500">Browse and book lab tests</p>
                 <div className="flex flex-wrap gap-2 text-sm">
@@ -47,20 +60,32 @@ export default function HealthcareLabs() {
                     <Link href="/healthcare/aid" className="font-medium text-indigo-600 hover:underline">Healthcare Aid</Link>
                 </div>
 
+                {/* Internal search bar */}
+                <div className="relative max-w-md">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search lab tests by name or category..."
+                        className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    />
+                </div>
+
                 {loading ? (
                     <LoadingState message="Loading lab tests..." />
                 ) : error ? (
                     <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />
-                ) : labs.length === 0 ? (
+                ) : filteredLabs.length === 0 ? (
                     <EmptyState
                         icon={<Beaker className="h-10 w-10" />}
-                        title="No lab tests available"
+                        title={searchQuery ? "No lab tests match your search." : "No lab tests available"}
                     >
                         <Link href="/healthcare" className="mt-2 inline-flex text-sm text-indigo-600 hover:underline">Back to Healthcare</Link>
                     </EmptyState>
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {labs.map((lab) => (
+                        {filteredLabs.map((lab) => (
                             <div key={lab.id} className="flex flex-col rounded-lg bg-white p-4 shadow dark:bg-gray-800">
                                 <h3 className="font-semibold text-gray-900 dark:text-white">{lab.name}</h3>
                                 {lab.category && <p className="text-xs text-indigo-600">{lab.category}</p>}

@@ -39,6 +39,7 @@ export default function ReservationDetail({ reservation_id }: DetailProps) {
         <AppLayout title="Reservation">
             <Head title="Reservation" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Reservation</h1>
                 <Link href="/hotels/bookings" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← My bookings
                 </Link>

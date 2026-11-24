@@ -2,89 +2,93 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\User;
 use App\Models\UserRole;
 use Database\Factories\ProductFactory;
-use Modules\Vendors\Entities\Vendor;
-use Modules\Products\Entities\Product;
-use Modules\Healthcare\Entities\Doctor;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Modules\Healthcare\Entities\Department;
-use Modules\Subscriptions\Entities\Plan;
+use Modules\Healthcare\Entities\Doctor;
 use Modules\Messaging\Entities\Department as TicketDepartment;
+use Modules\Products\Entities\Product;
+use Modules\Subscriptions\Entities\Plan;
+use Modules\Vendors\Entities\Vendor;
+use Database\Seeders\NeedCategoriesMasterSeeder;
+use Database\Seeders\GeoSeeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         // Never provision known-credential admins outside local/testing.
-        if (!app()->environment(['local', 'testing'])) {
+        if (! app()->environment(['local', 'testing'])) {
             $this->command?->error('DatabaseSeeder refuses to run outside local/testing.');
+
             return;
         }
 
-        // Create Super Admin
-        $admin = User::factory()->create([
-            'name' => 'Super Admin',
-            'email' => 'super@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $admin->id, 'role' => 'super_admin']);
+        // Create Super Admin (idempotent: firstOrCreate by email)
+        $admin = User::firstOrCreate(
+            ['email' => 'super@everythingneed.com'],
+            ['name' => 'Super Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $admin->id, 'role' => 'super_admin']);
 
         // Create Administrator
-        $adminUser = User::factory()->create([
-            'name' => 'Administrator',
-            'email' => 'admin@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $adminUser->id, 'role' => 'administrator']);
+        $adminUser = User::firstOrCreate(
+            ['email' => 'admin@everythingneed.com'],
+            ['name' => 'Administrator', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $adminUser->id, 'role' => 'administrator']);
 
         // Create Customer Service
-        $cs = User::factory()->create([
-            'name' => 'Customer Service',
-            'email' => 'cs@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $cs->id, 'role' => 'customer_service']);
+        $cs = User::firstOrCreate(
+            ['email' => 'cs@everythingneed.com'],
+            ['name' => 'Customer Service', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $cs->id, 'role' => 'customer_service']);
 
         // Create Support Agent
-        $support = User::factory()->create([
-            'name' => 'Support Agent',
-            'email' => 'support@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $support->id, 'role' => 'support_agent']);
+        $support = User::firstOrCreate(
+            ['email' => 'support@everythingneed.com'],
+            ['name' => 'Support Agent', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $support->id, 'role' => 'support_agent']);
 
         // Create Content Manager
-        $cm = User::factory()->create([
-            'name' => 'Content Manager',
-            'email' => 'content@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $cm->id, 'role' => 'content_manager']);
+        $cm = User::firstOrCreate(
+            ['email' => 'content@everythingneed.com'],
+            ['name' => 'Content Manager', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $cm->id, 'role' => 'content_manager']);
 
         // Create Finance Admin
-        $finance = User::factory()->create([
-            'name' => 'Finance Admin',
-            'email' => 'finance@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $finance->id, 'role' => 'finance_admin']);
+        $finance = User::firstOrCreate(
+            ['email' => 'finance@everythingneed.com'],
+            ['name' => 'Finance Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $finance->id, 'role' => 'finance_admin']);
 
         // Create Healthcare Admin
-        $healthcare = User::factory()->create([
-            'name' => 'Healthcare Admin',
-            'email' => 'healthcare@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $healthcare->id, 'role' => 'healthcare_admin']);
+        $healthcare = User::firstOrCreate(
+            ['email' => 'healthcare@everythingneed.com'],
+            ['name' => 'Healthcare Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $healthcare->id, 'role' => 'healthcare_admin']);
 
         // Create Learning Admin
-        $learning = User::factory()->create([
-            'name' => 'Learning Admin',
-            'email' => 'learning@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $learning->id, 'role' => 'learning_admin']);
+        $learning = User::firstOrCreate(
+            ['email' => 'learning@everythingneed.com'],
+            ['name' => 'Learning Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $learning->id, 'role' => 'learning_admin']);
 
         // Create Vendor Admin
-        $vendorAdmin = User::factory()->create([
-            'name' => 'Vendor Admin',
-            'email' => 'vendor@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $vendorAdmin->id, 'role' => 'vendor_admin']);
+        $vendorAdmin = User::firstOrCreate(
+            ['email' => 'vendor@everythingneed.com'],
+            ['name' => 'Vendor Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $vendorAdmin->id, 'role' => 'vendor_admin']);
 
         // The vendor account must own a vendors row, otherwise the vendor
         // portal, payouts and dashboard metrics have nothing to resolve to.
@@ -100,39 +104,40 @@ class DatabaseSeeder extends Seeder
         );
 
         // Create Moderator
-        $moderator = User::factory()->create([
-            'name' => 'Moderator',
-            'email' => 'moderator@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $moderator->id, 'role' => 'moderator']);
+        $moderator = User::firstOrCreate(
+            ['email' => 'moderator@everythingneed.com'],
+            ['name' => 'Moderator', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $moderator->id, 'role' => 'moderator']);
 
         // Create Marketplace Admin
-        $catAdmin = User::factory()->create([
-            'name' => 'Marketplace Admin',
-            'email' => 'category@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $catAdmin->id, 'role' => 'marketplace_admin']);
+        $catAdmin = User::firstOrCreate(
+            ['email' => 'category@everythingneed.com'],
+            ['name' => 'Marketplace Admin', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $catAdmin->id, 'role' => 'marketplace_admin']);
 
         // Create Regular Customer
-        $customer = User::factory()->create([
-            'name' => 'John Customer',
-            'email' => 'user@everythingneed.com',
-        ]);
-        UserRole::create(['user_id' => $customer->id, 'role' => 'user']);
+        $customer = User::firstOrCreate(
+            ['email' => 'user@everythingneed.com'],
+            ['name' => 'John Customer', 'password' => bcrypt('Password1'), 'email_verified_at' => now(), 'is_active' => true]
+        );
+        UserRole::firstOrCreate(['user_id' => $customer->id, 'role' => 'user']);
 
-        // Create Departments
-        $billingDept = TicketDepartment::create(['name' => 'Billing']);
-        $techDept = TicketDepartment::create(['name' => 'Technical Support']);
-        $generalDept = TicketDepartment::create(['name' => 'General']);
+        // Create Departments (idempotent)
+        $billingDept = TicketDepartment::firstOrCreate(['name' => 'Billing']);
+        $techDept = TicketDepartment::firstOrCreate(['name' => 'Technical Support']);
+        $generalDept = TicketDepartment::firstOrCreate(['name' => 'General']);
 
-        // Create Healthcare Departments
-        $cardiology = Department::create(['name' => 'Cardiology']);
-        $neurology = Department::create(['name' => 'Neurology']);
-        $orthopedics = Department::create(['name' => 'Orthopedics']);
+        // Create Healthcare Departments (idempotent)
+        $cardiology = Department::firstOrCreate(['name' => 'Cardiology']);
+        $neurology = Department::firstOrCreate(['name' => 'Neurology']);
+        $orthopedics = Department::firstOrCreate(['name' => 'Orthopedics']);
 
-        // Create Doctors
-        $doctor1 = Doctor::create([
-            'full_name' => 'Dr. Ama Serwaa',
+        // Create Doctors (idempotent)
+        $doctor1 = Doctor::firstOrCreate(
+            ['full_name' => 'Dr. Ama Serwaa'],
+            [
             'specialization' => 'Cardiology',
             'profession' => 'doctor',
             'qualification' => 'MD, MBBS',
@@ -144,8 +149,9 @@ class DatabaseSeeder extends Seeder
             'rating' => 4.8,
         ]);
 
-        $doctor2 = Doctor::create([
-            'full_name' => 'Dr. Kwame Mensah',
+        $doctor2 = Doctor::firstOrCreate(
+            ['full_name' => 'Dr. Kwame Mensah'],
+            [
             'specialization' => 'Neurology',
             'profession' => 'doctor',
             'qualification' => 'MD, DM Neurology',
@@ -158,8 +164,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Additional professionals for profession filtering demo
-        $nurse1 = Doctor::create([
-            'full_name' => 'Nurse Akua Owusu',
+        $nurse1 = Doctor::firstOrCreate(
+            ['full_name' => 'Nurse Akua Owusu'],
+            [
             'specialization' => 'General Nursing',
             'profession' => 'nurse',
             'qualification' => 'RN, BSc Nursing',
@@ -171,8 +178,9 @@ class DatabaseSeeder extends Seeder
             'rating' => 4.7,
         ]);
 
-        $chew1 = Doctor::create([
-            'full_name' => 'CHEW Kofi Amoako',
+        $chew1 = Doctor::firstOrCreate(
+            ['full_name' => 'CHEW Kofi Amoako'],
+            [
             'specialization' => 'Community Health',
             'profession' => 'chew',
             'qualification' => 'CHEW Certificate',
@@ -184,8 +192,9 @@ class DatabaseSeeder extends Seeder
             'rating' => 4.5,
         ]);
 
-        $pharmacist1 = Doctor::create([
-            'full_name' => 'Pharmacist Yaa Asantewaa',
+        $pharmacist1 = Doctor::firstOrCreate(
+            ['full_name' => 'Pharmacist Yaa Asantewaa'],
+            [
             'specialization' => 'Clinical Pharmacy',
             'profession' => 'pharmacist',
             'qualification' => 'PharmD',
@@ -197,8 +206,9 @@ class DatabaseSeeder extends Seeder
             'rating' => 4.6,
         ]);
 
-        $labScientist1 = Doctor::create([
-            'full_name' => 'Lab Scientist Nana Boateng',
+        $labScientist1 = Doctor::firstOrCreate(
+            ['full_name' => 'Lab Scientist Nana Boateng'],
+            [
             'specialization' => 'Medical Laboratory Science',
             'profession' => 'medical_laboratory_scientist',
             'qualification' => 'BSc MLS',
@@ -214,47 +224,53 @@ class DatabaseSeeder extends Seeder
         // consultations hub can offer center → doctor → availability flow.
         $this->call(HealthcareCenterSeeder::class);
 
-        // Create Vendors
-        $vendor1 = Vendor::create([
-            'user_id' => $adminUser->id,
-            'store_name' => 'TechStore',
+        // Create Vendors (idempotent)
+        $vendor1 = Vendor::firstOrCreate(
+            ['user_id' => $adminUser->id, 'store_name' => 'TechStore'],
+            [
             'category' => 'electronics',
             'description' => 'Premium electronics retailer',
             'is_verified' => true,
             'rating' => 4.5,
         ]);
 
-        $vendor2 = Vendor::create([
-            'user_id' => $cs->id,
-            'store_name' => 'FashionHub',
+        $vendor2 = Vendor::firstOrCreate(
+            ['user_id' => $cs->id, 'store_name' => 'FashionHub'],
+            [
             'category' => 'clothing',
             'description' => 'Latest fashion trends',
             'is_verified' => true,
             'rating' => 4.3,
         ]);
 
-        // Create Products (design v3: real catalogue names matched to the
-        // category so the type-aware seed artwork renders what the product is)
+        // Create Products (idempotent: skip if vendor already has products)
         $electronicsNames = ProductFactory::catalogNames('electronics');
-        Product::factory()->count(20)->sequence(
-            fn ($sequence) => ['name' => $electronicsNames[$sequence->index % count($electronicsNames)]],
-        )->create([
-            'vendor_id' => $vendor1->id,
-            'category' => 'electronics',
-        ]);
+        $existingElectronics = Product::where('vendor_id', $vendor1->id)->count();
+        if ($existingElectronics < 20) {
+            Product::factory()->count(20 - $existingElectronics)->sequence(
+                fn ($sequence) => ['name' => $electronicsNames[($sequence->index + $existingElectronics) % count($electronicsNames)]],
+            )->create([
+                'vendor_id' => $vendor1->id,
+                'category' => 'electronics',
+            ]);
+        }
 
         $clothingNames = ProductFactory::catalogNames('clothing');
-        Product::factory()->count(15)->sequence(
-            fn ($sequence) => ['name' => $clothingNames[$sequence->index % count($clothingNames)]],
-        )->create([
-            'vendor_id' => $vendor2->id,
-            'category' => 'clothing',
-        ]);
+        $existingClothing = Product::where('vendor_id', $vendor2->id)->count();
+        if ($existingClothing < 15) {
+            Product::factory()->count(15 - $existingClothing)->sequence(
+                fn ($sequence) => ['name' => $clothingNames[($sequence->index + $existingClothing) % count($clothingNames)]],
+            )->create([
+                'vendor_id' => $vendor2->id,
+                'category' => 'clothing',
+            ]);
+        }
 
-        // Create Plans
-        Plan::create([
+        // Create Plans (idempotent)
+        Plan::firstOrCreate(
+            ['slug' => 'basic'],
+            [
             'name' => 'Basic',
-            'slug' => 'basic',
             'description' => 'Basic plan features',
             'price' => 9.99,
             'currency' => 'USD',
@@ -263,9 +279,10 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        Plan::create([
+        Plan::firstOrCreate(
+            ['slug' => 'pro'],
+            [
             'name' => 'Pro',
-            'slug' => 'pro',
             'description' => 'Professional plan features',
             'price' => 29.99,
             'currency' => 'USD',
@@ -274,9 +291,10 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        Plan::create([
+        Plan::firstOrCreate(
+            ['slug' => 'enterprise'],
+            [
             'name' => 'Enterprise',
-            'slug' => 'enterprise',
             'description' => 'Enterprise plan features',
             'price' => 99.99,
             'currency' => 'USD',
@@ -285,10 +303,17 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // Create Demo Users
-        for ($i = 0; $i < 10; $i++) {
+        // Create Demo Users (skip if already enough demo users exist)
+        $existingDemoCount = User::whereNotIn('email', [
+            'super@everythingneed.com', 'admin@everythingneed.com', 'cs@everythingneed.com',
+            'support@everythingneed.com', 'content@everythingneed.com', 'finance@everythingneed.com',
+            'healthcare@everythingneed.com', 'learning@everythingneed.com', 'vendor@everythingneed.com',
+            'moderator@everythingneed.com', 'category@everythingneed.com', 'user@everythingneed.com',
+        ])->count();
+        $demoUsersToCreate = max(0, 10 - $existingDemoCount);
+        for ($i = 0; $i < $demoUsersToCreate; $i++) {
             $demoUser = User::factory()->create();
-            UserRole::create(['user_id' => $demoUser->id, 'role' => 'user']);
+            UserRole::firstOrCreate(['user_id' => $demoUser->id, 'role' => 'user']);
         }
 
         // Seed feature flags
@@ -325,6 +350,10 @@ class DatabaseSeeder extends Seeder
         // Seed a demo chat conversation
         $this->call(MessagingSeeder::class);
 
+        // Seed a demo support ticket so the new unified customer-service live
+        // chat widget has prior conversation history for the demo customer.
+        $this->call(SupportTicketSeeder::class);
+
         // Seed the granular RBAC matrix
         $this->call(PermissionSeeder::class);
 
@@ -337,12 +366,12 @@ class DatabaseSeeder extends Seeder
         // Give the marketplace_admin a real assigned category: server-side
         // scoping (approvals queue + dashboard) reads user_roles.category_id,
         // and an unassigned scope fails closed to an empty queue.
-        $assignedCategoryId = \Illuminate\Support\Facades\DB::table('categories')
+        $assignedCategoryId = DB::table('categories')
             ->orderBy('name')
             ->value('id');
 
         if ($assignedCategoryId) {
-            \Illuminate\Support\Facades\DB::table('user_roles')
+            DB::table('user_roles')
                 ->where('user_id', $catAdmin->id)
                 ->where('role', 'marketplace_admin')
                 ->update(['category_id' => $assignedCategoryId]);
@@ -411,6 +440,45 @@ class DatabaseSeeder extends Seeder
         // free-text service rows to the new taxonomy.
         $this->call(ServiceCategorySeeder::class);
 
+        // Bridge the building project lane onto the services taxonomy so
+        // Needs and fixed-price bookings share one trade vocabulary.
+        $this->call(BuildingServicesTaxonomyBridgeSeeder::class);
+
+        // Bridge the transportation project lane onto the transport services
+        // taxonomy (passenger, moving, delivery, hire, freight).
+        $this->call(TransportationTaxonomyBridgeSeeder::class);
+
+        // Bridge the vehicle sales & services project lane onto the service
+        // taxonomy (cars, trucks, buses, tractors, motorcycles, repairs, etc.).
+        $this->call(VehicleSalesTaxonomyBridgeSeeder::class);
+        $this->call(VehicleSalesSeeder::class);
+
+        // Building Materials catalogue: live, purchasable material products
+        // through the existing cart → checkout pipeline.
+        $this->call(BuildingMaterialsSeeder::class);
+
+        // Vertical catalogues: every building and transport vertical gets its
+        // own providers, published listings and open requests, so
+        // /needs/building-services and /needs/transportation roll up a
+        // complete vertical instead of a single row.
+        $this->call(BuildingServicesCatalogueSeeder::class);
+        $this->call(TransportationCatalogueSeeder::class);
+
+        // Full Flight Services vertical: airports, airlines, worldwide
+        // schedules, fare families, seat maps, ancillaries, 45-day fare
+        // calendar, live status, and real Needs listings/requests.
+        $this->call(FlightServicesSeeder::class);
+
+        // Category photo policy: a photo is optional almost everywhere, but
+        // required for visual verticals. Must run after all taxonomy bridges.
+        $this->call(NeedCategoryPhotoPolicySeeder::class);
+
+        // Phase D demo-data coverage: a wallet for every user, vetted NEEDS
+        // provider profiles (incl. verified KYC) and the full OTC/Rx/
+        // Controlled medicine catalogue. Runs before the image pass so new
+        // medicines get their placeholder cards in the same seed run.
+        $this->call(DataCoverageSeeder::class);
+
         // Placeholder artwork for every other vertical (runs last so it
         // covers hotels/courses/needs/... created by the demo seeders above).
         $this->call(PlaceholderImageSeeder::class);
@@ -418,5 +486,16 @@ class DatabaseSeeder extends Seeder
         // Home page builder (Home rebuild): admin-ordered storefront
         // sections + the products-per-batch setting. Idempotent.
         $this->call(HomePageSectionsSeeder::class);
+
+        // Global geo catalog (tables + 2,000+ NG states/cities + 250 countries/states).
+        $this->call(GeoSeeder::class);
+
+        // Master prompt §8.1: ensure all required root service categories exist.
+        $this->call(NeedCategoriesMasterSeeder::class);
+
+        // Phase 16 merchandising: admin-owned quick-link icons, CMS side
+        // banners and live flash-sale windows. Runs last so the demo deal
+        // rows already exist. Idempotent.
+        $this->call(HomeMerchandisingSeeder::class);
     }
 }

@@ -6,6 +6,7 @@ import { formatDateTime } from '@/lib/utils';
 import LoadingState, { ErrorState } from '@/components/shared/LoadingState';
 import { Button } from '@/components/shared/Button';
 import { toast } from 'sonner';
+import { FileText, Download, Clock } from 'lucide-react';
 
 interface LabBookingDetail {
     id: string;
@@ -16,6 +17,10 @@ interface LabBookingDetail {
     is_paid: boolean;
     price: number;
     notes?: string | null;
+    metadata?: { location?: { country?: string; state?: string; city?: string; address?: string } } | null;
+    results_url?: string | null;
+    results_summary?: string | null;
+    results_published_at?: string | null;
     lab_test?: {
         id?: string;
         name?: string;
@@ -76,6 +81,7 @@ export default function LabBookingDetail({ booking_id }: DetailProps) {
         <AppLayout title="Lab Booking">
             <Head title="Lab Booking" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Lab Booking</h1>
                 <Link href="/healthcare/labs/bookings" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
                     ← My lab bookings
                 </Link>
@@ -128,6 +134,14 @@ export default function LabBookingDetail({ booking_id }: DetailProps) {
                                     <dd className="font-medium text-gray-900 dark:text-white">{booking.notes}</dd>
                                 </div>
                             )}
+                            {booking.metadata?.location && (
+                                <div className="flex justify-between border-b border-gray-100 pb-3 dark:border-gray-700">
+                                    <dt className="text-gray-500">Sampling location</dt>
+                                    <dd className="font-medium text-gray-900 dark:text-white">
+                                        {[booking.metadata.location.address, booking.metadata.location.city, booking.metadata.location.state, booking.metadata.location.country].filter(Boolean).join(', ')}
+                                    </dd>
+                                </div>
+                            )}
                             <div className="flex justify-between">
                                 <dt className="text-gray-500">Booked</dt>
                                 <dd className="font-medium text-gray-900 dark:text-white">{formatDateTime(booking.created_at)}</dd>
@@ -155,6 +169,45 @@ export default function LabBookingDetail({ booking_id }: DetailProps) {
                                 </Button>
                             )}
                         </div>
+
+                        {/* Lab Results Section */}
+                        {booking.status === 'completed' && (
+                            <div className="mt-6 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
+                                    <FileText className="h-4 w-4 text-indigo-600" /> Lab Results
+                                </h3>
+                                {booking.results_published_at ? (
+                                    <div className="mt-3 space-y-3">
+                                        <p className="text-xs text-gray-500">
+                                            Results published: {formatDateTime(booking.results_published_at)}
+                                        </p>
+                                        {booking.results_summary && (
+                                            <div className="rounded bg-gray-50 p-3 dark:bg-gray-700">
+                                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Summary</p>
+                                                <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{booking.results_summary}</p>
+                                            </div>
+                                        )}
+                                        {booking.results_url && (
+                                            <a
+                                                href={booking.results_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+                                            >
+                                                <Download className="h-4 w-4" /> Download Full Report
+                                            </a>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
+                                        <Clock className="h-4 w-4" />
+                                        {booking.lab_test?.result_time_hours != null
+                                            ? `Results typically available within ${booking.lab_test.result_time_hours} hours after the appointment.`
+                                            : 'Results are being processed. You will be notified when they are ready.'}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

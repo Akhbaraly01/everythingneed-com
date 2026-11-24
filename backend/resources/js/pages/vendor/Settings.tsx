@@ -52,6 +52,7 @@ export default function VendorSettings() {
         <AppLayout title="Vendor settings">
             <Head title="Settings" />
             <div className="mx-auto max-w-3xl space-y-4">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Vendor settings</h1>
                 <VendorTabs />
 
                 <div>

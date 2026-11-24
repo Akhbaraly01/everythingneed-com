@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import { api, ApiError } from '@/lib/api';
 
 interface WishlistRow {
@@ -58,15 +59,23 @@ export function useWishlist(entityType = 'product'): {
     ready: boolean;
 } {
     const [, force] = useState(0);
+    const { auth } = usePage().props as { auth?: { user?: unknown } };
+    const isAuthed = Boolean(auth?.user);
 
     useEffect(() => {
+        if (!isAuthed) {
+            // Guests have no server-side wishlist: skip the 401-guarded GET.
+            if (!cache) cache = new Map();
+            force((v) => v + 1);
+            return;
+        }
         const listener = () => force((v) => v + 1);
         listeners.add(listener);
         ensureLoaded();
         return () => {
             listeners.delete(listener);
         };
-    }, []);
+    }, [isAuthed]);
 
     const keyFor = useCallback((productId: string | number) => `${entityType}:${productId}`, [entityType]);
 

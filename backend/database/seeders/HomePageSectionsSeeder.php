@@ -31,6 +31,7 @@ class HomePageSectionsSeeder extends Seeder
         ['name' => 'Real Estate', 'slug' => 'real-estate'],
         ['name' => 'Building Services', 'slug' => 'building-services'],
         ['name' => 'Learn', 'slug' => 'learn'],
+        ['name' => 'Flash Deals', 'slug' => 'flash-deals'],
         ['name' => 'Daily Deals', 'slug' => 'daily-deals'],
         ['name' => 'Recently Added', 'slug' => 'recently-added'],
     ];
@@ -59,17 +60,28 @@ class HomePageSectionsSeeder extends Seeder
 
         // Storefront batch size for the interleaved product grid. Seeded only
         // when missing — Super Admin owns the value afterwards via Settings.
+        // Set to 48 so the homepage shows ~100 products across the first two
+        // batches (matching platforms like Booking.com, Amazon, etc).
         $hasBatch = DB::table('system_settings')->where('key', 'home.products_per_batch')->exists();
         if (! $hasBatch) {
             DB::table('system_settings')->insert([
                 'id' => (string) Str::uuid(),
                 'key' => 'home.products_per_batch',
-                'value' => '12',
+                'value' => '48',
                 'updated_by' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
             Cache::forget('admin_system_settings');
+            Cache::forget('home_products_per_batch');
+        } else {
+            // Update existing value to 48 if it's still the old default of 12
+            $currentValue = DB::table('system_settings')->where('key', 'home.products_per_batch')->value('value');
+            if ((int) $currentValue < 48) {
+                DB::table('system_settings')->where('key', 'home.products_per_batch')->update(['value' => '48']);
+                Cache::forget('home_products_per_batch');
+                Cache::forget('admin_system_settings');
+            }
         }
     }
 }

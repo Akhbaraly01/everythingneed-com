@@ -46,6 +46,7 @@ export default function BookingConfirmation() {
         <AppLayout title="Booking Confirmed">
             <Head title="Booking Confirmed" />
             <div className="mx-auto max-w-2xl space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Booking Confirmation</h1>
                 <div className="rounded-lg bg-green-50 p-8 text-center shadow dark:bg-green-900/20">
                     <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
                     

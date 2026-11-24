@@ -2,6 +2,7 @@
 
 namespace Modules\Needs\Services;
 
+use App\Services\Engines\ComposesPrices;
 use Modules\Needs\Entities\NeedCostGuide;
 
 /**
@@ -12,6 +13,8 @@ use Modules\Needs\Entities\NeedCostGuide;
  */
 class QuoteEstimator
 {
+    use ComposesPrices;
+
     /**
      * @return array{estimate: array{price_min: float, price_avg: float, price_max: float, currency: string, quantity: int, pricing_unit: string}, guide: array{id: string, slug: string, title: string}}|null
      */
@@ -28,9 +31,11 @@ class QuoteEstimator
             return null;
         }
 
+        // Scale the published guide by quantity, then compose each bound
+        // through the central PricingEngine for consistent rounding.
         $scale = fn (?string $value): ?float => $value === null
             ? null
-            : round((float) $value * $quantity, 2);
+            : self::composePrice((float) $value * $quantity)['total'];
 
         return [
             'estimate' => [

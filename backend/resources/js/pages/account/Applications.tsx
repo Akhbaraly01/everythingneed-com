@@ -81,6 +81,7 @@ export default function AccountApplications() {
         <AppLayout title="My Applications">
             <Head title="My Applications" />
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Applications</h1>
                 
                 <div className="flex gap-2">
                     <button onClick={() => setTab('jobs')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'jobs' ? 'bg-blue-600 text-white' : 'bg-white border dark:bg-gray-800 dark:border-gray-600'}`}>Jobs ({jobs.length})</button>

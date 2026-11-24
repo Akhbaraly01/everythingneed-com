@@ -33,7 +33,7 @@ class HealthcareCenterController extends Controller
         $centers = $query->paginate($request->get('per_page', 15));
 
         return response()->json([
-            'data' => $centers->items()->map(fn ($c) => [
+            'data' => collect($centers->items())->map(fn ($c) => [
                 'id' => $c->id,
                 'name' => $c->name,
                 'slug' => $c->slug,
@@ -67,7 +67,8 @@ class HealthcareCenterController extends Controller
 
         $validated = $request->validate([
             'specialization' => 'nullable|string|max:100',
-            'consultation_type' => 'nullable|in:in_person,virtual,home_visit',
+            'profession' => 'nullable|string|max:100',
+            'consultation_type' => 'nullable|in:in_person,virtual,home_visit,virtual_at_center,self_service',
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:50',
         ]);
@@ -75,8 +76,25 @@ class HealthcareCenterController extends Controller
         $query = Doctor::where('center_id', $center->id)
             ->where('is_available', true);
 
-        if ($validated['specialization']) {
+        if (! empty($validated['specialization'])) {
             $query->where('specialization', 'ilike', "%{$validated['specialization']}%");
+        }
+        if (! empty($validated['profession'])) {
+            $query->where('profession', $validated['profession']);
+        }
+
+        $type = $validated['consultation_type'] ?? null;
+        if ($type === 'in_person') {
+            $query->where('consultation_fee', '>', 0);
+        } elseif ($type === 'virtual_at_center') {
+            $query->where(function ($fee) {
+                $fee->where('virtual_center_fee', '>', 0)
+                    ->orWhere('virtual_fee', '>', 0);
+            });
+        } elseif (in_array($type, ['virtual', 'self_service'], true)) {
+            $query->where('virtual_fee', '>', 0);
+        } elseif ($type === 'home_visit') {
+            $query->where('home_visit_fee', '>', 0);
         }
 
         $doctors = $query->orderBy('full_name')
@@ -90,7 +108,7 @@ class HealthcareCenterController extends Controller
                 'address' => $center->address,
                 'phone' => $center->phone,
             ],
-            'data' => $doctors->items()->map(fn ($d) => [
+            'data' => collect($doctors->items())->map(fn ($d) => [
                 'id' => $d->id,
                 'name' => $d->full_name,
                 'specialty' => $d->specialization,
@@ -99,6 +117,7 @@ class HealthcareCenterController extends Controller
                 'experience_years' => $d->experience_years,
                 'consultation_fee' => $d->consultation_fee,
                 'virtual_fee' => $d->virtual_fee,
+                'virtual_center_fee' => $d->virtual_center_fee,
                 'home_visit_fee' => $d->home_visit_fee,
                 'avatar_url' => $d->avatar_url,
                 'is_available' => $d->is_available,

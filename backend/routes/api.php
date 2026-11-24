@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AppealController;
 use App\Http\Controllers\Api\AutoTranslateController;
+use App\Http\Controllers\Api\GeoController;
 
 /*
 |--------------------------------------------------------------------------
@@ -67,18 +68,57 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     ]);
 });
 
-// Public CMS banners (homepage slider) — active only, no auth
-Route::get('/cms/banners/public', function () {
-    $banners = \Illuminate\Support\Facades\DB::table('cms_banners')
-        ->where('is_active', true)
-        ->whereNull('deleted_at')
-        ->orderBy('sort_order')
-        ->orderByDesc('created_at')
-        ->limit(12)
-        ->get(['id', 'title', 'image_url', 'link_url', 'position']);
+// ----------------------------------------------------------------------
+// Global geographic catalog (dr5hn/countries-states-cities-database + joelacus world_cities)
+// ----------------------------------------------------------------------
+Route::get('geo/countries', [GeoController::class, 'countries']);
+Route::get('geo/states/{country}', [GeoController::class, 'states']);
+Route::get('geo/cities/{state}', [GeoController::class, 'cities']);
+Route::get('geo/cities/{state}/search', [GeoController::class, 'citiesSearch']);
+Route::get('geo/search-states/{country}', [GeoController::class, 'searchStates']);
+Route::get('geo/search-cities/{country}', [GeoController::class, 'searchCities']);
+Route::get('geo/gate', [GeoController::class, 'gate']);
+Route::post('geo/real', [GeoController::class, 'real']);
 
-    return response()->json(['data' => $banners]);
+// Public CMS banners (homepage slider) — published, active and within schedule.
+// Phase 16 (G4/G6): every merchandising field is returned so the React slider
+// no longer needs hardcoded subtitle/CTA/gradient/icon/alt text.
+Route::get('/cms/banners/public', function (Request $request) {
+    $now = now();
+    $query = \Illuminate\Support\Facades\DB::table('cms_banners')
+        ->where('is_active', true)
+        ->where('status', 'published')
+        ->whereNull('deleted_at')
+        ->where(function ($q) use ($now) {
+            $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+        })
+        ->where(function ($q) use ($now) {
+            $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+        })
+        ->orderBy('sort_order')
+        ->orderByDesc('created_at');
+
+    // G17: a slot asks for its own banners. The homepage slider passes
+    // position=homepage so side-banner rows never leak into the hero.
+    $position = trim((string) $request->query('position', ''));
+    if ($position !== '' && strlen($position) <= 100) {
+        $query->where('position', $position);
+    }
+
+    return response()->json([
+        'data' => $query->limit(24)->get([
+            'id', 'title', 'subtitle', 'cta_label', 'image_url',
+            'mobile_image_url', 'alt_text', 'link_url', 'position',
+            'gradient', 'icon', 'image_position', 'background',
+            'starts_at', 'ends_at', 'status',
+        ]),
+    ]);
 });
+
+// Public homepage product feed continuation (page 2+). Powers the "See More
+// Products & Services" load-more on the storefront home grid. Guest-accessible
+// and returns only active, approved products - nothing fabricated.
+Route::get('/home/feed', [\App\Http\Controllers\Web\HomePageController::class, 'feed']);
 
 // Public CMS pages (published only)
 Route::get('/cms/pages/public', function () {

@@ -3,6 +3,7 @@
 namespace Modules\Needs\Routes;
 
 use Illuminate\Support\Facades\Route;
+use Modules\Needs\Http\Controllers\CategoryAdminController;
 use Modules\Needs\Http\Controllers\NeedAttachmentController;
 use Modules\Needs\Http\Controllers\NeedBookingController;
 use Modules\Needs\Http\Controllers\NeedController;
@@ -17,6 +18,9 @@ use Modules\Needs\Http\Controllers\WorkroomController;
 Route::prefix('api')->group(function () {
     Route::get('/need-categories', [NeedController::class, 'categories']);
     Route::get('/need-categories/{id}', [NeedController::class, 'category']);
+    Route::get('/need-categories/{slug}/overview', [NeedController::class, 'categoryOverview']);
+    // Public "who manages this category?" contact options for live chat.
+    Route::get('/need-categories/{slug}/admins', [CategoryAdminController::class, 'contactOptions']);
     Route::get('/need-items', [NeedController::class, 'items']);
     Route::get('/need-items/{id}', [NeedController::class, 'show']);
 
@@ -91,7 +95,7 @@ Route::prefix('api')->group(function () {
 
         Route::post('/need-requests/{id}/{action}', [NeedRequestController::class, 'transition'])
             ->whereIn('action', [
-                'start', 'complete', 'accept', 'cancel', 'submit', 'publish', 'payment',
+                'start', 'complete', 'accept', 'cancel', 'submit', 'publish', 'approve', 'provide', 'payment',
                 'fulfill', 'reject', 'expire', 'dispute', 'refund',
             ]);
 
@@ -126,4 +130,16 @@ Route::prefix('api')->group(function () {
         Route::post('/need-bookings/{id}/reschedule', [NeedBookingController::class, 'reschedule']);
         Route::post('/need-bookings/{id}/cancel', [NeedBookingController::class, 'cancel']);
     });
+
+    // Category-admin assignment console. Registered here (rather than in the
+    // Admin module) so the resolver and its controller stay in one domain.
+    Route::prefix('admin/needs/categories')
+        ->middleware(['auth:sanctum', 'permission:needs.overview.view'])
+        ->group(function () {
+            Route::get('/admins', [CategoryAdminController::class, 'index']);
+            Route::post('/{id}/admins', [CategoryAdminController::class, 'assign'])
+                ->middleware('permission:needs.overview.manage');
+            Route::delete('/{id}/admins/{userId}', [CategoryAdminController::class, 'remove'])
+                ->middleware('permission:needs.overview.manage');
+        });
 });

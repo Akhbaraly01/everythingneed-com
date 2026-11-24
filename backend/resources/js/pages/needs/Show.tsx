@@ -7,6 +7,7 @@ import {
     MapPin, MessageSquare, Paperclip, User,
 } from 'lucide-react';
 import Image from '@/components/shared/Image';
+import CategoryAdminContact from '@/components/needs/CategoryAdminContact';
 import { Button } from '@/components/shared/Button';
 import { useCallback, useEffect, useState } from 'react';
 import type { NeedOffer, NeedRequestDetail, NeedStatus } from '@/types';
@@ -199,6 +200,7 @@ export default function NeedShow({ need_id, category_slug }: ShowProps) {
             <AppLayout title="Need Details">
                 <Head title="Need Details" />
                 <div className="p-12 text-center">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">Need Details</h1>
                     <p role="alert" className="text-red-500">{error ?? 'Request not found'}</p>
                     <Link href="/needs" className="mt-4 inline-block text-sm text-indigo-600 hover:underline">Back to Needs</Link>
                 </div>
@@ -369,6 +371,16 @@ export default function NeedShow({ need_id, category_slug }: ShowProps) {
                         </div>
                     ) : null}
                 </div>
+
+                {/* Providers can reach the admin responsible for this need's
+                    category, or post a fresh Request Your Need of their own. */}
+                {(need.category?.slug || category_slug) && (
+                    <CategoryAdminContact
+                        slug={need.category?.slug ?? category_slug ?? ''}
+                        categoryName={need.category?.name}
+                        compact
+                    />
+                )}
 
                 {error && (
                     <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>

@@ -73,6 +73,7 @@ export default function ReservationsPage() {
             <Head title="Hotel Reservations" />
 
             <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white sr-only">My Reservations</h1>
                 <Link href="/hotels" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
                     <ArrowLeft className="h-4 w-4" /> Browse Hotels
                 </Link>

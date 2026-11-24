@@ -26,3 +26,9 @@ Schedule::command('audit:verify-chain')->daily();
 
 // Phase 5 — abuse-shape detection over the audit trail (alerts, not blocks).
 Schedule::command('security:detect-anomalies')->daily();
+
+// Product trending scores: views + cart adds + orders over a rolling window.
+Schedule::command('products:refresh-trending')->everyFifteenMinutes();
+// Ratings backfill safety-net: recompute aggregates hourly (idempotent).
+Schedule::command('products:sync-ratings')->hourly();
+

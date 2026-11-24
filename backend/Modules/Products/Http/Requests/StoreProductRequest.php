@@ -51,6 +51,7 @@ class StoreProductRequest extends FormRequest
             'description' => 'nullable|string|max:2000',
             'category' => 'required|string|max:100',
             'subcategory' => 'nullable|string|max:100',
+            'condition' => 'nullable|string|in:'.implode(',', \Modules\Products\Support\ProductDiscoveryFilters::CONDITIONS),
             'sku' => 'nullable|string|max:64',
             'price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
