@@ -36,6 +36,10 @@ class AuthRbacHardeningTest extends TestCase
 
     public function test_web_registration_assigns_default_user_role(): void
     {
+        // Live default (MAIL_ENABLED=false) signs new web accounts in directly;
+        // the two-step OTP path requires a deliverable mailbox.
+        config(['verification.mail_enabled' => false]);
+
         $this->from('/register')->post('/register', [
             'name' => 'Web User',
             'email' => 'webuser@example.com',

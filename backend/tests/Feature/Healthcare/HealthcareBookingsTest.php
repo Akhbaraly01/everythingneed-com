@@ -4,6 +4,7 @@ namespace Tests\Feature\Healthcare;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Healthcare\Entities\Doctor;
+use Modules\Healthcare\Entities\HealthcareCenter;
 use Modules\Healthcare\Entities\HealthServiceRequest;
 use Tests\TestCase;
 use Database\Seeders\PermissionSeeder;
@@ -279,5 +280,55 @@ class HealthcareBookingsTest extends TestCase
         $user = $this->actingAsUser();
         $this->actingAs($user, 'sanctum');
         $this->getJson('/api/admin/pharmacy/prescriptions')->assertForbidden();
+    }
+
+    public function test_center_booking_persists_center_and_rejects_mismatched_doctor(): void
+    {
+        $centerA = HealthcareCenter::create([
+            'name' => 'Audit Center A',
+            'slug' => 'audit-center-a-'.uniqid(),
+            'city' => 'Accra',
+            'is_active' => true,
+        ]);
+        $centerB = HealthcareCenter::create([
+            'name' => 'Audit Center B',
+            'slug' => 'audit-center-b-'.uniqid(),
+            'city' => 'Kumasi',
+            'is_active' => true,
+        ]);
+
+        $doctor = $this->makeDoctor(['center_id' => $centerA->id]);
+        $patient = $this->actingAsUser();
+        $this->actingAs($patient, 'sanctum');
+        $date = now()->addDays(2)->toDateString();
+
+        $ticketId = $this->postJson('/api/appointments', [
+            'doctor_id' => $doctor->id,
+            'center_id' => $centerA->id,
+            'symptoms' => 'In-person center visit',
+            'consultation_type' => 'in_person',
+            'appointment_date' => $date,
+            'appointment_time' => '09:00',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->assertDatabaseHas('health_tickets', [
+            'id' => $ticketId,
+            'doctor_id' => $doctor->id,
+            'center_id' => $centerA->id,
+        ]);
+
+        $this->postJson('/api/appointments', [
+            'doctor_id' => $doctor->id,
+            'center_id' => $centerB->id,
+            'symptoms' => 'Mismatched center visit',
+            'consultation_type' => 'in_person',
+            'appointment_date' => $date,
+            'appointment_time' => '09:30',
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('health_tickets', [
+            'doctor_id' => $doctor->id,
+            'center_id' => $centerB->id,
+        ]);
     }
 }

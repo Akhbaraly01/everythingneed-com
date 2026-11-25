@@ -54,8 +54,10 @@ class HealthcarePageController extends Controller
 
     public function appointmentDetail(Request $request, string $id): Response
     {
-        $ticket = HealthTicket::with('doctor:id,full_name,specialization,qualification')
-            ->findOrFail($id);
+        $ticket = HealthTicket::with([
+            'doctor:id,full_name,specialization,qualification',
+            'center:id,name,city',
+        ])->findOrFail($id);
 
         abort_unless((string) $ticket->patient_id === (string) $request->user()->id, 403,
             'This appointment belongs to another patient.');

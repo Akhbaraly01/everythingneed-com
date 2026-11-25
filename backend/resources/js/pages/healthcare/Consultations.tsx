@@ -279,6 +279,9 @@ export default function Consultations() {
             if (!randomAssignment && selectedDoctor) {
                 payload.doctor_id = selectedDoctor.id;
             }
+            if ((mode === 'physical' || mode === 'virtual_center') && selectedCenter) {
+                payload.center_id = selectedCenter.id;
+            }
             if (mode === 'self_service') {
                 payload.flow_type = 'self_service';
             }

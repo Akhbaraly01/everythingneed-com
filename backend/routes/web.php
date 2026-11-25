@@ -302,6 +302,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return inertia('kyc/Submit');
     })->name('kyc.submit');
     Route::get('/orders', [OrdersPageController::class, 'index'])->name('orders.index');
+    // Backwards-compatible alias for links that still target /checkout.
+    Route::redirect('/checkout', '/orders/checkout', 302)->name('checkout');
     Route::get('/orders/checkout', [CheckoutPageController::class, 'index'])->name('orders.checkout');
     Route::get('/orders/returns', function () {
         return inertia('orders/Returns');

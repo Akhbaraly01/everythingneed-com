@@ -35,6 +35,7 @@ interface Appointment {
     created_at: string;
     images?: string[] | null;
     doctor?: { full_name: string; specialization?: string; qualification?: string } | null;
+    center?: { name?: string; city?: string } | null;
 }
 
 interface ConsultationRecord {
@@ -209,6 +210,11 @@ export default function AppointmentShow({ appointment: a, consultation, payment 
                                 ? <span className="flex items-start gap-1.5"><Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /><span>{a.doctor.full_name}{a.doctor.specialization ? ` — ${a.doctor.specialization}` : ''}</span></span>
                                 : 'Awaiting assignment'}
                         </Info>
+                        {a.center?.name ? (
+                            <Info label="Center">
+                                {[a.center.name, a.center.city].filter(Boolean).join(', ')}
+                            </Info>
+                        ) : null}
                     </dl>
 
                     {a.metadata?.intake && (

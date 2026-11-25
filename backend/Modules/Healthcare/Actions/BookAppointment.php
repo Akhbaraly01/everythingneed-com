@@ -62,6 +62,16 @@ class BookAppointment
                     );
                 }
 
+                // A center booking must keep the chosen professional and the
+                // chosen center consistent; otherwise the persisted visit
+                // location would contradict the doctor's actual practice.
+                $requestedCenterId = $data['center_id'] ?? null;
+                if ($requestedCenterId && (string) $doctor->center_id !== (string) $requestedCenterId) {
+                    throw new ValidationException(
+                        'The selected professional does not practice at the selected center. Please choose another professional or center.'
+                    );
+                }
+
                 if ($date && $time) {
                     $slot = $this->availability->validateSlot($doctor, (string) $date, (string) $time, $type);
                 }
@@ -90,7 +100,11 @@ class BookAppointment
                     $status = 'assigned';
                 }
             } elseif ($data['is_random_assignment'] ?? false) {
-                $doctor = Doctor::where('is_available', true)->inRandomOrder()->lockForUpdate()->first();
+                $doctor = Doctor::where('is_available', true)
+                    ->when($data['center_id'] ?? null, fn ($query, $centerId) => $query->where('center_id', $centerId))
+                    ->inRandomOrder()
+                    ->lockForUpdate()
+                    ->first();
                 if ($doctor !== null) {
                     $status = 'assigned';
                 }
@@ -104,6 +118,7 @@ class BookAppointment
                 $ticket = DB::transaction(fn () => HealthTicket::create([
                     'patient_id' => $data['patient_id'],
                     'doctor_id' => $doctor?->id,
+                    'center_id' => $data['center_id'] ?? null,
                     'ticket_number' => $this->generateTicketNumber(),
                     'symptoms' => $data['symptoms'],
                     'description' => $data['description'] ?? null,
@@ -143,7 +158,7 @@ class BookAppointment
 
             $this->invalidateAvailabilityCache();
 
-            return $ticket->fresh('doctor');
+            return $ticket->fresh(['doctor', 'center']);
         });
     }
 

@@ -133,6 +133,17 @@ class WebAuthController extends Controller
             'role' => 'user',
         ]);
 
+        // Without a mailer there is no way to deliver the registration OTP,
+        // so honour the auto-verification contract and sign the user in.
+        if (!config('verification.mail_enabled', true)) {
+            Auth::guard('web')->login($user);
+            $request->session()->regenerate();
+
+            $this->auditAuth('auth.register_completed', $user->id, ['email' => $user->email, 'mail' => 'disabled']);
+
+            return redirect()->route('dashboard');
+        }
+
         // Two-step registration: send OTP to the new account's email before
         // creating the web session.
         $contact = $user->email;

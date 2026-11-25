@@ -9,6 +9,7 @@ class HealthTicket extends Model
     protected $fillable = [
         'patient_id',
         'doctor_id',
+        'center_id',
         'ticket_number',
         'symptoms',
         'description',
@@ -62,6 +63,14 @@ class HealthTicket extends Model
     public function doctor()
     {
         return $this->belongsTo(Doctor::class);
+    }
+
+    /**
+     * The physical center selected for an in-person / virtual-at-center visit.
+     */
+    public function center()
+    {
+        return $this->belongsTo(HealthcareCenter::class, 'center_id');
     }
 
     /**
