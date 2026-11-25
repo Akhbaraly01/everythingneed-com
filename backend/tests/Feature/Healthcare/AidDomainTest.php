@@ -254,4 +254,92 @@ class AidDomainTest extends TestCase
         $this->postJson('/api/health/aid', ['title' => 'x', 'description' => 'y', 'goal_amount' => 10])->assertUnauthorized();
         $this->postJson("/api/health/aid/{$aid->id}/donate", ['amount' => 10, 'method' => 'card'])->assertUnauthorized();
     }
+
+    public function test_locked_donations_accumulate_the_total_without_lost_updates(): void
+    {
+        $aid = $this->makeAid([
+            'status' => AidRequest::STATUS_APPROVED,
+            'goal_amount' => 1000,
+            'raised_amount' => 0,
+        ]);
+
+        // Sequential simulation of serialized/locked donors: every donation
+        // must build on the previously committed total, not a stale snapshot.
+        foreach ([200, 300, 250] as $amount) {
+            $donor = $this->createUser();
+            $this->actingAs($donor, 'sanctum')
+                ->postJson("/api/health/aid/{$aid->id}/donate", ['amount' => $amount, 'method' => 'card'])
+                ->assertCreated();
+        }
+
+        $this->assertEquals(750.0, (float) $aid->fresh()->raised_amount);
+        $this->assertSame(AidRequest::STATUS_APPROVED, $aid->fresh()->status);
+        $this->assertSame(3, AidDonation::where('aid_request_id', $aid->id)->count());
+
+        // Reaching the goal from the accumulated total flips it to funded.
+        $closer = $this->createUser();
+        $this->actingAs($closer, 'sanctum')
+            ->postJson("/api/health/aid/{$aid->id}/donate", ['amount' => 250, 'method' => 'card'])
+            ->assertCreated();
+
+        $this->assertEquals(1000.0, (float) $aid->fresh()->raised_amount);
+        $this->assertSame(AidRequest::STATUS_FUNDED, $aid->fresh()->status);
+    }
+
+    public function test_public_list_and_detail_never_expose_sensitive_fields(): void
+    {
+        $owner = $this->createUser(['email' => 'private-requester@example.test']);
+        $aid = $this->makeAid([
+            'user_id' => $owner->id,
+            'status' => AidRequest::STATUS_APPROVED,
+            'idempotency_key' => 'secret-idem-key',
+            'rejection_reason' => 'internal review note',
+            'reviewed_by' => $this->createUser()->id,
+        ]);
+
+        $sensitive = ['user_id', 'idempotency_key', 'rejection_reason', 'reviewed_by', 'requester'];
+
+        $list = $this->getJson('/api/health/aid')->assertOk();
+        $this->assertNotEmpty($list->json('data'));
+        foreach ($list->json('data') as $row) {
+            foreach ($sensitive as $field) {
+                $this->assertArrayNotHasKey($field, $row, "public list leaked {$field}");
+            }
+            $this->assertArrayHasKey('title', $row);
+        }
+
+        $detail = $this->getJson("/api/health/aid/{$aid->id}")->assertOk();
+        $row = $detail->json('data');
+        foreach ($sensitive as $field) {
+            $this->assertArrayNotHasKey($field, $row, "public detail leaked {$field}");
+        }
+        $this->assertSame($aid->id, $row['id']);
+        $this->assertStringNotContainsString($owner->email, $detail->getContent());
+        $this->assertStringNotContainsString('secret-idem-key', $detail->getContent());
+        $this->assertStringNotContainsString('internal review note', $detail->getContent());
+    }
+
+    public function test_cross_user_idempotency_key_reuse_returns_422(): void
+    {
+        $first = $this->actingAsUser();
+        $this->postJson('/api/health/aid', [
+            'title' => 'Insulin',
+            'description' => 'Three months of insulin.',
+            'goal_amount' => 300,
+            'idempotency_key' => 'shared-key',
+        ])->assertCreated();
+
+        $second = $this->actingAsUser();
+        $res = $this->postJson('/api/health/aid', [
+            'title' => 'A different title',
+            'description' => 'Another filer reusing the same key.',
+            'goal_amount' => 100,
+            'idempotency_key' => 'shared-key',
+        ]);
+        $res->assertStatus(422);
+
+        $this->assertSame(1, AidRequest::where('idempotency_key', 'shared-key')->count());
+        $this->assertSame(0, AidRequest::where('user_id', $second->id)->count());
+        $this->assertNotSame($first->id, $second->id);
+    }
 }

@@ -5,11 +5,15 @@ namespace Tests\Feature\WaveC;
 use App\Models\User;
 use App\Models\UserRole;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Admin\Services\Cms\BlockResolver;
+use Modules\Learn\Entities\Course;
 use Tests\TestCase;
 
 /**
@@ -414,5 +418,107 @@ class WaveCCmsBlockEngineTest extends TestCase
         $snapshot = json_decode($revisions[0]->snapshot, true);
         $this->assertSame('Renamed Page', $snapshot['page']['title']);
         $this->assertSame('footer', $snapshot['page']['menu_placement']);
+    }
+
+    public function test_course_grid_and_learning_categories_only_expose_published_courses(): void
+    {
+        $published = Course::factory()->create([
+            'title' => 'Published Course',
+            'category' => 'published-track',
+            'status' => Course::STATUS_PUBLISHED,
+        ]);
+        Course::factory()->create([
+            'title' => 'Draft Course',
+            'category' => 'draft-track',
+            'status' => Course::STATUS_DRAFT,
+        ]);
+        Course::factory()->create([
+            'title' => 'Archived Course',
+            'category' => 'archived-track',
+            'status' => Course::STATUS_ARCHIVED,
+        ]);
+
+        $resolver = app(BlockResolver::class);
+
+        $grid = $resolver->items('course_grid', ['source' => 'latest', 'limit' => 8]);
+        $this->assertSame([$published->id], array_column($grid, 'id'));
+        $this->assertSame(['Published Course'], array_column($grid, 'title'));
+        $this->assertSame(['published-track'], array_column($grid, 'badge'));
+
+        $categories = $resolver->items('learning_categories', ['limit' => 8]);
+        $this->assertSame(['published-track'], array_column($categories, 'title'));
+        $this->assertSame('1 course', $categories[0]['subtitle']);
+    }
+
+    public function test_vendor_grid_never_resolves_unverified_vendors(): void
+    {
+        $this->createVendor($this->createUser(), [
+            'store_name' => 'Verified Store',
+            'category' => 'general',
+            'is_verified' => true,
+        ]);
+        $this->createVendor($this->createUser(), [
+            'store_name' => 'Suspended Store',
+            'category' => 'general',
+            'is_verified' => false,
+        ]);
+
+        $resolver = app(BlockResolver::class);
+        foreach (['latest', 'verified', 'selected'] as $source) {
+            $items = $resolver->items('vendor_grid', [
+                'source' => $source,
+                'filter' => 'general',
+                'limit' => 8,
+            ]);
+            $this->assertSame(['Verified Store'], array_column($items, 'title'), "source: {$source}");
+        }
+    }
+
+    public function test_people_grids_hide_inactive_rows_when_is_active_exists(): void
+    {
+        Schema::table('doctors', fn (Blueprint $table) => $table->boolean('is_active')->default(true));
+        Schema::table('service_workers', fn (Blueprint $table) => $table->boolean('is_active')->default(true));
+
+        foreach ([['Active Doctor', true], ['Inactive Doctor', false]] as [$name, $isActive]) {
+            DB::table('doctors')->insert([
+                'id' => (string) Str::uuid(),
+                'full_name' => $name,
+                'specialization' => 'Cardiology',
+                'qualification' => 'MD',
+                'consultation_fee' => 50,
+                'is_active' => $isActive,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $workerUser = $this->createUser();
+        DB::table('service_workers')->insert([
+            [
+                'id' => (string) Str::uuid(),
+                'user_id' => $workerUser->id,
+                'full_name' => 'Active Worker',
+                'phone' => '0200000001',
+                'worker_type' => 'plumber',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => (string) Str::uuid(),
+                'user_id' => $workerUser->id,
+                'full_name' => 'Inactive Worker',
+                'phone' => '0200000002',
+                'worker_type' => 'plumber',
+                'is_active' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $resolver = app(BlockResolver::class);
+        $this->assertSame(['Active Doctor'], array_column($resolver->items('doctor_grid', ['limit' => 8]), 'title'));
+        $this->assertSame(['Active Doctor'], array_column($resolver->items('expert_grid', ['limit' => 8]), 'title'));
+        $this->assertSame(['Active Worker'], array_column($resolver->items('service_grid', ['limit' => 8]), 'title'));
     }
 }

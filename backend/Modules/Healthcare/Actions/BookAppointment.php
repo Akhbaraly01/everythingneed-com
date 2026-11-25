@@ -78,7 +78,13 @@ class BookAppointment
                 // actually publish that slot and still have capacity are
                 // eligible. Full teams fall back to the existing waitlist
                 // (pending) behaviour.
-                $doctor = $this->randomDoctorForSlot($date, $time, $type, $slot);
+                $doctor = $this->randomDoctorForSlot(
+                    $date,
+                    $time,
+                    $type,
+                    $slot,
+                    $data['center_id'] ?? null,
+                );
 
                 if ($doctor !== null) {
                     $status = 'assigned';
@@ -144,12 +150,21 @@ class BookAppointment
     /**
      * @param  array<string, mixed>|null  $slot
      */
-    private function randomDoctorForSlot(string $date, string $time, string $type, ?array &$slot): ?Doctor
-    {
-        $candidates = Doctor::where('is_available', true)
-            ->whereHas('availabilityRules', fn ($query) => $query->where('is_active', true))
-            ->inRandomOrder()
-            ->pluck('id');
+    private function randomDoctorForSlot(
+        string $date,
+        string $time,
+        string $type,
+        ?array &$slot,
+        ?string $centerId = null,
+    ): ?Doctor {
+        $query = Doctor::where('is_available', true)
+            ->whereHas('availabilityRules', fn ($query) => $query->where('is_active', true));
+
+        if ($centerId) {
+            $query->where('center_id', $centerId);
+        }
+
+        $candidates = $query->inRandomOrder()->pluck('id');
 
         foreach ($candidates as $candidateId) {
             $candidate = Doctor::whereKey($candidateId)->lockForUpdate()->first();

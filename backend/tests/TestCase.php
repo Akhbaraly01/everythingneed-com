@@ -13,6 +13,11 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Feature suites issue many requests from the same test IP. Clear the
+        // anonymous/named throttle counters so authorization assertions are
+        // not masked by HTTP 429 from a previous test in the same process.
+        \Illuminate\Support\Facades\Cache::flush();
     }
 
     /**
@@ -110,5 +115,24 @@ abstract class TestCase extends BaseTestCase
         }
         $this->actingAs($user, 'sanctum');
         return $user;
+    }
+
+    /**
+     * Publish a need request through the real moderator endpoint. Tests that
+     * exercise offers, bookings, chat or matching must follow the privacy
+     * contract: a submitted request stays private until admin approval.
+     */
+    protected function publishNeedRequest(string $id): void
+    {
+        $previous = $this->app['auth']->guard('sanctum')->user();
+        $moderator = $this->createUser();
+        $this->assignRole($moderator, 'needs_admin');
+        $this->actingAs($moderator, 'sanctum');
+
+        $this->postJson("/api/need-requests/{$id}/publish")->assertOk();
+
+        if ($previous) {
+            $this->actingAs($previous, 'sanctum');
+        }
     }
 }

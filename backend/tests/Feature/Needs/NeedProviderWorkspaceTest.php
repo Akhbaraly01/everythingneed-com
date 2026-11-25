@@ -36,6 +36,8 @@ class NeedProviderWorkspaceTest extends TestCase
             'pricing_basis' => 'quote',
         ])->json('data.id');
 
+        $this->publishNeedRequest($requestId);
+
         $providerA = $this->actingAsUser();
         $this->postJson("/api/need-requests/{$requestId}/offers", [
             'price' => 100,
@@ -65,12 +67,16 @@ class NeedProviderWorkspaceTest extends TestCase
         $mkRequest = function () use ($owner, $category) {
             $this->actingAs($owner, 'sanctum');
 
-            return $this->postJson('/api/need-requests', [
+            $id = $this->postJson('/api/need-requests', [
                 'title' => 'Clean',
                 'description' => 'D',
                 'category_id' => $category->id,
                 'pricing_basis' => 'quote',
             ])->json('data.id');
+
+            $this->publishNeedRequest($id);
+
+            return $id;
         };
 
         $requestA = $mkRequest();

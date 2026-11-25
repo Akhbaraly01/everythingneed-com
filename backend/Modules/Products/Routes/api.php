@@ -5,9 +5,9 @@ use Modules\Products\Http\Controllers\ProductController;
 
 Route::prefix('api')->group(function () {
     Route::get('/products', [ProductController::class, 'index']);
-    // Home infinite feed (Home rebuild) — declared before /products/{id}
-    // so "feed" never resolves as a product id.
-    Route::get('/home/feed', [ProductController::class, 'homeFeed']);
+    // The public home feed lives in routes/api.php (HomePageController@feed).
+    // It is intentionally not declared here: the first paint and every
+    // continuation page must share one implementation and one contract.
     // Ranked recommendations for a product (declared before /products/{id}
     // so "related" never resolves as a product id).
     Route::get('/products/{id}/related', [ProductController::class, 'related']);

@@ -376,45 +376,4 @@ class ProductController extends Controller
 
         return response()->json(['data' => $products]);
     }
-
-    /**
-     * Home infinite feed (Home rebuild): lightweight marketplace card shape
-     * (same contract as HomePageController::marketplaceData products) so the
-     * storefront can append pages without a client-side adapter.
-     */
-    public function homeFeed(Request $request): JsonResponse
-    {
-        // Keep this ceiling in lockstep with HomePageController::productsPerBatch()
-        // (4..100). A lower cap here would make the first paint (up to 100)
-        // inconsistent with every subsequent "See More" batch.
-        $perPage = max(1, min(100, (int) $request->get('per_page', 12)));
-
-        $products = $this->productService->getActiveProducts(
-            max(1, (int) $request->get('page', 1)),
-            $perPage
-        );
-
-        $cards = collect($products->items())->map(fn ($product) => [
-            'id' => $product->id,
-            'name' => $product->name,
-            'price' => (float) $product->price,
-            'originalPrice' => $product->compare_price !== null ? (float) $product->compare_price : null,
-            'rating' => $product->rating !== null ? (float) $product->rating : null,
-            'image' => $product->image_url ?? ($product->images[0] ?? null),
-            'category' => $product->category,
-            'vendor' => $product->vendor->store_name ?? null,
-            'type' => 'product',
-            'link' => "/products/{$product->id}",
-        ])->all();
-
-        return response()->json([
-            'data' => $cards,
-            'meta' => [
-                'current_page' => $products->currentPage(),
-                'last_page' => $products->lastPage(),
-                'per_page' => $products->perPage(),
-                'total' => $products->total(),
-            ],
-        ]);
-    }
 }

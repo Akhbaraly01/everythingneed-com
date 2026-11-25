@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Support\PlaceholderArt;
+use Database\Seeders\Support\SeederPreconditions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -25,9 +26,10 @@ use Modules\Admin\Entities\MediaItem;
  * REAL PHOTOS WIN: files dropped into database/seeders/assets/<seed folder>/
  * under the row's id or slug — `{id|slug}.jpg|jpeg|png|webp` — are used
  * instead of generated art and later replace art an earlier run generated
- * (media meta.source = "photo"). Custom/external URLs are never replaced.
- * Photos keep their real mime and dimensions in the media library and drop
- * the superseded PNG.
+ * (media meta.source = "photo"). Custom/external URLs are never replaced,
+ * except URLs on known-dead placeholder hosts, which are always healed to a
+ * local seed file. Photos keep their real mime and dimensions in the media
+ * library and drop the superseded PNG.
  */
 class PlaceholderImageSeeder extends Seeder
 {
@@ -38,8 +40,8 @@ class PlaceholderImageSeeder extends Seeder
 
     public function run(): void
     {
-        if (! extension_loaded('gd')) {
-            $this->command?->warn('GD missing: vertical placeholder images skipped.');
+        if (! SeederPreconditions::requireGd('vertical placeholder images')) {
+            $this->command?->warn('GD missing: vertical placeholder images skipped (testing environment).');
 
             return;
         }
@@ -397,6 +399,11 @@ class PlaceholderImageSeeder extends Seeder
     {
         $url = trim((string) $url);
         if ($url === '' || $url === '/placeholder.svg') {
+            return true;
+        }
+        // A known-dead external service is not a "custom image": replace it
+        // with local seed art so no row keeps a URL that 404s forever.
+        if (SeederPreconditions::isDeadExternalImageUrl($url)) {
             return true;
         }
         if (! str_starts_with($url, '/storage/'.$folder.'/')) {

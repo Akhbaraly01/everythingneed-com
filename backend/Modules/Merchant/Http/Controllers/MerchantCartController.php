@@ -67,11 +67,7 @@ class MerchantCartController extends Controller
             return response()->json(['message' => 'Insufficient stock'], 422);
         }
 
-        $profile = \Modules\Merchant\Entities\MerchantProfile::where('user_id', $request->user()->getKey())
-            ->where('verification_status', 'verified')
-            ->first();
-        $pricingGroup = optional($profile)->pricing_group;
-        $unitPrice = $this->pricing->unitPrice($product, (int) $data['quantity'], $pricingGroup);
+        $pricingGroup = $this->pricing->pricingGroupForUser((string) $request->user()->getKey());
 
         $cart = MerchantCart::firstOrCreate(
             ['user_id' => $request->user()->getKey(), 'status' => 'active'],
@@ -83,6 +79,8 @@ class MerchantCartController extends Controller
         if ((int) $product->stock_quantity < $quantity) {
             return response()->json(['message' => 'Insufficient stock for combined quantity'], 422);
         }
+        // Tiers are quantity-based: price the combined line, not the delta.
+        $unitPrice = $this->pricing->unitPrice($product, $quantity, $pricingGroup);
         $lineTotal = round($unitPrice * $quantity, 2);
 
         if ($existing) {
@@ -122,7 +120,16 @@ class MerchantCartController extends Controller
             return response()->json(['message' => 'Insufficient stock'], 422);
         }
 
-        $cartItem->update(['quantity' => (int) $data['quantity'], 'line_total' => round((float) $cartItem->unit_price * (int) $data['quantity'], 2)]);
+        $quantity = (int) $data['quantity'];
+        $pricingGroup = $this->pricing->pricingGroupForUser((string) $request->user()->getKey());
+        $unitPrice = $product
+            ? $this->pricing->unitPrice($product, $quantity, $pricingGroup)
+            : (float) $cartItem->unit_price;
+        $cartItem->update([
+            'quantity' => $quantity,
+            'unit_price' => $unitPrice,
+            'line_total' => round($unitPrice * $quantity, 2),
+        ]);
 
         return response()->json(['message' => 'Cart updated', 'data' => $cartItem->fresh()]);
     }

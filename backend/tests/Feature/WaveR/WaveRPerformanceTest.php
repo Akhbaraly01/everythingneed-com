@@ -190,7 +190,8 @@ class WaveRPerformanceTest extends TestCase
 
         $this->getJson('/api/products?per_page=15')->assertOk();
 
-        // paginate (count + page) + one eager vendor load — anything more is N+1.
-        $this->assertLessThanOrEqual(6, $queries, "Product listing fired {$queries} queries.");
+        // Constant query budget: products, filter facets and brand metadata.
+        // None of these scale with the number of returned products.
+        $this->assertLessThanOrEqual(8, $queries, "Product listing fired {$queries} queries.");
     }
 }

@@ -64,12 +64,9 @@ class ChargePayment
 
             $reference = $data['reference'] ?? ('PAY-'.strtoupper(uniqid()));
 
-            $payment = null;
             if (($data['method'] ?? '') === 'wallet') {
                 $payment = $this->payFromWallet($data, $order);
-            }
-
-            if ($payment === null) {
+            } else {
                 $result = $this->gateway->charge([
                     'order_id' => $data['order_id'] ?? null,
                     'user_id' => $data['user_id'],
@@ -145,13 +142,12 @@ class ChargePayment
 
     /**
      * Spec 29/31 wallet payment: spend available ledger balance for a charge.
-     * Funded + verified wallets debit for real; anything else follows the
-     * honest fallbacks below (never a silent success without money moved).
+     * Funded + verified wallets debit for real; anything else fails closed
+     * instead of falling through to the gateway without moving money.
      *
-     * Returns null when the wallet holds no funds at all — the caller keeps
-     * the sandbox passthrough contract pinned by PaymentTest.
+     * @throws ValidationException when the wallet cannot cover the charge
      */
-    private function payFromWallet(array $data, ?Order $order): ?object
+    private function payFromWallet(array $data, ?Order $order): object
     {
         $userId = $data['user_id'];
         $amount = (float) ($order ? $order->total_amount : $data['amount']);
@@ -165,10 +161,9 @@ class ChargePayment
 
         if ($available > 0.0001) {
             KycGate::requireVerified($userId, 'Wallet payments');
-            throw new ValidationException('Insufficient wallet balance.');
         }
 
-        return null;
+        throw new ValidationException('Insufficient wallet balance.');
     }
 
     /**

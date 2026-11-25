@@ -101,6 +101,8 @@ class NeedsJobsHardeningTest extends TestCase
             'category_id' => $category->id,
         ])->json('data.id');
 
+        $this->publishNeedRequest($requestId);
+
         $provider = $this->actingAsUser();
         $offerId = $this->postJson("/api/need-requests/{$requestId}/offers", [
             'price' => 50,

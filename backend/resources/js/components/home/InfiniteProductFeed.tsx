@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
-import { api, errorMessage } from '@/lib/api';
+import { api, ApiTimeoutError, errorMessage } from '@/lib/api';
 import { useLanguage } from '@/lib/use-language';
 import { pageSeed, rotate } from '@/lib/session-rotation';
 import { toast } from 'sonner';
@@ -24,6 +24,8 @@ interface InfiniteProductFeedProps {
     sections: ReactNode[];
     perBatch: number;
     loadMoreLabel?: string;
+    /** Shown on the same button after a failed/expired request. */
+    retryLabel?: string;
     emptyTitle?: string;
     emptyText?: string;
     browseProductsLabel?: string;
@@ -57,6 +59,7 @@ export default function InfiniteProductFeed({
     sections,
     perBatch,
     loadMoreLabel = 'See More Products & Services',
+    retryLabel = 'Retry',
     emptyTitle = 'Nothing here yet',
     emptyText = 'Products, courses and doctors will appear once available.',
     browseProductsLabel = 'Browse products',
@@ -67,7 +70,20 @@ export default function InfiniteProductFeed({
     const [page, setPage] = useState(initialPage);
     const [last, setLast] = useState(lastPage);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
+    const mountedRef = useRef(true);
     const { t } = useLanguage();
+
+    // Cancel an in-flight continuation when the page unmounts. A timeout is
+    // NOT an unmount: it is handled as a retryable error below.
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            abortRef.current?.abort();
+        };
+    }, []);
 
     const batchSize = Math.max(1, perBatch);
 
@@ -88,10 +104,15 @@ export default function InfiniteProductFeed({
 
     const loadMore = async () => {
         if (!hasMore || loading) return;
+        const controller = new AbortController();
+        abortRef.current = controller;
         setLoading(true);
+        setError(null);
         try {
             const res = await api.get<FeedPage>('/api/home/feed', {
                 params: { page: page + 1, per_page: batchSize },
+                signal: controller.signal,
+                timeoutMs: 30000,
             });
             const fresh = Array.isArray(res?.data) ? res.data : [];
             setItems((prev) => {
@@ -101,9 +122,15 @@ export default function InfiniteProductFeed({
             setPage(res?.meta?.current_page ?? page + 1);
             setLast(res?.meta?.last_page ?? last);
         } catch (e) {
-            toast.error(errorMessage(e, 'Could not load more products'));
+            if (!mountedRef.current) return; // unmount cancellation is not a user-facing failure
+            const message = e instanceof ApiTimeoutError
+                ? e.message
+                : errorMessage(e, 'Could not load more products');
+            setError(message);
+            toast.error(message);
         } finally {
-            setLoading(false);
+            if (abortRef.current === controller) abortRef.current = null;
+            if (mountedRef.current) setLoading(false);
         }
     };
 
@@ -133,9 +160,14 @@ export default function InfiniteProductFeed({
                         disabled={loading}
                         className="btn-3d px-6 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
-                        {loading ? t('common.loading') : loadMoreLabel}
+                        {loading ? t('common.loading') : error ? retryLabel : loadMoreLabel}
                     </button>
                 </div>
+            )}
+            {hasMore && error && (
+                <p role="alert" data-testid="home-feed-error" className="text-center text-sm text-red-600">
+                    {error}
+                </p>
             )}
             {sections.map((section, i) => (
                 <div key={`section-${i}`}>{section}</div>

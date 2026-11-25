@@ -29,12 +29,16 @@ class NeedOfferLifecycleTest extends TestCase
     {
         $this->actingAs($owner, 'sanctum');
 
-        return $this->postJson('/api/need-requests', [
+        $requestId = $this->postJson('/api/need-requests', [
             'title' => 'Deep clean 3-bedroom apartment',
             'description' => 'Full deep clean including windows.',
             'category_id' => $category->id,
             'pricing_basis' => 'quote',
         ])->assertStatus(201)->json('data.id');
+
+        $this->publishNeedRequest($requestId);
+
+        return $requestId;
     }
 
     public function test_quotation_fields_persist_and_revision_history_grows(): void

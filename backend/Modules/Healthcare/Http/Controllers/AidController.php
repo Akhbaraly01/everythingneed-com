@@ -32,7 +32,6 @@ class AidController extends Controller
     {
         $query = AidRequest::query()
             ->publiclyVisible()
-            ->with('requester:id,name')
             ->orderByDesc('created_at');
 
         if ($category = $request->query('category')) {
@@ -46,7 +45,14 @@ class AidController extends Controller
 
         $perPage = min((int) $request->query('per_page', 12), 50);
 
-        return response()->json($query->paginate($perPage)->withQueryString());
+        $page = $query->paginate($perPage)->withQueryString();
+        // Public listings must never serialize requester identity or the
+        // review/idempotency internals stored on the row.
+        $page->setCollection($page->getCollection()->map(
+            fn (AidRequest $aid) => $aid->publicPayload(),
+        ));
+
+        return response()->json($page);
     }
 
     /** GET /api/health/aid/{id} - public detail (or own request). */
@@ -80,6 +86,16 @@ class AidController extends Controller
             return $donation;
         }));
 
+        if (!$canSeeDonors) {
+            // Public viewers get the privacy whitelist. The donor mapping
+            // above still applies, so anonymous donors stay unlinkable.
+            $payload = $aid->publicPayload();
+            $payload['donations'] = $aid->donations->values()->toArray();
+
+            return response()->json(['data' => $payload]);
+        }
+
+        // Owner and moderation staff keep full detail (receipts/fraud review).
         return response()->json(['data' => $aid]);
     }
 
@@ -109,28 +125,49 @@ class AidController extends Controller
             }
         }
 
-        $aid = DB::transaction(function () use ($data, $request) {
-            if (!empty($data['idempotency_key'])) {
-                $existing = AidRequest::where('idempotency_key', $data['idempotency_key'])
-                    ->where('user_id', $request->user()->id)
-                    ->first();
-                if ($existing) {
-                    return $existing;
-                }
+        // A key belongs to one filer. Reuse by a different user is a client
+        // error, not a database failure. Include soft-deleted rows: the
+        // unique index still covers them.
+        if (!empty($data['idempotency_key'])) {
+            $foreign = AidRequest::withTrashed()
+                ->where('idempotency_key', $data['idempotency_key'])
+                ->where('user_id', '!=', $request->user()->id)
+                ->exists();
+            if ($foreign) {
+                return response()->json(['message' => 'Idempotency key already in use'], 422);
             }
+        }
 
-            return AidRequest::create([
-                'user_id' => $request->user()->id,
-                'title' => $data['title'],
-                'description' => $data['description'],
-                'category' => $data['category'] ?? null,
-                'goal_amount' => (float) $data['goal_amount'],
-                'currency' => Currencies::default(),
-                'status' => AidRequest::STATUS_PENDING,
-                'idempotency_key' => $data['idempotency_key'] ?? null,
-                'images' => array_values($data['images'] ?? []),
-            ]);
-        });
+        try {
+            $aid = DB::transaction(function () use ($data, $request) {
+                if (!empty($data['idempotency_key'])) {
+                    $existing = AidRequest::where('idempotency_key', $data['idempotency_key'])
+                        ->where('user_id', $request->user()->id)
+                        ->first();
+                    if ($existing) {
+                        return $existing;
+                    }
+                }
+
+                return AidRequest::create([
+                    'user_id' => $request->user()->id,
+                    'title' => $data['title'],
+                    'description' => $data['description'],
+                    'category' => $data['category'] ?? null,
+                    'goal_amount' => (float) $data['goal_amount'],
+                    'currency' => Currencies::default(),
+                    'status' => AidRequest::STATUS_PENDING,
+                    'idempotency_key' => $data['idempotency_key'] ?? null,
+                    'images' => array_values($data['images'] ?? []),
+                ]);
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Backstop for a concurrent claim that won the unique-key race.
+            if ((string) $e->getCode() === '23505') {
+                return response()->json(['message' => 'Idempotency key already in use'], 422);
+            }
+            throw $e;
+        }
 
         $this->auditAid('aid.requested', $aid, $request->user()->id, ['status' => AidRequest::STATUS_PENDING]);
 
@@ -197,25 +234,32 @@ class AidController extends Controller
         ]);
 
         try {
-            $donation = DB::transaction(function () use ($aid, $request, $amount, $payment, $data) {
+            // Re-fetch under a row lock so concurrent donors cannot both read
+            // the same stale raised_amount and overwrite one another.
+            [$donation, $aid] = DB::transaction(function () use ($id, $request, $amount, $payment, $data) {
+                $fresh = AidRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+
                 $donation = AidDonation::create([
-                    'aid_request_id' => $aid->id,
+                    'aid_request_id' => $fresh->id,
                     'donor_id' => $request->user()->id,
                     'amount' => $amount,
-                    'currency' => $aid->currency ?: Currencies::default(),
+                    'currency' => $fresh->currency ?: Currencies::default(),
                     'payment_id' => (string) ($payment->id ?? ''),
                     'status' => AidDonation::STATUS_COMPLETED,
                     'is_anonymous' => (bool) ($data['anonymous'] ?? false),
                 ]);
 
-                $raised = (float) $aid->raised_amount + $amount;
-                $status = $raised >= (float) $aid->goal_amount
+                // DB-side increment cannot lose another donor's update.
+                $fresh->increment('raised_amount', $amount);
+                $raised = (float) $fresh->raised_amount;
+                $status = $raised >= (float) $fresh->goal_amount
                     ? AidRequest::STATUS_FUNDED
-                    : $aid->status;
+                    : $fresh->status;
+                if ($status !== $fresh->status) {
+                    $fresh->update(['status' => $status]);
+                }
 
-                $aid->update(['raised_amount' => $raised, 'status' => $status]);
-
-                return $donation;
+                return [$donation, $fresh];
             });
         } catch (\Illuminate\Database\QueryException $e) {
             // Unique (aid_request_id, donor_id) - a concurrent submit won;

@@ -317,14 +317,20 @@ class WaveIWalletKycTest extends TestCase
             'method' => 'wallet',
         ])->assertStatus(422);
 
-        // No funds at all: the pinned sandbox recording contract holds.
+        // No funds at all: the P0 fix fails closed. A zero wallet must never
+        // fake a gateway settlement or create a payment/ledger transition.
         $bare = $this->createUser();
         $this->actingAs($bare, 'sanctum')->postJson('/api/payments/charge', [
             'amount' => 40,
             'method' => 'wallet',
-        ])->assertStatus(201)
-            ->assertJsonPath('data.status', 'succeeded');
-        $this->assertDatabaseHas('payments', ['user_id' => $bare->id, 'method' => 'wallet']);
+        ])->assertStatus(422)
+            ->assertJsonFragment(['error' => 'VALIDATION_ERROR'])
+            ->assertJsonPath('errors.general.0', 'Insufficient wallet balance.');
+        $this->assertDatabaseMissing('payments', ['user_id' => $bare->id]);
+        $bareWalletId = DB::table('wallets')->where('user_id', $bare->id)->value('id');
+        if ($bareWalletId) {
+            $this->assertDatabaseMissing('wallet_transactions', ['wallet_id' => $bareWalletId]);
+        }
     }
 
     public function test_wallet_payment_refund_returns_money_to_the_wallet(): void

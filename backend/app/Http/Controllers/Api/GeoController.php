@@ -26,23 +26,27 @@ class GeoController extends Controller
         return response()->json(['data' => GeoStore::cities($stateId)]);
     }
 
-    public function citiesSearch(string $state, string $q): JsonResponse
+    public function citiesSearch(Request $request, string $state): JsonResponse
     {
-        return response()->json(['data' => GeoStore::citiesSearch((int) $state, $q)]);
+        $q = trim((string) $request->query('q', ''));
+
+        return response()->json(['data' => $q !== '' ? GeoStore::citiesSearch((int) $state, $q) : collect()]);
     }
 
-    public function searchStates(string $country, string $q): JsonResponse
+    public function searchStates(Request $request, string $country): JsonResponse
     {
+        $q = trim((string) $request->query('q', ''));
         $country = GeoStore::countryByCode($country);
 
-        return response()->json(['data' => $country ? GeoStore::searchStates($country->id, $q) : collect()]);
+        return response()->json(['data' => ($country && $q !== '') ? GeoStore::searchStates($country->id, $q) : collect()]);
     }
 
-    public function searchCities(string $country, string $q): JsonResponse
+    public function searchCities(Request $request, string $country): JsonResponse
     {
+        $q = trim((string) $request->query('q', ''));
         $country = GeoStore::countryByCode($country);
 
-        return response()->json(['data' => $country ? GeoStore::searchCities($country->id, $q) : collect()]);
+        return response()->json(['data' => ($country && $q !== '') ? GeoStore::searchCities($country->id, $q) : collect()]);
     }
 
     public function real(Request $request): JsonResponse

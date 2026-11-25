@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\EnsureStorageLinkCommand;
+use App\Console\Commands\SeedAssetsCommand;
+use App\Support\EnsurePublicStorageLink;
 use Illuminate\Support\ServiceProvider;
 use Core\Services\Contracts\AuthServiceInterface;
 use Core\Services\AuthService;
@@ -123,6 +126,21 @@ class AppServiceProvider extends ServiceProvider
     {
         if (config('app.force_https')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                EnsureStorageLinkCommand::class,
+                SeedAssetsCommand::class,
+            ]);
+
+            // A clean checkout has no public/storage: every /storage/... URL
+            // would 404 and the SPA would silently fall back to placeholders.
+            // Heal it for console (deploy/seed) runs only — never from an HTTP
+            // request, and never fail a test run that uses Storage::fake().
+            if (! $this->app->environment('testing')) {
+                EnsurePublicStorageLink::ensure();
+            }
         }
     }
 }

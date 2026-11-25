@@ -736,8 +736,8 @@ class NeedRequestController extends Controller
             'answers' => $source->answers,
             'form_schema_snapshot' => $source->form_schema_snapshot,
             'form_schema_version' => $source->form_schema_version,
-            'visibility' => $source->visibility,
-            'invited_provider_ids' => $source->invited_provider_ids,
+            'visibility' => NeedRequest::VISIBILITY_REVIEW,
+            'invited_provider_ids' => null,
             'status' => NeedRequest::STATUS_DRAFT,
         ]);
         $this->record($copy, null, NeedRequest::STATUS_DRAFT, 'create', 'Duplicated from ' . $source->request_number);
@@ -768,13 +768,17 @@ class NeedRequestController extends Controller
             return response()->json(['message' => 'Only the owner can change visibility'], 403);
         }
 
-        if (in_array($needRequest->status, [
-            NeedRequest::STATUS_COMPLETED,
-            NeedRequest::STATUS_CANCELLED,
-            NeedRequest::STATUS_REFUNDED,
-            NeedRequest::STATUS_EXPIRED,
+        if (! in_array($needRequest->status, [
+            NeedRequest::STATUS_PUBLISHED,
+            NeedRequest::STATUS_REVIEWING,
+            NeedRequest::STATUS_OFFERED,
+            NeedRequest::STATUS_NEGOTIATING,
         ], true)) {
             return response()->json(['message' => "Visibility cannot change in status '{$needRequest->status}'"], 422);
+        }
+
+        if ($needRequest->visibility === NeedRequest::VISIBILITY_REVIEW) {
+            return response()->json(['message' => 'A private review request must be published by an administrator before visibility changes'], 422);
         }
 
         // Trimming the circle can only narrow to still-listed providers.
@@ -1439,7 +1443,11 @@ class NeedRequestController extends Controller
                         'errors' => ['images' => [$photoError]],
                     ], 422);
                 }
-                $needRequest->update(['status' => NeedRequest::STATUS_PENDING]);
+                $needRequest->update([
+                    'status' => NeedRequest::STATUS_PENDING,
+                    'visibility' => NeedRequest::VISIBILITY_REVIEW,
+                    'invited_provider_ids' => null,
+                ]);
                 $this->record($needRequest, $status, NeedRequest::STATUS_PENDING, 'submit');
                 $this->notifyAdminsOfNewRequest($needRequest);
                 $message = 'Request submitted';
@@ -2042,6 +2050,8 @@ class NeedRequestController extends Controller
             'notes', 'attachments', 'images', 'image_sources', 'attachment_sources',
             'invited_provider_ids', 'client_key', 'approved_by', 'approved_at',
             'approval_notes', 'original_title', 'original_description',
+            'answers', 'form_schema_snapshot', 'service_requirements',
+            'delivery_requirements', 'selected_package',
             'events', 'timeline', 'payment',
         ];
 

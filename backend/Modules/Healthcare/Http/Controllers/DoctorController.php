@@ -74,9 +74,9 @@ class DoctorController extends Controller
         if (in_array($type, ['virtual', 'self_service'], true)) {
             $query->where('virtual_fee', '>', 0);
         } elseif ($type === 'virtual_at_center') {
-            $query->where(function ($fee) {
-                $fee->where('virtual_center_fee', '>', 0)->orWhere('virtual_fee', '>', 0);
-            });
+            // Booking requires virtual_center_fee; directory eligibility must
+            // use the same rule so patients never see an unbookable doctor.
+            $query->where('virtual_center_fee', '>', 0);
         } elseif ($type === 'in_person') {
             $query->where('consultation_fee', '>', 0);
         } elseif ($type === 'home_visit') {
@@ -376,12 +376,14 @@ class DoctorController extends Controller
 
         $validated = $request->validate([
             'full_name' => 'sometimes|string|max:255',
+            'center_id' => 'nullable|uuid|exists:healthcare_centers,id',
             'specialization' => 'sometimes|string|max:100',
             'profession' => 'sometimes|string|in:doctor,nurse,chew,dentist,pharmacist,medical_laboratory_scientist,physiotherapist,optometrist,midwife,dietitian,psychologist,other',
             'qualification' => 'sometimes|string|max:255',
             'experience_years' => 'sometimes|integer|min:0',
             'consultation_fee' => 'sometimes|numeric|min:0',
             'virtual_fee' => 'nullable|numeric|min:0',
+            'virtual_center_fee' => 'nullable|numeric|min:0',
             'home_visit_fee' => 'nullable|numeric|min:0',
             'avatar_url' => 'nullable|url|max:500',
             'is_available' => 'sometimes|boolean',

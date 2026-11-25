@@ -57,6 +57,7 @@ class WaveFNeedsPagesTest extends TestCase
             'workers', 'professionals', 'transportation', 'hotels',
             'construction', 'agriculture', 'food', 'jobs',
             'realEstate', 'pharmacy', 'healthcare', 'generalServices',
+            'merchantServices',
         ];
 
         $this->get('/needs')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -157,6 +158,7 @@ class WaveFNeedsPagesTest extends TestCase
         $owner = $this->actingAsUser();
         $category = $this->createCategory();
         $open = $this->createNeedFor($owner, $category);
+        $this->publishNeedRequest($open->id);
         $this->createNeedFor($owner, $category, [
             'status' => 'completed',
             'title' => 'Closed request',
@@ -184,6 +186,7 @@ class WaveFNeedsPagesTest extends TestCase
         $owner = $this->actingAsUser();
         $category = $this->createCategory();
         $need = $this->createNeedFor($owner, $category);
+        $this->publishNeedRequest($need->id);
 
         $provider = $this->actingAsUser();
         // TODO 14: request chats are bilateral — the provider bids first,

@@ -175,7 +175,7 @@ class HomePageController extends Controller
     }
 
     /**
-     * Storefront batch size (Super Admin setting, default 12). Missing table
+     * Storefront batch size (Super Admin setting, default 48). Missing table
      * or value (fresh install before seeding) falls back to the default.
      */
     private function productsPerBatch(): int

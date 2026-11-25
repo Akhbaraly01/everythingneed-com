@@ -84,10 +84,7 @@ class HealthcareService
             $query->whereNotNull('consultation_fee')->where('consultation_fee', '>', 0);
         }
         if ($consultationType === 'virtual_at_center') {
-            $query->where(function ($fee) {
-                $fee->where('virtual_center_fee', '>', 0)
-                    ->orWhere('virtual_fee', '>', 0);
-            });
+            $query->whereNotNull('virtual_center_fee')->where('virtual_center_fee', '>', 0);
         }
         if ($consultationType === 'home_visit') {
             $query->whereNotNull('home_visit_fee')->where('home_visit_fee', '>', 0);

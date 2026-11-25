@@ -149,19 +149,20 @@ class WaveKHealthcareTest extends TestCase
         ])->assertStatus(422);
         $this->assertSame(0, \Modules\Orders\Entities\MedicineOrder::count());
 
-        // Prescription-only without an active prescription: 422.
+        // Prescription-only without a verified prescription covering the item: 422.
         $this->actingAs($user, 'sanctum')->postJson('/api/pharmacy/orders', [
             'items' => [['medicine_id' => $rx->id, 'quantity' => 1]],
         ])->assertStatus(422)
-            ->assertJsonFragment(['message' => 'An active prescription is required for one or more items']);
+            ->assertJsonFragment(['message' => 'A verified, unexpired prescription covering all prescription medicines is required']);
 
-        // With an active prescription: 201 and stock decremented.
+        // With a verified, item-covering prescription: 201 and stock decremented.
         DB::table('prescriptions')->insert([
             'id' => (string) \Illuminate\Support\Str::uuid(),
             'code' => 'RX-WAVEK-1',
             'patient_id' => $user->id,
             'status' => 'active',
-            'items' => json_encode([]),
+            'items' => json_encode([['name' => 'Rx Drug']]),
+            'verified_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

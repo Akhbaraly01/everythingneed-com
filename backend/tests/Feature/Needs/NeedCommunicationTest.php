@@ -36,6 +36,8 @@ class NeedCommunicationTest extends TestCase
             'pricing_basis' => 'quote',
         ])->assertStatus(201)->json('data.id');
 
+        $this->publishNeedRequest($requestId);
+
         $this->actingAs($provider, 'sanctum');
         $this->postJson("/api/need-requests/{$requestId}/offers", [
             'price' => 120,

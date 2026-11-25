@@ -55,6 +55,15 @@ class AdminNeedsConsoleTest extends TestCase
         return NeedRequest::findOrFail($created->json('data.id'));
     }
 
+    /**
+     * Offers are only accepted on admin-approved public requests. Publish via
+     * the real moderator endpoint so the test follows the privacy contract.
+     */
+    private function publishRequest(NeedRequest $request): void
+    {
+        $this->publishNeedRequest($request->id);
+    }
+
     public function test_guest_cannot_access_admin_needs(): void
     {
         $this->getJson('/api/admin/needs/requests')->assertStatus(401);
@@ -87,6 +96,7 @@ class AdminNeedsConsoleTest extends TestCase
     public function test_admin_request_detail_includes_offers_and_events(): void
     {
         $request = $this->createRequest();
+        $this->publishRequest($request);
 
         $provider = $this->actingAsUser();
         $this->postJson("/api/need-requests/{$request->id}/offers", [
@@ -139,6 +149,7 @@ class AdminNeedsConsoleTest extends TestCase
     public function test_admin_can_delete_pending_offer_but_not_accepted(): void
     {
         $request = $this->createRequest();
+        $this->publishRequest($request);
         $owner = $request->user;
 
         $provider = $this->actingAsUser();
@@ -371,6 +382,7 @@ class AdminNeedsConsoleTest extends TestCase
     public function test_first_response_sla_shows_in_report_and_provider_detail(): void
     {
         $request = $this->createRequest();
+        $this->publishRequest($request);
         $provider = $this->actingAsUser();
         NeedProviderProfile::create([
             'user_id' => $provider->id,

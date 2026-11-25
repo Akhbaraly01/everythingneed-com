@@ -53,12 +53,12 @@ class WaveFNeedsWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonMissing(['id' => $id]);
 
-        // Draft -> submit -> publish, all owner-driven.
+        // Draft -> submit (owner) -> publish (moderator).
         $this->actingAs($owner, 'sanctum');
         $this->postJson("/api/need-requests/{$id}/submit")->assertOk();
         $this->assertEquals('pending', $this->getJson("/api/need-requests/{$id}")->json('data.status'));
 
-        $this->postJson("/api/need-requests/{$id}/publish")->assertOk();
+        $this->publishNeedRequest($id);
         $this->assertEquals('published', $this->getJson("/api/need-requests/{$id}")->json('data.status'));
 
         // Published requests appear to providers.
@@ -75,6 +75,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         $owner = $this->actingAsUser();
         $category = $this->createCategory();
         $id = $this->createNeedAs($owner, $category);
+        $this->publishNeedRequest($id);
 
         $provider = $this->actingAsUser();
         $offerId = $this->postJson("/api/need-requests/{$id}/offers", ['price' => 150])
@@ -105,6 +106,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         $category = $this->createCategory();
         $provider = $this->actingAsUser();
         $id = $this->createNeedAs($owner, $category);
+        $this->publishNeedRequest($id);
 
         $this->actingAs($provider, 'sanctum');
         $offerId = $this->postJson("/api/need-requests/{$id}/offers", ['price' => 100])
@@ -151,7 +153,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         $id = $this->createNeedAs($owner, $category, ['save_as_draft' => true]);
         $this->actingAs($owner, 'sanctum');
         $this->postJson("/api/need-requests/{$id}/submit")->assertOk();
-        $this->postJson("/api/need-requests/{$id}/publish")->assertOk();
+        $this->publishNeedRequest($id);
 
         $this->actingAs($provider, 'sanctum');
         $offerId = $this->postJson("/api/need-requests/{$id}/offers", ['price' => 75])
@@ -163,6 +165,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         $this->postJson("/api/need-requests/{$id}/start")->assertOk();
         $this->postJson("/api/need-requests/{$id}/complete")->assertOk();
 
+        $this->actingAs($owner, 'sanctum');
         $timeline = $this->getJson("/api/need-requests/{$id}")->json('data.timeline');
         $actions = array_column($timeline, 'action');
 
@@ -189,9 +192,11 @@ class WaveFNeedsWorkflowTest extends TestCase
         $category = $this->createCategory();
         $id = $this->createNeedAs($owner, $category, ['save_as_draft' => true]);
 
-        // Publish is impossible before submit.
+        // Publish is impossible before submit (state guard applies to moderators too).
+        $this->actingAsUser('needs_admin');
         $this->postJson("/api/need-requests/{$id}/publish")->assertStatus(422);
 
+        $this->actingAs($owner, 'sanctum');
         $this->postJson("/api/need-requests/{$id}/submit")->assertOk();
 
         // A stranger owns none of the actions.
@@ -226,7 +231,7 @@ class WaveFNeedsWorkflowTest extends TestCase
 
         // Owner expiration while open, then the request leaves the marketplace.
         $id2 = $this->createNeedAs($owner, $category);
-        $this->postJson("/api/need-requests/{$id2}/publish")->assertOk();
+        $this->publishNeedRequest($id2);
         $this->actingAs($owner, 'sanctum');
         $this->postJson("/api/need-requests/{$id2}/expire")->assertOk();
         $this->assertEquals('expired', $this->getJson("/api/need-requests/{$id2}")->json('data.status'));
@@ -259,6 +264,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         ])->assertStatus(403);
 
         // Completed flow -> the requester reviews exactly once.
+        $this->publishNeedRequest($pendingId);
         $provider = $this->createUser();
         $this->actingAs($provider, 'sanctum');
         $offerId = $this->postJson("/api/need-requests/{$pendingId}/offers", ['price' => 60])
@@ -298,6 +304,7 @@ class WaveFNeedsWorkflowTest extends TestCase
         $category = $this->createCategory();
         $provider = $this->actingAsUser();
         $id = $this->createNeedAs($owner, $category);
+        $this->publishNeedRequest($id);
 
         $this->actingAs($provider, 'sanctum');
         $offerId = $this->postJson("/api/need-requests/{$id}/offers", ['price' => 90])

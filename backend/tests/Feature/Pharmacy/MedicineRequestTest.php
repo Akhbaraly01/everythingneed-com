@@ -46,7 +46,7 @@ class MedicineRequestTest extends TestCase
 
         $prescription = Prescription::findOrFail($response->json('data.prescription_id'));
         $this->assertSame($user->id, $prescription->patient_id);
-        $this->assertSame('active', $prescription->status);
+        $this->assertSame(Prescription::STATUS_PENDING_REVIEW, $prescription->status);
         $this->assertSame([
             ['name' => 'Paracetamol', 'quantity' => 2],
             ['name' => 'Vitamin C', 'quantity' => 1],

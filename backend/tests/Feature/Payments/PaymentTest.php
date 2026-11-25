@@ -207,7 +207,7 @@ class PaymentTest extends TestCase
                 'order_id' => $orderId,
                 'amount' => 45.00,
                 'currency' => 'USD',
-                'method' => 'wallet',
+                'method' => 'card',
             ]);
 
         $response->assertStatus(201);
@@ -216,8 +216,37 @@ class PaymentTest extends TestCase
             'user_id' => $user->id,
             'order_id' => $orderId,
             'amount' => 45.00,
-            'method' => 'wallet',
+            'method' => 'card',
         ]);
+    }
+
+    public function test_empty_wallet_charge_is_rejected_without_payment_or_order_side_effects(): void
+    {
+        $user = $this->createUser();
+        $order = \Modules\Orders\Entities\Order::create([
+            'user_id' => $user->id,
+            'order_number' => 'ORD-EMPTY-WALLET',
+            'status' => \Modules\Orders\Entities\Order::STATUS_PENDING,
+            'subtotal' => 45.00,
+            'shipping_fee' => 0,
+            'total_amount' => 45.00,
+            'currency' => 'USD',
+            'shipping_address' => '1 Test Street',
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/payments/charge', [
+                'order_id' => $order->id,
+                'amount' => 45.00,
+                'currency' => 'USD',
+                'method' => 'wallet',
+            ])
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Insufficient wallet balance.']);
+
+        $this->assertSame(0, Payment::count());
+        $this->assertSame(\Modules\Orders\Entities\Order::STATUS_PENDING, $order->fresh()->status);
+        $this->assertSame(0, \Modules\Orders\Entities\OrderTracking::where('order_id', $order->id)->count());
     }
 
     public function test_charge_default_currency_is_usd(): void

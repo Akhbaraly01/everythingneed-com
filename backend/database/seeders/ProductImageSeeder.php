@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Support\PlaceholderArt;
+use Database\Seeders\Support\SeederPreconditions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -45,8 +46,8 @@ class ProductImageSeeder extends Seeder
 
     public function run(): void
     {
-        if (! extension_loaded('gd')) {
-            $this->command?->warn('GD missing: product images left as-is.');
+        if (! SeederPreconditions::requireGd('product images')) {
+            $this->command?->warn('GD missing: product images left as-is (testing environment).');
 
             return;
         }

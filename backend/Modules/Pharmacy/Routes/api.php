@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Pharmacy\Http\Controllers\MedicineController;
 use Modules\Pharmacy\Http\Controllers\PharmacyAdminController;
 use Modules\Pharmacy\Http\Controllers\PharmacyOrderController;
+use Modules\Pharmacy\Http\Controllers\PrescriptionController;
 
 Route::prefix('api')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
@@ -46,4 +47,13 @@ Route::middleware(['auth:sanctum', 'permission:pharmacy.prescriptions.view'])
     ->prefix('api/admin/pharmacy')
     ->group(function () {
         Route::get('/prescriptions', [PharmacyAdminController::class, 'prescriptions']);
+    });
+
+// Audit fix: only staff with the manage grant may promote an uploaded or
+// free-text request into an active (Rx-unlocking) prescription. View-only
+// roles (e.g. healthcare_admin) deliberately cannot use this endpoint.
+Route::middleware(['auth:sanctum', 'permission:pharmacy.prescriptions.manage'])
+    ->prefix('api/admin/pharmacy')
+    ->group(function () {
+        Route::post('/prescriptions/{id}/verify', [PrescriptionController::class, 'verify']);
     });

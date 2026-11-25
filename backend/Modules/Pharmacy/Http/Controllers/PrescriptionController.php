@@ -52,11 +52,55 @@ class PrescriptionController extends Controller
     }
 
     /**
+     * POST /api/admin/pharmacy/prescriptions/{id}/verify
+     *
+     * Staff-only promotion of a pending review to an active (verified)
+     * prescription. This is the only route that grants the Rx gate; uploads
+     * and free-text requests can never activate themselves.
+     */
+    public function verify(Request $request, string $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'expires_at' => 'nullable|date|after:now',
+        ]);
+
+        $prescription = Prescription::find($id);
+
+        if (!$prescription) {
+            return response()->json(['message' => 'Prescription not found'], 404);
+        }
+
+        if (!in_array($prescription->status, [
+            Prescription::STATUS_PENDING_REVIEW,
+            Prescription::STATUS_ACTIVE,
+        ], true)) {
+            return response()->json([
+                'message' => 'Only prescriptions awaiting review can be verified',
+            ], 422);
+        }
+
+        $update = [
+            'status' => Prescription::STATUS_ACTIVE,
+            'verified_at' => now(),
+            'verified_by' => $request->user()->id,
+        ];
+
+        if (!empty($validated['expires_at'])) {
+            $update['expires_at'] = $validated['expires_at'];
+        }
+
+        $prescription->update($update);
+
+        return response()->json(['data' => $prescription->fresh()]);
+    }
+
+    /**
      * Order the medicines on an active prescription (send-to-pharmacy).
      *
-     * Spec 25: the order is linked back to the prescription so fulfilment can
-     * mark it filled on delivery. Items are matched against the real catalogue
-     * by name/generic name; unmatched items are reported, not silently dropped.
+     * Spec 25 + audit: the order is linked back to the prescription so
+     * fulfilment can mark it filled on delivery. Rx/Controlled items must be
+     * covered by this prescription; OTC items are matched too and are never
+     * dropped just because they do not need a prescription.
      */
     public function order(Request $request, string $id): JsonResponse
     {
@@ -99,8 +143,7 @@ class PrescriptionController extends Controller
                 $qty = max(1, (int) ($it['quantity'] ?? 1));
                 $name = $it['name'];
 
-                $medicine = Medicine::where('requires_prescription', true)
-                    ->where(function ($q) use ($name) {
+                $medicine = Medicine::where(function ($q) use ($name) {
                         $q->where('name', 'ilike', $name)
                             ->orWhere('generic_name', 'ilike', $name)
                             ->orWhere('name', 'ilike', "%{$name}%");
@@ -112,6 +155,15 @@ class PrescriptionController extends Controller
                 if (!$medicine) {
                     $unmatched[] = $name;
                     continue;
+                }
+
+                // Only Rx/Controlled line items need prescription coverage.
+                // OTC items stay in the order instead of being filtered out.
+                if ($medicine->requires_prescription && !$prescription->coversMedicine($medicine)) {
+                    abort(response()->json([
+                        'message' => "Prescription does not cover {$medicine->name}",
+                        'uncovered' => $medicine->name,
+                    ], 422));
                 }
 
                 if ($medicine->stock_quantity < $qty) {

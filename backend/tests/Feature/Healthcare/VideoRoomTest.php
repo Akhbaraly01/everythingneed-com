@@ -20,6 +20,7 @@ class VideoRoomTest extends TestCase
             'symptoms' => 'Follow-up skin check',
             'consultation_type' => 'virtual',
             'status' => 'assigned',
+            'payment_status' => 'paid',
         ]);
 
         $res = $this->actingAs($patient)->postJson("/api/appointments/{$ticket->id}/video-room");

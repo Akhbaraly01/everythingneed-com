@@ -88,4 +88,24 @@ class AidAnonymityTest extends TestCase
         $owned->assertOk();
         $this->assertSame($donor->name, $owned->json('data.donations.0.donor.name'));
     }
+
+    public function test_public_detail_hides_requester_identity_even_with_a_visible_donor(): void
+    {
+        $aid = $this->approvedAid();
+        $owner = \App\Models\User::find($aid->user_id);
+        $donor = $this->actingAsUser();
+        $this->donateAnonymously($aid->id, false);
+
+        $stranger = $this->createUser();
+        $res = $this->actingAs($stranger, 'sanctum')->getJson("/api/health/aid/{$aid->id}");
+        $res->assertOk();
+
+        $data = $res->json('data');
+        $this->assertArrayNotHasKey('user_id', $data);
+        $this->assertArrayNotHasKey('requester', $data);
+        $this->assertStringNotContainsString($owner->email, $res->getContent());
+
+        // Named donors remain resolvable for receipts; the requester does not.
+        $this->assertSame($donor->name, $data['donations'][0]['donor']['name']);
+    }
 }

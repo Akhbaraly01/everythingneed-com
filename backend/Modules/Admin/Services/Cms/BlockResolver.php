@@ -2,6 +2,7 @@
 
 namespace Modules\Admin\Services\Cms;
 
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\BuildingServices\Entities\ServiceWorker;
 use Modules\Categories\Entities\Category;
@@ -101,10 +102,22 @@ class BlockResolver
             ->all();
     }
 
+    /**
+     * Public grids must never expose inactive people. Some deployments carry
+     * an is_active column on these tables, others only is_available, so the
+     * filter is applied only when the column actually exists.
+     */
+    private function whereActive($query, string $table): void
+    {
+        if (Schema::hasColumn($table, 'is_active')) {
+            $query->where('is_active', true);
+        }
+    }
+
     /** @return array<int, array<string, mixed>> */
     private function courses(string $source, string $filter, int $limit): array
     {
-        $query = Course::query();
+        $query = Course::published();
 
         if ($source === 'selected' && $filter !== '') {
             $query->where('category', 'ilike', $filter);
@@ -131,6 +144,7 @@ class BlockResolver
     private function doctors(string $source, string $filter, int $limit): array
     {
         $query = Doctor::query();
+        $this->whereActive($query, 'doctors');
 
         if ($source === 'selected' && $filter !== '') {
             $query->where('specialization', 'ilike', $filter);
@@ -161,6 +175,7 @@ class BlockResolver
     private function experts(string $source, string $filter, int $limit): array
     {
         $query = Doctor::query();
+        $this->whereActive($query, 'doctors');
 
         if ($source === 'selected' && $filter !== '') {
             $query->where('specialization', 'ilike', $filter);
@@ -184,10 +199,12 @@ class BlockResolver
     /** @return array<int, array<string, mixed>> */
     private function vendors(string $source, string $filter, int $limit): array
     {
-        $query = Vendor::query();
+        // The public grid is a trust surface: unverified/suspended stores are
+        // never resolved, regardless of the configured source.
+        $query = Vendor::query()->where('is_verified', true);
 
         if ($source === 'verified') {
-            $query->where('is_verified', true)->orderByDesc('rating');
+            $query->orderByDesc('rating');
         } elseif ($source === 'selected' && $filter !== '') {
             $query->where('category', 'ilike', $filter);
         }
@@ -234,6 +251,7 @@ class BlockResolver
     private function services(string $source, string $filter, int $limit): array
     {
         $query = ServiceWorker::query();
+        $this->whereActive($query, 'service_workers');
 
         if ($source === 'selected' && $filter !== '') {
             $query->where('worker_type', 'ilike', $filter);
@@ -302,7 +320,7 @@ class BlockResolver
      */
     private function learningCategories(int $limit): array
     {
-        return Course::query()
+        return Course::published()
             ->whereNotNull('category')
             ->where('category', '!=', '')
             ->selectRaw('category, count(*) as courses_count')

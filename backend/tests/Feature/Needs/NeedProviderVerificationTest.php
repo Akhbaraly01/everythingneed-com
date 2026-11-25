@@ -206,6 +206,9 @@ class NeedProviderVerificationTest extends TestCase
             'pricing_basis' => 'quote',
         ])->assertStatus(201)->json('data.id');
 
+        $this->publishNeedRequest($verifiedRequest);
+        $this->publishNeedRequest($plainRequest);
+
         $provider = $this->actingAsUser();
         $profileId = $this->submitProfile($provider, $plain);
 
@@ -252,6 +255,8 @@ class NeedProviderVerificationTest extends TestCase
             'pricing_basis' => 'quote',
         ])->assertStatus(201)->json('data.id');
 
+        $this->publishNeedRequest($requestId);
+
         // No profile at all: blocked.
         $stranger = $this->actingAsUser();
         $this->postJson("/api/need-requests/{$requestId}/offers", [
@@ -292,6 +297,8 @@ class NeedProviderVerificationTest extends TestCase
             'category_id' => $plain->id,
             'pricing_basis' => 'quote',
         ])->assertStatus(201)->json('data.id');
+
+        $this->publishNeedRequest($requestId);
 
         $provider = $this->actingAsUser();
         $profileId = $this->submitProfile($provider, $plain);

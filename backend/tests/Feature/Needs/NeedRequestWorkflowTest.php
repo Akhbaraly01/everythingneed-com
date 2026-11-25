@@ -41,6 +41,9 @@ class NeedRequestWorkflowTest extends TestCase
         $requestId = $created->json('data.id');
         $this->assertEquals('pending', $created->json('data.status'));
 
+        // A submitted request stays private until a moderator publishes it.
+        $this->publishNeedRequest($requestId);
+
         // 2. Provider browses open requests and bids
         $provider = $this->actingAsUser();
 
@@ -146,6 +149,8 @@ class NeedRequestWorkflowTest extends TestCase
             'description' => 'Mow and weed a small lawn',
             'category_id' => $category->id,
         ])->json('data.id');
+
+        $this->publishNeedRequest($requestId);
 
         $provider = $this->actingAsUser();
         $offerId = $this->postJson("/api/need-requests/{$requestId}/offers", [

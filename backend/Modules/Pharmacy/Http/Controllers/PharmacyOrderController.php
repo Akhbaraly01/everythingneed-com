@@ -28,14 +28,14 @@ class PharmacyOrderController extends Controller
 
         $path = $request->file('prescription')->store('prescriptions', 'public');
 
-        // The upload is a real prescription row: the Rx gate (prescription
-        // only medicines) and the admin prescriptions console both read the
-        // `prescriptions` table, so the file alone never unlocked anything.
+        // A bare upload is an UNVERIFIED request. It is recorded in the real
+        // prescriptions table so the admin console can review it, but it must
+        // never become an active (Rx-unlocking) prescription on its own.
         $prescription = Prescription::create([
             'code' => 'RX-'.strtoupper(Str::random(8)),
             'patient_id' => $request->user()->id,
             'items' => [],
-            'status' => Prescription::STATUS_ACTIVE,
+            'status' => Prescription::STATUS_PENDING_REVIEW,
             'notes' => collect([$validated['notes'] ?? null, 'Uploaded prescription: '.$path])
                 ->filter()
                 ->implode(' - '),
@@ -90,7 +90,7 @@ class PharmacyOrderController extends Controller
             'code' => 'RX-'.strtoupper(Str::random(8)),
             'patient_id' => $request->user()->id,
             'items' => $items,
-            'status' => Prescription::STATUS_ACTIVE,
+            'status' => Prescription::STATUS_PENDING_REVIEW,
             'notes' => collect([
                 $validated['notes'] ?? null,
                 'Medicine request submitted for pharmacist review',
@@ -178,9 +178,10 @@ class PharmacyOrderController extends Controller
     /**
      * Place a medicine order with line items.
      *
-     * Spec 25: prescription-only medicines require an active prescription,
-     * and stock is checked and decremented atomically. Medicines without
-     * those flags order exactly as before.
+     * Spec 25 + audit: Rx/Controlled medicines require ONE verified (active),
+     * unexpired prescription whose items cover every requested drug name.
+     * Stock is checked and decremented atomically. OTC medicines stay
+     * orderable with no prescription at all.
      */
     public function store(Request $request): JsonResponse
     {
@@ -195,7 +196,7 @@ class PharmacyOrderController extends Controller
             'data' => \Illuminate\Support\Facades\DB::transaction(function () use ($request, $validated) {
                 $total = 0;
                 $lines = [];
-                $needsPrescription = false;
+                $rxMedicines = [];
 
                 foreach ($validated['items'] as $it) {
                     $medicine = Medicine::where('id', $it['medicine_id'])->lockForUpdate()->first();
@@ -207,15 +208,25 @@ class PharmacyOrderController extends Controller
                     }
                     $total += (float) $medicine->price * (int) $it['quantity'];
                     $lines[] = ['medicine' => $medicine, 'quantity' => (int) $it['quantity']];
-                    $needsPrescription = $needsPrescription || (bool) $medicine->requires_prescription;
+
+                    // Rx and Controlled both derive requires_prescription = true
+                    // in the Medicine model. OTC items never enter the gate.
+                    if ($medicine->requires_prescription) {
+                        $rxMedicines[] = $medicine;
+                    }
                 }
 
-                if ($needsPrescription) {
-                    $hasActive = \Modules\Pharmacy\Entities\Prescription::where('patient_id', $request->user()->id)
-                        ->where('status', \Modules\Pharmacy\Entities\Prescription::STATUS_ACTIVE)
-                        ->exists();
-                    if (!$hasActive) {
-                        abort(response()->json(['message' => 'An active prescription is required for one or more items'], 422));
+                if ($rxMedicines !== []) {
+                    $covering = Prescription::coveringPrescriptionFor(
+                        (string) $request->user()->id,
+                        $rxMedicines,
+                    );
+
+                    if (!$covering) {
+                        abort(response()->json([
+                            'message' => 'A verified, unexpired prescription covering all prescription medicines is required',
+                            'uncovered' => collect($rxMedicines)->pluck('name')->values()->all(),
+                        ], 422));
                     }
                 }
 

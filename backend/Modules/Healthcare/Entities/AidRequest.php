@@ -3,9 +3,29 @@
 namespace Modules\Healthcare\Entities;
 
 use App\Models\Model;
+use Illuminate\Support\Arr;
 
 class AidRequest extends Model
 {
+    /**
+     * Fields safe for anonymous public list/detail responses. Everything
+     * else (user_id, idempotency_key, review internals, requester identity)
+     * stays server-side unless the viewer is the owner or staff.
+     */
+    public const PUBLIC_FIELDS = [
+        'id',
+        'title',
+        'description',
+        'category',
+        'goal_amount',
+        'raised_amount',
+        'currency',
+        'status',
+        'images',
+        'created_at',
+        'updated_at',
+    ];
+
     protected $fillable = [
         'user_id',
         'title',
@@ -53,5 +73,11 @@ class AidRequest extends Model
     public function scopePubliclyVisible($query)
     {
         return $query->whereIn('status', [self::STATUS_APPROVED, self::STATUS_FUNDED]);
+    }
+
+    /** Privacy whitelist for public list/detail payloads. */
+    public function publicPayload(): array
+    {
+        return Arr::only($this->toArray(), self::PUBLIC_FIELDS);
     }
 }

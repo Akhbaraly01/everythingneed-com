@@ -36,7 +36,7 @@ class NeedsHubVisibilityTest extends TestCase
             'request_number' => 'NR-'.uniqid(),
             'title' => 'Need '.uniqid(),
             'description' => 'Request created for visibility coverage.',
-            'status' => 'pending',
+            'status' => NeedRequest::STATUS_PUBLISHED,
             'visibility' => $visibility,
             'invited_provider_ids' => $invitedProviderIds,
             'state' => 'Lagos',

@@ -124,7 +124,7 @@ Route::post('/appointments/{id}/video-room', [AppointmentController::class, 'vid
         Route::get('/health/aid/mine', [\Modules\Healthcare\Http\Controllers\AidController::class, 'myRequests'])->middleware('auth:sanctum');
         Route::get('/health/aid/donations', [\Modules\Healthcare\Http\Controllers\AidController::class, 'myDonations'])->middleware('auth:sanctum');
         Route::post('/health/aid', [\Modules\Healthcare\Http\Controllers\AidController::class, 'store'])->middleware('auth:sanctum');
-        Route::post('/health/aid/{id}/donate', [\Modules\Healthcare\Http\Controllers\AidController::class, 'donate'])->middleware('auth:sanctum')->where('id', '[0-9a-f-]{36}');
+        Route::post('/health/aid/{id}/donate', [\Modules\Healthcare\Http\Controllers\AidController::class, 'donate'])->middleware(['auth:sanctum', 'throttle:10,1'])->where('id', '[0-9a-f-]{36}');
 
         // H-D: "Others" custom service requests (authed). "mine" must
         // precede any /{id} route on the same prefix.

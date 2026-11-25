@@ -177,7 +177,7 @@ export default function Consultations() {
 
     const loadCenters = useCallback(() => {
         setCentersLoading(true);
-        api.get<{ data: Center[]; meta: Record<string, unknown> }>('/api/health/centers')
+        api.get<{ data: Center[]; meta: Record<string, unknown> }>('/api/health/centers?per_page=100')
             .then((res) => setCenters(res.data))
             .catch((e) => {
                 setPageError(errorMessage(e, 'Could not load healthcare centers.'));

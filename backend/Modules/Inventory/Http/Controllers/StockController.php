@@ -209,10 +209,19 @@ class StockController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $stock = StockLevel::firstOrCreate(
-            ['product_id' => $request->product_id],
-            ['quantity' => 0, 'reserved_quantity' => 0, 'reorder_point' => 0]
-        );
+        // A 'out' movement must never drive stock below zero, and a missing
+        // stock row is not a licence to create a negative one.
+        if ($request->type === 'out') {
+            $stock = StockLevel::where('product_id', $request->product_id)->first();
+            if (! $stock || (int) $stock->quantity < (int) $request->quantity) {
+                return response()->json(['message' => 'Insufficient stock'], 422);
+            }
+        } else {
+            $stock = StockLevel::firstOrCreate(
+                ['product_id' => $request->product_id],
+                ['quantity' => 0, 'reserved_quantity' => 0, 'reorder_point' => 0]
+            );
+        }
 
         match ($request->type) {
             'in' => $stock->increment('quantity', $request->quantity),

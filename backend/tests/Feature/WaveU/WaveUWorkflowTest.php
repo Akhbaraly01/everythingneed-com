@@ -67,6 +67,11 @@ class WaveUWorkflowTest extends TestCase
             'appointment_date' => now()->addDays(2)->toDateString(),
         ])->assertStatus(201)->json('data.id');
 
+        // A consultation cannot be started until payment is confirmed.
+        $this->postJson("/api/appointments/{$ticketId}/pay", ['method' => 'card'])
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'paid');
+
         $this->actingAs($doctorUser, 'sanctum');
         $this->postJson('/api/appointments/' . $ticketId . '/start')->assertOk();
         $this->postJson('/api/appointments/' . $ticketId . '/complete', [

@@ -8,6 +8,7 @@ class Doctor extends Model
 {
     protected $fillable = [
         'user_id',
+        'center_id',
         'full_name',
         'specialization',
         'profession',

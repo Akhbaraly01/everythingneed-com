@@ -18,6 +18,20 @@ export class ApiError extends Error {
     }
 }
 
+/** A stalled request, distinct from a server error: safe to retry as-is. */
+export class ApiTimeoutError extends ApiError {
+    constructor(message = 'Request timed out. Please try again.') {
+        super(message, 0);
+    }
+}
+
+export interface ApiRequestOptions {
+    /** External cancellation (e.g. component unmount). */
+    signal?: AbortSignal;
+    /** Abort a request that has not settled within this many milliseconds. */
+    timeoutMs?: number;
+}
+
 /**
  * Extract a human-readable message from any thrown value.
  * All client errors surface as ApiError - never read axios-style
@@ -40,7 +54,12 @@ export function rows<T>(payload: { data?: T[] | { data?: T[] } | null }): T[] {
     return [];
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request<T>(
+    method: string,
+    url: string,
+    body?: unknown,
+    options: ApiRequestOptions = {},
+): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
@@ -52,35 +71,69 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
         headers['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN');
     }
 
-    const response = await fetch(url, {
-        method,
-        headers,
-        credentials: 'same-origin',
-        body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
-    });
+    // One controller owns the fetch: an external signal (unmount) and the
+    // deadline both abort it, but only the deadline produces a retryable
+    // ApiTimeoutError. External cancellation stays a plain AbortError so
+    // callers can ignore it instead of showing a false failure to the user.
+    const controller = new AbortController();
+    const external = options.signal;
+    const relayAbort = () => controller.abort();
 
-    const payload = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        throw new ApiError(
-            payload?.message ?? payload?.error ?? `Request failed (${response.status})`,
-            response.status,
-            payload?.errors,
-        );
+    if (external) {
+        if (external.aborted) controller.abort();
+        else external.addEventListener('abort', relayAbort, { once: true });
     }
 
-    return payload as T;
+    const timeoutMs = options.timeoutMs ?? 0;
+    let timedOut = false;
+    const timer = timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, timeoutMs)
+        : null;
+
+    try {
+        const response = await fetch(url, {
+            method,
+            headers,
+            credentials: 'same-origin',
+            body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
+            signal: controller.signal,
+        });
+
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            throw new ApiError(
+                payload?.message ?? payload?.error ?? `Request failed (${response.status})`,
+                response.status,
+                payload?.errors,
+            );
+        }
+
+        return payload as T;
+    } catch (error) {
+        if (timedOut) throw new ApiTimeoutError();
+        throw error;
+    } finally {
+        if (timer !== null) clearTimeout(timer);
+        external?.removeEventListener('abort', relayAbort);
+    }
 }
 
 export const api = {
-    get: <T>(url: string, opts?: { params?: Record<string, string | number | boolean> }) => {
+    get: <T>(
+        url: string,
+        opts?: { params?: Record<string, string | number | boolean> } & ApiRequestOptions,
+    ) => {
         if (opts?.params) {
             const qs = new URLSearchParams(
                 Object.entries(opts.params).map(([k, v]) => [k, String(v)]),
             ).toString();
             url += (url.includes('?') ? '&' : '?') + qs;
         }
-        return request<T>('GET', url);
+        return request<T>('GET', url, undefined, opts);
     },
     post: <T>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
     put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),

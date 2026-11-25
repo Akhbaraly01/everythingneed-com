@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use Modules\Jobs\Entities\JobPost;
 use Modules\Jobs\Entities\JobApplication;
 use Core\Exceptions\NotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class JobController extends Controller
 {
@@ -155,6 +157,11 @@ class JobController extends Controller
 
     public function apply(Request $request, string $jobId): JsonResponse
     {
+        $validated = $request->validate([
+            'cover_letter' => 'nullable|string|max:10000',
+            'resume_url' => 'nullable|string|max:2048',
+        ]);
+
         $job = JobPost::find($jobId);
 
         if (!$job || !$job->is_active) {
@@ -177,13 +184,26 @@ class JobController extends Controller
             return response()->json(['message' => 'You have already applied to this job'], 409);
         }
 
-        $application = JobApplication::create([
-            'job_post_id' => $jobId,
-            'user_id' => $request->user()->id,
-            'cover_letter' => $request->get('cover_letter'),
-            'resume_url' => $request->get('resume_url'),
-            'status' => 'pending',
-        ]);
+        // The check above is only a fast path: two concurrent requests can
+        // both pass it. The partial unique index is the real guard, so a
+        // duplicate-key failure is translated into the same 409 response.
+        try {
+            $application = DB::transaction(fn () => JobApplication::create([
+                'job_post_id' => $jobId,
+                'user_id' => $request->user()->id,
+                'cover_letter' => $validated['cover_letter'] ?? null,
+                'resume_url' => $validated['resume_url'] ?? null,
+                'status' => 'pending',
+            ]));
+        } catch (QueryException $e) {
+            if ((string) ($e->errorInfo[0] ?? '') === '23505'
+                && JobApplication::where('job_post_id', $jobId)
+                    ->where('user_id', $request->user()->id)
+                    ->exists()) {
+                return response()->json(['message' => 'You have already applied to this job'], 409);
+            }
+            throw $e;
+        }
 
         return response()->json([
             'message' => 'Application submitted successfully',

@@ -41,8 +41,18 @@ composer install --no-dev --optimize-autoloader
 npm ci
 npm run build
 php artisan i18n:export          # locale bundles -> public/i18n (served as static JSON)
-php artisan storage:link
+php artisan storage:link         # REQUIRED: creates public/storage -> storage/app/public
+php artisan app:ensure-storage-link  # idempotent guard; verify/heal the link (fails loudly if it cannot)
 ```
+
+`public/storage` is gitignored, so a clean checkout has **no** link. Without
+it every `/storage/...` URL 404s and the SPA silently falls back to placeholder
+art. `php artisan storage:link` is mandatory on every fresh deploy. The
+`app:ensure-storage-link` guard performs the same check without invoking artisan
+from application code; it also runs automatically during console (non-testing)
+boots, including `db:seed`, and throws a `RuntimeException` when the link cannot
+be created (e.g. missing filesystem permissions). Never try to fix this from an
+HTTP request.
 
 `public/i18n` holds content-hash versioned JSON per locale/namespace plus
 `manifest.json`; it is a deploy artifact (gitignored) and must be regenerated
@@ -54,6 +64,25 @@ whenever `lang/**` changes.
 php artisan migrate --force
 php artisan db:seed --class=ProductionSeeder   # PermissionSeeder + FeatureFlagSeeder + LanguageSeeder
 ```
+
+Local / staging demo seed (creates the photo-backed demo catalogue):
+
+```bash
+php artisan app:ensure-storage-link   # no-op when the link already exists
+php artisan app:seed-assets           # sync storage/app/public/seed/** -> database/seeders/assets/**
+php artisan db:seed                   # DatabaseSeeder; image seeders run inside it
+php artisan app:ensure-storage-link   # re-check after seeding
+```
+
+`app:seed-assets` is idempotent: it copies missing images from the public disk
+into `database/seeders/assets/**` (add `--force` to overwrite). The seeders
+read real photos from that folder, so it must be populated before `db:seed` on
+a checkout where assets are incomplete; otherwise the image seeders generate
+placeholder art instead. Both image seeders now throw in non-testing
+environments when PHP's GD extension is missing (they used to return silently,
+leaving dead `via.placeholder.com` URLs in the database). In `testing` they
+degrade gracefully, and the guard behaviour is covered by
+`tests/Feature/Seed/*`.
 
 **Never** run in production:
 

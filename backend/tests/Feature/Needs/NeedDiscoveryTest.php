@@ -48,6 +48,7 @@ class NeedDiscoveryTest extends TestCase
             'request_number' => 'NR-' . strtoupper(uniqid()),
             'title' => "Public {$token} job", 'description' => 'Open to all.',
             'status' => NeedRequest::STATUS_PUBLISHED,
+            'visibility' => NeedRequest::VISIBILITY_PUBLIC,
         ]);
 
         $res = $this->getJson("/api/search?q={$token}&type=needs")->assertOk();
@@ -91,6 +92,7 @@ class NeedDiscoveryTest extends TestCase
             'request_number' => 'NR-' . strtoupper(uniqid()),
             'title' => 'Cheap clean', 'description' => 'D',
             'status' => NeedRequest::STATUS_PUBLISHED,
+            'visibility' => NeedRequest::VISIBILITY_PUBLIC,
             'budget_min' => 20, 'budget_max' => 40, 'state' => 'Lagos',
         ]);
         $pricey = NeedRequest::create([
@@ -98,6 +100,7 @@ class NeedDiscoveryTest extends TestCase
             'request_number' => 'NR-' . strtoupper(uniqid()),
             'title' => 'Pricey clean', 'description' => 'D',
             'status' => NeedRequest::STATUS_PUBLISHED,
+            'visibility' => NeedRequest::VISIBILITY_PUBLIC,
             'budget_min' => 200, 'budget_max' => 400, 'state' => 'Abuja',
         ]);
 

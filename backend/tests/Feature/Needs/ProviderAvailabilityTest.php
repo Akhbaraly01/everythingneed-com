@@ -76,9 +76,7 @@ class ProviderAvailabilityTest extends TestCase
 
         // The N-26 push follows the same gate: only the active provider
         // learns about the publish.
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/need-requests/{$request->id}/publish")
-            ->assertOk();
+        $this->publishNeedRequest($request->id);
 
         $pinged = DB::table('notifications')
             ->where('type', 'need_match')
@@ -141,6 +139,7 @@ class ProviderAvailabilityTest extends TestCase
         $category = $this->category();
         $owner = $this->actingAsUser();
         $request = $this->pendingRequest($owner, $category);
+        $this->publishNeedRequest($request->id);
 
         $provider = $this->actingAsUser();
         $this->approvedProfile($provider, $category);

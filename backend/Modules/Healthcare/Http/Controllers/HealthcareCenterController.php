@@ -26,11 +26,25 @@ class HealthcareCenterController extends Controller
             ->orderBy('city')
             ->orderBy('name');
 
-        if ($city = $request->get('city')) {
-            $query->where('city', 'ilike', "%{$city}%");
+        $validated = $request->validate([
+            'city' => 'nullable|string|max:120',
+            'q' => 'nullable|string|max:120',
+            'per_page' => 'nullable|integer|min:1|max:100',
+        ]);
+
+        if (! empty($validated['city'])) {
+            $query->whereRaw('LOWER(city) LIKE ?', ['%' . mb_strtolower($validated['city']) . '%']);
+        }
+        if (! empty($validated['q'])) {
+            $term = '%' . mb_strtolower($validated['q']) . '%';
+            $query->where(function ($inner) use ($term) {
+                $inner->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(address) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(city) LIKE ?', [$term]);
+            });
         }
 
-        $centers = $query->paginate($request->get('per_page', 15));
+        $centers = $query->paginate((int) ($validated['per_page'] ?? 15));
 
         return response()->json([
             'data' => collect($centers->items())->map(fn ($c) => [
@@ -42,7 +56,10 @@ class HealthcareCenterController extends Controller
                 'phone' => $c->phone,
                 'description' => $c->description,
                 'is_active' => $c->is_active,
-                'doctor_count' => $c->doctors()->where('is_available', true)->count(),
+                'doctor_count' => $c->doctors()
+                    ->where('is_available', true)
+                    ->where('consultation_fee', '>', 0)
+                    ->count(),
             ]),
             'meta' => [
                 'current_page' => $centers->currentPage(),

@@ -31,6 +31,7 @@ class BookAppointmentRequest extends FormRequest
     {
         return [
             'doctor_id' => 'nullable|uuid|exists:doctors,id',
+            'center_id' => 'nullable|uuid|exists:healthcare_centers,id',
             'symptoms' => 'required|string|max:2000',
             'description' => 'nullable|string|max:2000',
             'consultation_type' => 'nullable|string|in:in_person,virtual,home_visit,virtual_at_center,self_service',

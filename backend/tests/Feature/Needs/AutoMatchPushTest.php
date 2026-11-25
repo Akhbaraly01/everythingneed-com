@@ -75,10 +75,10 @@ class AutoMatchPushTest extends TestCase
         $this->approvedProfile($providerB, $category);
         $request = $this->pendingRequest($owner, $category);
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/need-requests/{$request->id}/publish")
-            ->assertOk()
-            ->assertJsonPath('data.status', NeedRequest::STATUS_PUBLISHED);
+        // Publishing is a moderator decision; the helper restores the owner
+        // as the current user afterwards.
+        $this->publishNeedRequest($request->id);
+        $this->assertEquals(NeedRequest::STATUS_PUBLISHED, $request->fresh()->status);
 
         $pinged = $this->notified($request->id);
         sort($pinged);
@@ -100,19 +100,21 @@ class AutoMatchPushTest extends TestCase
     {
         $category = $this->category();
         $owner = $this->actingAsUser();
-        $invitee = $this->actingAsUser(); // no provider profile at all
+        // A moderator publishes the submitted request, which opens it to the
+        // ranked public pool. The invitee is the only eligible match in that
+        // pool; the stranger has no approved provider profile.
+        $invitee = $this->actingAsUser();
+        $this->approvedProfile($invitee, $category);
         $stranger = $this->actingAsUser();
-        $this->approvedProfile($stranger, $category);
         $request = $this->pendingRequest($owner, $category, [
             'visibility' => NeedRequest::VISIBILITY_INVITE_ONLY,
             'invited_provider_ids' => [(string) $invitee->id],
         ]);
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/need-requests/{$request->id}/publish")
-            ->assertOk();
+        $this->publishNeedRequest($request->id);
 
         $this->assertSame([(string) $invitee->id], $this->notified($request->id));
+        $this->assertNotContains((string) $stranger->id, $this->notified($request->id));
     }
 
     public function test_widening_to_public_pings_new_pool_without_repinging_invitees(): void
@@ -120,20 +122,23 @@ class AutoMatchPushTest extends TestCase
         $category = $this->category();
         $owner = $this->actingAsUser();
         $invitee = $this->actingAsUser();
+        $this->approvedProfile($invitee, $category);
         $stranger = $this->actingAsUser();
-        $this->approvedProfile($stranger, $category);
         $request = $this->pendingRequest($owner, $category, [
             'visibility' => NeedRequest::VISIBILITY_INVITE_ONLY,
             'invited_provider_ids' => [(string) $invitee->id],
         ]);
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/need-requests/{$request->id}/publish")
-            ->assertOk();
+        // The moderator's publish opens the request; only the invitee is in
+        // the eligible pool at that moment.
+        $this->publishNeedRequest($request->id);
         $this->assertSame([(string) $invitee->id], $this->notified($request->id));
 
-        // Owner opens it up while still collecting offers: the wider pool
-        // learns about it, the invitee is not double-pinged.
+        // A second provider joins the pool while the request is still open.
+        $this->approvedProfile($stranger, $category);
+
+        // Owner re-broadcasts to the wider pool while still collecting offers:
+        // the new provider learns about it, the invitee is not double-pinged.
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/need-requests/{$request->id}/visibility", [
                 'visibility' => NeedRequest::VISIBILITY_PUBLIC,
@@ -161,10 +166,8 @@ class AutoMatchPushTest extends TestCase
         $owner = $this->actingAsUser();
         $request = $this->pendingRequest($owner, $category);
 
-        $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/need-requests/{$request->id}/publish")
-            ->assertOk()
-            ->assertJsonPath('data.status', NeedRequest::STATUS_PUBLISHED);
+        $this->publishNeedRequest($request->id);
+        $this->assertEquals(NeedRequest::STATUS_PUBLISHED, $request->fresh()->status);
 
         $this->assertSame(0, DB::table('notifications')
             ->where('related_id', $request->id)

@@ -138,46 +138,68 @@ class GeoSeeder extends Seeder
 
     private function linkStatelessCitiesToStates(): void
     {
-        GeoCountry::query()
-            ->whereNotNull('latitude')
-            ->get()
-            ->each(function (GeoCountry $country) {
-                $states = $country->states()->whereNotNull('latitude')->get();
-                if ($states->isEmpty()) {
-                    return;
-                }
-                $byState = [];
-                GeoCity::query()
-                    ->where('country_id', $country->id)
-                    ->whereNull('state_id')
-                    ->whereNotNull('latitude')
-                    ->get()
-                    ->each(function (GeoCity $city) use ($states, &$byState) {
+        // Raw rows + chunking keep this O(cities × states) computation from
+        // hydrating hundreds of thousands of Eloquent models during seeding.
+        $countries = DB::table('geo_countries as c')
+            ->join('geo_cities as ci', 'ci.country_id', '=', 'c.id')
+            ->whereNull('ci.state_id')
+            ->whereNotNull('c.latitude')
+            ->select('c.id', 'c.code')
+            ->distinct()
+            ->get();
+
+        foreach ($countries as $country) {
+            $states = DB::table('geo_states')
+                ->where('country_id', $country->id)
+                ->whereNotNull('latitude')
+                ->select('id', 'latitude', 'longitude')
+                ->get();
+            if ($states->isEmpty()) {
+                continue;
+            }
+
+            $prepared = $states->map(fn ($s) => [
+                'id' => $s->id,
+                'lat' => (float) $s->latitude,
+                'lng' => (float) $s->longitude,
+            ])->all();
+
+            $byState = [];
+            DB::table('geo_cities')
+                ->where('country_id', $country->id)
+                ->whereNull('state_id')
+                ->whereNotNull('latitude')
+                ->select('id', 'latitude', 'longitude')
+                ->orderBy('id')
+                ->chunkById(2000, function ($cities) use ($prepared, &$byState) {
+                    foreach ($cities as $city) {
                         $best = null;
                         $bestD = 1e18;
-                        foreach ($states as $state) {
+                        foreach ($prepared as $state) {
                             $d = $this->haversine(
                                 (float) $city->latitude,
                                 (float) $city->longitude,
-                                (float) $state->latitude,
-                                (float) $state->longitude,
+                                $state['lat'],
+                                $state['lng'],
                             );
                             if ($d < $bestD) {
                                 $bestD = $d;
-                                $best = $state;
+                                $best = $state['id'];
                             }
                         }
-                        if ($best) {
-                            $byState[$best->id][] = $city->id;
+                        if ($best !== null) {
+                            $byState[$best][] = $city->id;
                         }
-                    });
-                foreach ($byState as $stateId => $ids) {
-                    foreach (array_chunk($ids, 500) as $chunk) {
-                        DB::table('geo_cities')->whereIn('id', $chunk)->update(['state_id' => $stateId]);
                     }
+                });
+
+            foreach ($byState as $stateId => $ids) {
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    DB::table('geo_cities')->whereIn('id', $chunk)->update(['state_id' => $stateId]);
                 }
-                $this->out(sprintf('[%s] linked %d cities to %d states', $country->code, array_sum(array_map('count', $byState)), count($byState)));
-            });
+            }
+            $this->out(sprintf('[%s] linked %d cities to %d states', $country->code, array_sum(array_map('count', $byState)), count($byState)));
+        }
     }
 
     private function haversine(float $lat1, float $lng1, float $lat2, float $lng2): float
