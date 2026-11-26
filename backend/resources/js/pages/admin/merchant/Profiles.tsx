@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import ConsoleLayout from '@/layouts/ConsoleLayout';
 import { api, errorMessage } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Building2, Package, ShieldCheck, User, RefreshCw } from 'lucide-react';
@@ -25,6 +26,7 @@ interface ProfileRow {
 }
 
 export default function AdminMerchantProfiles() {
+    const ask = useConfirm();
     const [profiles, setProfiles] = useState<ProfileRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
@@ -40,8 +42,14 @@ export default function AdminMerchantProfiles() {
     }, []);
 
     const act = async (profile: ProfileRow, action: 'verify' | 'suspend') => {
-        if (action === 'suspend' && !window.confirm(`Suspend ${profile.business_name}? Wholesale access will be blocked.`)) {
-            return;
+        if (action === 'suspend') {
+            const confirmed = await ask({
+                title: `Suspend ${profile.business_name}?`,
+                description: 'Wholesale access will be blocked.',
+                confirmLabel: 'Suspend',
+                danger: true,
+            });
+            if (!confirmed) return;
         }
         setBusy(profile.id);
         try {

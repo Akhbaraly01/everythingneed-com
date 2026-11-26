@@ -64,7 +64,7 @@ class EngagementController extends Controller
                     'subtitle' => $product->vendor->store_name ?? null,
                     'image_url' => $product->image_url,
                     'price' => $product->price !== null ? (float) $product->price : null,
-                    'link' => "/products/{$product->id}",
+                    'link' => '/products/' . ($product->slug ?: $product->id),
                 ];
             }
 

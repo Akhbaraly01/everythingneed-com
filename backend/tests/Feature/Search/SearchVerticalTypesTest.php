@@ -91,6 +91,7 @@ class SearchVerticalTypesTest extends TestCase
             'title' => 'Fix leaking tap SinkSearch',
             'description' => 'Fixture request',
             'status' => NeedRequest::STATUS_PUBLISHED,
+            'visibility' => 'public',
         ]);
 
         \DB::table('products')->insert([

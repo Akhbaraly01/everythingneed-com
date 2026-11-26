@@ -78,7 +78,8 @@ Route::get('geo/cities/{state}/search', [GeoController::class, 'citiesSearch']);
 Route::get('geo/search-states/{country}', [GeoController::class, 'searchStates']);
 Route::get('geo/search-cities/{country}', [GeoController::class, 'searchCities']);
 Route::get('geo/gate', [GeoController::class, 'gate']);
-Route::post('geo/real', [GeoController::class, 'real']);
+Route::post('geo/real', [GeoController::class, 'real'])
+    ->middleware('throttle:30,1');
 
 // Public CMS banners (homepage slider) — published, active and within schedule.
 // Phase 16 (G4/G6): every merchandising field is returned so the React slider

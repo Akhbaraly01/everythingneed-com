@@ -65,7 +65,7 @@ class DriverEarningsTest extends TestCase
         $me = $this->createUser();
         $driverId = $this->registerDriver($me);
 
-        $this->seedRide($driverId, 25.0, 'completed', now()->subHour()->toDateTimeString());
+        $this->seedRide($driverId, 25.0, 'completed', now()->toDateTimeString());
         $this->seedRide($driverId, 40.0, 'completed', now()->subDays(2)->toDateTimeString());
         // Not counted: cancelled with a leftover fare, and someone else's ride.
         $this->seedRide($driverId, 999.0, 'cancelled', now()->subHour()->toDateTimeString());

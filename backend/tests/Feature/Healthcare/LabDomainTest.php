@@ -3,6 +3,7 @@
 namespace Tests\Feature\Healthcare;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Healthcare\Entities\LabBooking;
 use Modules\Healthcare\Entities\LabTest;
@@ -134,6 +135,21 @@ class LabDomainTest extends TestCase
             'price' => 35,
             'status' => LabBooking::STATUS_PENDING,
         ]);
+
+        DB::table('kyc_verifications')->insert([
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'status' => 'approved',
+            'document_type' => 'passport',
+            'document_number' => 'LAB-TEST-KYC',
+            'verified_at' => now(),
+            'submitted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(\Core\Services\Contracts\WalletServiceInterface::class)
+            ->topUp($user->id, 35.0, 'LAB-TEST-TOPUP');
 
         $this->actingAs($user, 'sanctum')
             ->postJson("/api/health/labs/bookings/{$booking->id}/pay", ['method' => 'wallet'])

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Products\Entities\Product;
 
 class DemoDataSeeder extends Seeder
 {
@@ -100,23 +101,73 @@ class DemoDataSeeder extends Seeder
         ];
 
         foreach ($products as [$name, $description, $category, $price, $stock]) {
-            DB::table('products')->insert([
-                'id' => Str::uuid(),
-                'vendor_id' => $vendor->id,
-                'name' => $name,
-                'description' => $description,
-                'category' => $category,
-                'price' => $price,
-                'stock_quantity' => $stock,
-                'is_active' => true,
-                // Demo rows are the established published catalogue: set the
-                // publication fields the public catalogue filters on.
-                'publication_state' => 'published',
-                'approved_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            $existing = Product::where('name', $name)
+                ->where('category', $category)
+                ->orderBy('created_at')
+                ->get();
+
+            if ($existing->isEmpty()) {
+                // Creating through the model fires HasSlug, so the canonical
+                // /products/{slug} URL always resolves. The old raw DB::table()
+                // insert bypassed that event and produced empty slugs whose
+                // legacy-id URLs redirect-looped back to the home page.
+                Product::create([
+                    'vendor_id' => $vendor->id,
+                    'name' => $name,
+                    'description' => $description,
+                    'category' => $category,
+                    'price' => $price,
+                    'stock_quantity' => $stock,
+                    'is_active' => true,
+                    // Demo rows are the established published catalogue: set
+                    // the publication fields the public catalogue filters on.
+                    'publication_state' => 'published',
+                    'approved_at' => $now,
+                ]);
+                continue;
+            }
+
+            // Repair legacy rows created by the old insert path: backfill the
+            // canonical slug, then drop only unreferenced duplicates from the
+            // repeated seeder run so the catalogue shows one row per product.
+            $canonical = $existing->first();
+            if (blank($canonical->slug)) {
+                $canonical->slug = '';
+                $canonical->save();
+            }
+
+            foreach ($existing->skip(1) as $duplicate) {
+                if ($this->productIsUnreferenced((string) $duplicate->id)) {
+                    $duplicate->delete();
+                }
+            }
         }
+    }
+
+    /**
+     * A seeded duplicate is only safe to remove when no order, cart, review
+     * or engagement row points at it.
+     */
+    private function productIsUnreferenced(string $productId): bool
+    {
+        $tables = [
+            'order_items', 'coupons', 'merchant_catalog_prices', 'merchant_cart_items',
+            'merchant_order_items', 'merchant_quote_items', 'merchant_item_matches',
+            'merchant_saved_list_items', 'cart_items', 'wishlists',
+            'product_comparisons', 'product_reviews', 'recently_viewed',
+        ];
+
+        foreach ($tables as $table) {
+            if (! DB::getSchemaBuilder()->hasTable($table)
+                || ! DB::getSchemaBuilder()->hasColumn($table, 'product_id')) {
+                continue;
+            }
+            if (DB::table($table)->where('product_id', $productId)->exists()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function seedNeedItems(): void

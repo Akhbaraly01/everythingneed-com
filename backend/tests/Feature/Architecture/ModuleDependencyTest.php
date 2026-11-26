@@ -26,6 +26,9 @@ class ModuleDependencyTest extends TestCase
     private const ALLOWLIST = [
         'Modules/Admin/Http/Controllers/AdminBrandController.php' => ['Modules\Products\Entities'],
         'Modules/Admin/Http/Controllers/AdminCostGuideController.php' => ['Modules\Needs\Entities'],
+        // G9 flash-sale scheduling: the moderation console validates and
+        // mutates the deal listing it promotes, so it reads NeedItem.
+        'Modules/Admin/Http/Controllers/AdminFlashSaleController.php' => ['Modules\Needs\Entities'],
         // N-21 arbitration: the moderation console arbitrates an escrowed
         // needs milestone, so it reads the milestone, the dispute and the
         // payment rows it moves money against.
@@ -52,6 +55,15 @@ class ModuleDependencyTest extends TestCase
         'Modules/Inventory/Http/Controllers/StockController.php' => ['Modules\Products\Entities', 'Modules\Vendors\Entities'],
         'Modules/Learn/Actions/IssueCertificate.php' => ['Modules\Users\Entities'],
         'Modules/Learn/Http/Controllers/LessonProgressController.php' => ['Modules\Users\Entities'],
+        // Merchant workspace: wholesale carts/quotes/orders orchestrate the
+        // catalogue, inventory and payment rows they transact against. The
+        // merchant services are the orchestration layer for those domains.
+        'Modules/Merchant/Http/Controllers/MerchantCartController.php' => ['Modules\Products\Entities'],
+        'Modules/Merchant/Services/MerchantCatalogService.php' => ['Modules\Products\Entities', 'Modules\Products\Services'],
+        'Modules/Merchant/Services/MerchantOrderService.php' => ['Modules\Inventory\Entities', 'Modules\Payments\Entities', 'Modules\Products\Entities'],
+        'Modules/Merchant/Services/MerchantPricingService.php' => ['Modules\Products\Entities'],
+        'Modules/Merchant/Services/MerchantProcurementService.php' => ['Modules\Products\Entities'],
+        'Modules/Merchant/Services/MerchantQuoteService.php' => ['Modules\Products\Entities'],
         'Modules/Messaging/Http/Controllers/ChatController.php' => ['Modules\Needs\Entities'],
         'Modules/Needs/Http/Controllers/NeedController.php' => ['Modules\Products\Entities', 'Modules\Vendors\Entities'],
         // N-20/N-25: the escrow + timesheet controller reads the payment
@@ -62,7 +74,7 @@ class ModuleDependencyTest extends TestCase
         'Modules/Orders/Actions/PlaceOrder.php' => ['Modules\Pharmacy\Entities'],
         'Modules/Orders/Actions/PlaceProductOrder.php' => ['Modules\Checkout\Entities', 'Modules\Inventory\Entities', 'Modules\Products\Entities'],
         'Modules/Orders/Http/Controllers/DisputeController.php' => ['Modules\Needs\Entities'],
-        'Modules/Orders/Http/Controllers/ProductOrderController.php' => ['Modules\Payments\Actions', 'Modules\Payments\Entities', 'Modules\Products\Entities', 'Modules\Vendors\Entities'],
+        'Modules/Orders/Http/Controllers/ProductOrderController.php' => ['Modules\Checkout\Entities', 'Modules\Payments\Actions', 'Modules\Payments\Entities', 'Modules\Products\Entities', 'Modules\Vendors\Entities'],
         'Modules/Orders/Http/Controllers/ReturnRequestController.php' => ['Modules\Payments\Actions', 'Modules\Payments\Entities'],
         'Modules/Payments/Actions/ChargePayment.php' => ['Modules\Orders\Entities'],
         'Modules/Payments/Actions/RefundPayment.php' => ['Modules\Orders\Entities', 'Modules\Products\Entities'],

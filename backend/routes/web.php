@@ -1606,10 +1606,10 @@ Route::middleware('permission:delivery.deliveries.view')->prefix('admin')->group
 Route::middleware('permission:healthcare.overview.view')->prefix('admin')->group(function () {
     Route::get('/healthcare', function () {
         return inertia('admin/Healthcare');
-    })->name('admin.healthcare');
+    })->name('admin.healthcare.index');
 });
 
-Route::middleware('permission:messaging.tickets.view')->prefix('admin')->group(function () {
+Route::middleware('permission:support.tickets.view')->prefix('admin')->group(function () {
     Route::get('/tickets', function () {
         return inertia('admin/Support');
     })->name('admin.tickets');
@@ -1621,21 +1621,21 @@ Route::middleware('permission:payments.payments.view')->prefix('admin')->group(f
     })->name('admin.billing');
 });
 
-Route::middleware('permission:settings.system.view')->prefix('admin')->group(function () {
+Route::middleware('permission:settings.overview.view')->prefix('admin')->group(function () {
     Route::get('/system-settings', function () {
         return inertia('admin/System');
     })->name('admin.system-settings');
 });
 
-Route::middleware('permission:cms.guides.view')->prefix('admin')->group(function () {
+Route::middleware('permission:needs.overview.view')->prefix('admin')->group(function () {
     Route::get('/guides', function () {
-        return inertia('admin/Guides');
+        return inertia('admin/Needs', ['initialTab' => 'guides']);
     })->name('admin.guides');
 });
 
-Route::middleware('permission:disputes.reviews.view')->prefix('admin')->group(function () {
+Route::middleware('permission:orders.orders.view')->prefix('admin')->group(function () {
     Route::get('/disputes', function () {
-        return inertia('admin/Disputes');
+        return inertia('admin/Returns', ['initialTab' => 'disputes']);
     })->name('admin.disputes');
 });
 

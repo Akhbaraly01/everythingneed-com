@@ -36,7 +36,10 @@ class SecurityHeadersTest extends TestCase
         $permissions = $response->headers->get('Permissions-Policy');
         $this->assertStringContainsString('camera=(self "https://meet.jit.si")', $permissions);
         $this->assertStringContainsString('microphone=(self "https://meet.jit.si")', $permissions);
-        $this->assertStringContainsString('geolocation=()', $permissions);
+        // Storefront and checkout use the browser Geolocation API to resolve
+        // delivery/pickup coordinates, so the app itself may ask; no third
+        // party is allowed to.
+        $this->assertStringContainsString('geolocation=(self)', $permissions);
     }
 
     public function test_api_response_carries_security_headers(): void

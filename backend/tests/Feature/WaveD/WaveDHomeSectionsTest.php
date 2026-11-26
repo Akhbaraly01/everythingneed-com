@@ -171,6 +171,7 @@ class WaveDHomeSectionsTest extends TestCase
             'description' => 'Camera, lenses and bag in great condition.',
             'price' => 320,
             'is_available' => true,
+            'status' => NeedItem::STATUS_PUBLISHED,
         ]);
         NeedItem::create([
             'category_id' => $needCategory->id,

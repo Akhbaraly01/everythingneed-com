@@ -147,13 +147,13 @@ const btn = 'rounded border px-2 py-1 text-xs hover:bg-gray-50 dark:border-gray-
 const btnDanger = 'rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300';
 const input = 'rounded border px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white';
 
-export default function AdminNeeds() {
+export default function AdminNeeds({ initialTab = 'overview' }: { initialTab?: Tab }) {
     const { auth } = usePage().props as unknown as { auth: { roles?: string[] } };
     const roles = auth?.roles ?? [];
     const isPrivileged = roles.some((r) => ['super_admin', 'administrator', 'needs_admin', 'platform_ops'].includes(r));
     const ask = useConfirm();
 
-    const [tab, setTab] = useState<Tab>('overview');
+    const [tab, setTab] = useState<Tab>(initialTab);
     const [loading, setLoading] = useState(false);
     const [statusFilter, setStatusFilter] = useState('all');
     const [overview, setOverview] = useState<{

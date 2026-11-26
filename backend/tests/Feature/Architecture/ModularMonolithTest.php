@@ -40,7 +40,10 @@ class ModularMonolithTest extends TestCase
         // — they stay here until a Core identity contract replaces them.
         'Needs'            => ['need_categories', 'need_items', 'need_requests', 'need_offers', 'need_saved_items', 'need_provider_profiles', 'need_cost_guides', 'task_applications', 'task_posts', 'users', 'kyc_verifications', 'user_roles'],
         'Orders'           => ['vendor_orders'],
-        'Products'         => ['rejected_products'],
+        // The Products module owns the catalogue it serves: product rows and
+        // their brand directory. Engagement/analytics/order aggregates are
+        // read through Core\Services\ProductEngagementService instead.
+        'Products'         => ['rejected_products', 'products', 'brands'],
         // P0 trust: moderation spans marketplace + expert reviews.
         'Reviews'          => ['expert_reviews'],
         // The Rides module owns the fleet and the booking tables it grew
@@ -58,6 +61,8 @@ class ModularMonolithTest extends TestCase
     private const DYNAMIC_ALLOWED = [
         'Modules/Admin/Http/Controllers/AdminCmsController.php'
             => 'uniqueSlug() takes a table name; every caller passes a cms_* table',
+        'Modules/Admin/Http/Controllers/AdminMediaReportController.php'
+            => 'missing() closure is called with the literal products and cms_banners tables only',
     ];
 
     public function test_module_code_only_touches_tables_it_owns(): void

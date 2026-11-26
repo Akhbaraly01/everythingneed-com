@@ -57,6 +57,10 @@ class AuthorizationCoverageTest extends TestCase
         // a transport booking would cost (throttled, writes nothing). It
         // lets a visitor see a price before they sign in.
         'api/transport/quote',
+        // Reverse-geocode a browser coordinate: read-only lookup against the
+        // configured geo provider (throttled 30/min, writes nothing, exposes
+        // no provider key). Used by location pickers before sign-in.
+        'api/geo/real',
         // Flight "Manage Booking" for guests who booked without an account:
         // requires BOTH a valid PNR and the booking contact email, returns a
         // generic 404 on mismatch, writes nothing, and is rate limited

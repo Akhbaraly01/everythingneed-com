@@ -2,7 +2,7 @@
 
 namespace Modules\Products\Services;
 
-use Illuminate\Support\Facades\DB;
+use Core\Services\ProductEngagementService;
 use Modules\Products\Entities\Product;
 
 /**
@@ -22,6 +22,8 @@ use Modules\Products\Entities\Product;
  */
 class TrendingService
 {
+    public function __construct(private ProductEngagementService $engagement) {}
+
     private const VIEW_WEIGHT = 1;
     private const CART_WEIGHT = 3;
     private const ORDER_WEIGHT = 5;
@@ -75,58 +77,12 @@ class TrendingService
     {
         $cutoff = now()->subDays(self::WINDOW_DAYS);
 
-        // Aggregate views from both analytics_events and recently_viewed.
-        $viewCounts = collect();
+        $metrics = $this->engagement->refreshMetrics($cutoff);
+        $viewCounts = collect($metrics['views']);
 
-        // analytics_events: product_view events
-        $analyticsViews = DB::table('analytics_events')
-            ->select('entity_id', DB::raw('COUNT(*) as cnt'))
-            ->where('event_type', 'product_view')
-            ->where('entity_type', 'product')
-            ->where('created_at', '>=', $cutoff)
-            ->groupBy('entity_id')
-            ->pluck('cnt', 'entity_id');
-
-        foreach ($analyticsViews as $id => $cnt) {
-            $viewCounts[$id] = ($viewCounts[$id] ?? 0) + (int) $cnt;
-        }
-
-        // recently_viewed: entries in the rolling window
-        $recentViews = DB::table('recently_viewed')
-            ->select('entity_id', DB::raw('COUNT(*) as cnt'))
-            ->where('entity_type', 'product')
-            ->where('viewed_at', '>=', $cutoff)
-            ->groupBy('entity_id')
-            ->pluck('cnt', 'entity_id');
-
-        foreach ($recentViews as $id => $cnt) {
-            $viewCounts[$id] = ($viewCounts[$id] ?? 0) + (int) $cnt;
-        }
-
-        // add-to-cart events × CART_WEIGHT
-        $cartCounts = DB::table('analytics_events')
-            ->select('entity_id', DB::raw('COUNT(*) as cnt'))
-            ->where('event_type', 'add_to_cart')
-            ->where('entity_type', 'product')
-            ->where('created_at', '>=', $cutoff)
-            ->groupBy('entity_id')
-            ->pluck('cnt', 'entity_id');
-
-        // completed orders × ORDER_WEIGHT
-        $orderCounts = DB::table('order_items')
-            ->select('product_id', DB::raw('SUM(quantity) as qty'))
-            ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereIn('orders.status', ['completed', 'delivered'])
-            ->where('orders.updated_at', '>=', $cutoff)
-            ->groupBy('product_id')
-            ->pluck('qty', 'product_id');
-
-        // All-time view count (denormalised).
-        $allTimeViews = DB::table('recently_viewed')
-            ->select('entity_id', DB::raw('COUNT(*) as cnt'))
-            ->where('entity_type', 'product')
-            ->groupBy('entity_id')
-            ->pluck('cnt', 'entity_id');
+        $cartCounts = collect($metrics['carts']);
+        $orderCounts = collect($metrics['orders']);
+        $allTimeViews = collect($metrics['all_time']);
 
         $updated = 0;
         $products = Product::where('is_active', true)->get(['id']);
@@ -161,63 +117,7 @@ class TrendingService
      */
     public function recordView(string $productId, ?string $userId, ?string $sessionId): void
     {
-        $now = now();
-
-        // Upsert recently_viewed: if the same product was viewed by the
-        // same user/session in the last hour, just bump viewed_at.
-        $query = DB::table('recently_viewed')
-            ->where('entity_type', 'product')
-            ->where('entity_id', $productId);
-
-        if ($userId !== null) {
-            $query->where('user_id', $userId);
-        } else {
-            $query->whereNull('user_id')->where('session_id', $sessionId);
-        }
-
-        $existing = $query->orderByDesc('viewed_at')->first();
-
-        if ($existing && $now->diffInMinutes($existing->viewed_at) < 60) {
-            $query->update(['viewed_at' => $now]);
-        } else {
-            try {
-                DB::table('recently_viewed')->insert([
-                    'id'          => \Illuminate\Support\Str::uuid(),
-                    'user_id'     => $userId,
-                    'session_id'  => $sessionId,
-                    'entity_type' => 'product',
-                    'entity_id'   => $productId,
-                    'viewed_at'   => $now,
-                ]);
-            } catch (\Throwable) {
-                // Duplicate or constraint — not critical for the request path.
-            }
-        }
-
-        // Fire analytics event for the trending aggregator.
-        try {
-            DB::table('analytics_events')->insert([
-                'id'          => \Illuminate\Support\Str::uuid(),
-                'event_type'  => 'product_view',
-                'entity_type' => 'product',
-                'entity_id'   => $productId,
-                'user_id'     => $userId,
-                'session_id'  => $sessionId,
-                'ip_address'  => request()?->ip(),
-                'user_agent'  => mb_substr(request()?->userAgent() ?? '', 0, 500),
-                'created_at'  => $now,
-            ]);
-        } catch (\Throwable) {
-            // Analytics must never break a product page load.
-        }
-
-        // Bump the denormalised counter immediately so the number
-        // moves even between scheduled refreshes.
-        try {
-            Product::where('id', $productId)->increment('view_count');
-        } catch (\Throwable) {
-            // Column may not exist in a partially-migrated state.
-        }
+        $this->engagement->recordView($productId, $userId, $sessionId);
     }
 
     /**
@@ -227,41 +127,15 @@ class TrendingService
      */
     public function recentViews(?string $userId, ?string $sessionId, int $limit = 10): array
     {
-        if ($userId === null && $sessionId === null) {
-            return [];
-        }
-
-        $query = DB::table('recently_viewed as rv')
-            ->join('products', 'products.id', '=', 'rv.entity_id')
-            ->where('rv.entity_type', 'product')
-            ->where('products.is_active', true)
-            ->whereNotNull('products.approved_at')
-            ->orderByDesc('rv.viewed_at')
-            ->limit($limit);
-
-        if ($userId !== null) {
-            $query->where('rv.user_id', $userId);
-        } else {
-            $query->whereNull('rv.user_id')->where('rv.session_id', $sessionId);
-        }
-
-        return $query->get([
-            'products.id',
-            'products.name',
-            'products.price',
-            'products.compare_price',
-            'products.image_url',
-            'products.images',
-            'products.category',
-            'rv.viewed_at',
-        ])->map(fn ($row) => [
-            'id'            => $row->id,
-            'name'          => $row->name,
-            'price'         => (float) $row->price,
-            'originalPrice' => $row->compare_price !== null ? (float) $row->compare_price : null,
-            'image'         => $row->image_url,
-            'category'      => $row->category,
-            'link'          => "/products/{$row->id}",
-        ])->all();
+        return collect($this->engagement->recentViewRows($userId, $sessionId, $limit))
+            ->map(fn ($row) => [
+                'id'            => $row->id,
+                'name'          => $row->name,
+                'price'         => (float) $row->price,
+                'originalPrice' => $row->compare_price !== null ? (float) $row->compare_price : null,
+                'image'         => $row->image_url,
+                'category'      => $row->category,
+                'link'          => "/products/{$row->id}",
+            ])->all();
     }
 }

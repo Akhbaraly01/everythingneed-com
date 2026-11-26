@@ -87,15 +87,15 @@ const returnTone: Record<string, string> = {
     refunded: 'bg-green-100 text-green-800',
 };
 
-export default function AdminReturns() {
+export default function AdminReturns({ initialTab }: { initialTab?: Tab }) {
     const { auth } = usePage().props as unknown as { auth: { roles?: string[] } };
     const roles = auth?.roles ?? [];
     const canModerate = roles.some((r) => ['super_admin', 'administrator', 'moderator'].includes(r));
     const canRefunds = roles.some((r) => ['super_admin', 'administrator', 'finance_admin'].includes(r));
     const canReturns = roles.some((r) => ['super_admin', 'administrator', 'moderator', 'finance_admin'].includes(r));
 
-    const initialTab: Tab = canModerate ? 'disputes' : 'refunds';
-    const [tab, setTab] = useState<Tab>(initialTab);
+    const defaultTab: Tab = initialTab ?? (canModerate ? 'disputes' : 'refunds');
+    const [tab, setTab] = useState<Tab>(defaultTab);
     const [disputes, setDisputes] = useState<Dispute[]>([]);
     const [refunds, setRefunds] = useState<Refund[]>([]);
     const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);

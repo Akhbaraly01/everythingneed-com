@@ -354,6 +354,11 @@ class DatabaseSeeder extends Seeder
         // chat widget has prior conversation history for the demo customer.
         $this->call(SupportTicketSeeder::class);
 
+        // Give the demo customers real workspace data (addresses, bookings,
+        // applications, reviews, tickets and wallet activity) so their account
+        // pages show content instead of only empty states.
+        $this->call(CustomerWorkspaceDemoSeeder::class);
+
         // Seed the granular RBAC matrix
         $this->call(PermissionSeeder::class);
 
